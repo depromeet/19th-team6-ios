@@ -1,15 +1,62 @@
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 
 # Xcode
 xcuserdata/
 DerivedData/
+build/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
 
 # Tuist
 *.xcodeproj/
 *.xcworkspace/
 Derived/
+Tuist/.build/
+graph.dot
+graph.png
 
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# mise
+mise.local.toml
+.mise.local.toml
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# Secrets
+.env
+.env.*
+*.p12
+*.mobileprovision
+Secrets.xcconfig
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# AI tools
+.claude/
+.agents/
+.cursor/
+.codex/
+.gemini/
+CLAUDE.md
+CLAUDE.local.md

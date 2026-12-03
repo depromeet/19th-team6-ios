@@ -12,7 +12,25 @@ private let sharedSettings: Settings = .settings(base: [
     "ENABLE_PREVIEWS": "YES",
     "MARKETING_VERSION": "1.0",
     "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "NO"
 ])
+
+/// 빌드 전에 타깃의 소스 폴더를 SwiftFormat으로 정리하는 스크립트입니다.
+/// SwiftFormat 버전은 루트 `mise.toml`이 고정하고, 설치되어 있지 않으면 경고만 남기고 빌드를 계속합니다.
+private func swiftFormatScript(sourceDirectory: String) -> TargetScript {
+    .pre(
+        script: """
+        export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
+        if ! swiftformat --version > /dev/null 2>&1; then
+            echo "warning: SwiftFormat을 찾을 수 없습니다. 레포 루트에서 mise install을 실행하세요."
+            exit 0
+        fi
+        swiftformat "$SRCROOT/\(sourceDirectory)"
+        """,
+        name: "SwiftFormat",
+        basedOnDependencyAnalysis: false
+    )
+}
 
 /// 메인 앱과 데모 앱 타깃의 빌드 설정입니다.
 private let appSettings: SettingsDictionary = [
@@ -24,16 +42,17 @@ private let appSettings: SettingsDictionary = [
     "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
     "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
     "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
-    "SWIFT_VERSION": "5.0",
+    "SWIFT_VERSION": "5.0"
 ]
 
 /// 모듈 타깃의 빌드 설정입니다. 앱과 달리 Swift 6 언어 모드로, 기본 actor 격리 없이 컴파일합니다.
 private let moduleSettings: SettingsDictionary = [
     "SWIFT_DEFAULT_ACTOR_ISOLATION": "nonisolated",
-    "SWIFT_VERSION": "6.0",
+    "SWIFT_VERSION": "6.0"
 ]
 
 public extension Project {
+
     /// 메인 앱 프로젝트를 만듭니다.
     static func app(name: String, dependencies: [TargetDependency]) -> Project {
         Project(
@@ -48,9 +67,10 @@ public extension Project {
                     deploymentTargets: deploymentTargets,
                     sources: ["Sources/**/*.swift"],
                     resources: ["Resources/**"],
+                    scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                     dependencies: dependencies,
                     settings: .settings(base: appSettings)
-                ),
+                )
             ]
         )
     }
@@ -71,9 +91,10 @@ public extension Project {
                 bundleId: "\(bundleIdPrefix).MoongChi.\(name)",
                 deploymentTargets: deploymentTargets,
                 sources: ["Sources/**/*.swift"],
+                scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                 dependencies: dependencies.map { .module($0) },
                 settings: .settings(base: moduleSettings)
-            ),
+            )
         ]
         if hasDemo {
             targets.append(
@@ -84,6 +105,7 @@ public extension Project {
                     bundleId: "\(bundleIdPrefix).MoongChi.\(name)Demo",
                     deploymentTargets: deploymentTargets,
                     sources: ["Demo/**/*.swift"],
+                    scripts: [swiftFormatScript(sourceDirectory: "Demo")],
                     dependencies: [.target(name: name)] + dependencies.map { .module($0) },
                     settings: .settings(base: appSettings)
                 )

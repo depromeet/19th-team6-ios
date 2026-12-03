@@ -6,6 +6,6 @@ let project = Project.app(
     dependencies: [
         .module(.homeFeature),
         .module(.greetingDomain),
-        .module(.greetingData),
+        .module(.greetingData)
     ]
 )
