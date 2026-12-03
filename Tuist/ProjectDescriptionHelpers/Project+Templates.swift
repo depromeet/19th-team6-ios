@@ -33,9 +33,9 @@ private let moduleSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
 ]
 
-extension Project {
+public extension Project {
     /// 메인 앱 프로젝트를 만듭니다.
-    public static func app(name: String, dependencies: [TargetDependency]) -> Project {
+    static func app(name: String, dependencies: [TargetDependency]) -> Project {
         Project(
             name: name,
             settings: sharedSettings,
@@ -57,7 +57,7 @@ extension Project {
 
     /// 모듈 하나의 프로젝트를 만듭니다.
     /// `hasDemo`가 `true`면 그 모듈과 의존 모듈만 연결한 데모 앱 타깃(`<모듈 이름>Demo`)을 같이 만듭니다.
-    public static func module(
+    static func module(
         _ module: Module,
         dependencies: [Module] = [],
         hasDemo: Bool = false

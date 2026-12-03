@@ -25,9 +25,9 @@ public enum Module: String {
     }
 }
 
-extension TargetDependency {
+public extension TargetDependency {
     /// 다른 모듈 프로젝트의 모듈 타깃에 의존합니다.
-    public static func module(_ module: Module) -> TargetDependency {
+    static func module(_ module: Module) -> TargetDependency {
         .project(target: module.rawValue, path: module.path)
     }
 }

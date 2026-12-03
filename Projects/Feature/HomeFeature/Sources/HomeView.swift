@@ -1,10 +1,8 @@
-import SwiftUI
-
 import GreetingDomain
+import SwiftUI
 
 /// 앱의 첫 화면. 인사말이 어디서 오는지는 `GreetingFetching`으로만 안다.
 public struct HomeView: View {
-
     /// 인사말을 가져올 대상.
     private let fetcher: any GreetingFetching
 
@@ -16,7 +14,7 @@ public struct HomeView: View {
     }
 
     public var body: some View {
-        Text(self.greeting)
+        Text(greeting)
             .font(.title3)
             .padding()
             .task {
