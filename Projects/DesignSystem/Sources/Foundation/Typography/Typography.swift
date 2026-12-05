@@ -33,12 +33,13 @@ struct TypographyModifier: ViewModifier {
 public extension View {
 
     /// DS 타이포그래피를 적용한다. 글꼴 크기, 자간, 행간은 DS가 Figma 값으로 정한다.
+    /// 굵기를 생략하면 `.regular`다.
     ///
     /// ```swift
     /// Text("가계부")
     ///     .typography(.body3, weight: .semibold)
     /// ```
-    func typography(_ scale: TypeScale, weight: FontWeight) -> some View {
+    func typography(_ scale: TypeScale, weight: FontWeight = .regular) -> some View {
         modifier(TypographyModifier(scale: scale, weight: weight))
     }
 }

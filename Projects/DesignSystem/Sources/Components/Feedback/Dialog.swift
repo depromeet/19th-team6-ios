@@ -48,7 +48,7 @@ public struct Dialog: View {
                     .foregroundStyle(.textIconPrimaryBk)
                 if let message {
                     Text(message)
-                        .typography(.body3, weight: .regular)
+                        .typography(.body3)
                         .foregroundStyle(.textIconSecondary)
                 }
             }

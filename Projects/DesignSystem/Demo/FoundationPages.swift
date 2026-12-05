@@ -181,7 +181,7 @@ struct IconPage: View {
         VStack(spacing: Space.s4) {
             icon()
             Text(name)
-                .typography(.caption3, weight: .regular)
+                .typography(.caption3)
                 .foregroundStyle(.textIconSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
