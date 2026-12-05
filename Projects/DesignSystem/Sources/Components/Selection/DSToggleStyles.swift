@@ -27,7 +27,7 @@ public struct DSSelectionToggleStyle: ToggleStyle {
         Button {
             configuration.isOn.toggle()
         } label: {
-            HStack(spacing: Space.s8) {
+            HStack(spacing: .s8) {
                 ZStack {
                     IconView(assetName: self.offAssetName, size: .s24)
                         .opacity(configuration.isOn ? 0 : 1)
@@ -85,7 +85,7 @@ public extension ToggleStyle where Self == DSSelectionToggleStyle {
 public struct DSSwitchToggleStyle: ToggleStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Space.s8) {
+        HStack(spacing: .s8) {
             configuration.label
                 .typography(.body3, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
@@ -123,7 +123,7 @@ public extension ToggleStyle where Self == DSSwitchToggleStyle {
     @Previewable @State var isChecked = true
     @Previewable @State var isRadioOn = false
     @Previewable @State var isSwitchOn = true
-    VStack(alignment: .leading, spacing: Space.s16) {
+    VStack(alignment: .leading, spacing: .s16) {
         Toggle("체크박스", isOn: $isChecked)
             .toggleStyle(.dsCheckBox)
         Toggle("라디오", isOn: $isRadioOn)
@@ -131,5 +131,5 @@ public extension ToggleStyle where Self == DSSwitchToggleStyle {
         Toggle("스위치", isOn: $isSwitchOn)
             .toggleStyle(.dsSwitch)
     }
-    .padding(Space.s20)
+    .padding(.s20)
 }

@@ -71,8 +71,8 @@ private struct DSButton: View {
             .typography(.body3, weight: .semibold)
             .foregroundStyle(self.foregroundColor)
             .lineLimit(1)
-            .padding(.horizontal, Space.s24)
-            .padding(.vertical, Space.s16)
+            .padding(.horizontal, .s24)
+            .padding(.vertical, .s16)
             .frame(maxWidth: self.width == .fill ? .infinity : nil)
             .background {
                 PressShrinkBackground(isPressed: self.configuration.isPressed) {
@@ -106,7 +106,7 @@ private struct DSButton: View {
 }
 
 #Preview {
-    VStack(spacing: Space.s12) {
+    VStack(spacing: .s12) {
         ForEach(DSButtonStyle.Variant.allCases, id: \.self) { variant in
             Button("버튼") {}
                 .buttonStyle(.ds(variant))
@@ -117,5 +117,5 @@ private struct DSButton: View {
                 .buttonStyle(.ds(variant, width: .hug))
         }
     }
-    .padding(Space.s20)
+    .padding(.s20)
 }

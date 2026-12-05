@@ -83,9 +83,9 @@ private struct DSTextButton: View {
 }
 
 #Preview {
-    VStack(spacing: Space.s24) {
+    VStack(spacing: .s24) {
         ForEach(DSTextButtonStyle.Size.allCases, id: \.self) { size in
-            HStack(spacing: Space.s24) {
+            HStack(spacing: .s24) {
                 Button("텍스트") {}
                     .buttonStyle(.dsText(size))
                 Button("텍스트") {}

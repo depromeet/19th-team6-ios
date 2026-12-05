@@ -14,7 +14,7 @@ struct DemoSection<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s12) {
+        VStack(alignment: .leading, spacing: .s12) {
             Text(self.title)
                 .typography(.caption1, weight: .semibold)
                 .foregroundStyle(.textIconSecondary)
@@ -34,10 +34,10 @@ struct DemoPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.s32) {
+            VStack(alignment: .leading, spacing: .s32) {
                 self.content()
             }
-            .padding(Space.s20)
+            .padding(.s20)
         }
         .background(.bgWt)
     }

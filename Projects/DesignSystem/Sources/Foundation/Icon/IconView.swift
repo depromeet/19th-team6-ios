@@ -104,7 +104,7 @@ public struct IconView: View {
                 IconView(icon, size: .s32)
             }
         }
-        .padding(Space.s16)
+        .padding(.s16)
         .foregroundStyle(.textIconPrimaryBk)
     }
 }

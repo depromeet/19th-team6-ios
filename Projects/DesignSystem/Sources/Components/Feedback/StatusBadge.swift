@@ -38,8 +38,8 @@ public struct StatusBadge: View {
             .typography(.caption2, weight: .semibold)
             .foregroundStyle(self.foregroundColor)
             .lineLimit(1)
-            .padding(.horizontal, Space.s8)
-            .padding(.vertical, Space.s2)
+            .padding(.horizontal, .s8)
+            .padding(.vertical, .s2)
             .background(self.backgroundColor, in: .capsule)
     }
 
@@ -72,7 +72,7 @@ public struct StatusBadge: View {
 }
 
 #Preview {
-    HStack(spacing: Space.s8) {
+    HStack(spacing: .s8) {
         ForEach(StatusBadge.Status.allCases, id: \.self) { status in
             StatusBadge(status)
         }

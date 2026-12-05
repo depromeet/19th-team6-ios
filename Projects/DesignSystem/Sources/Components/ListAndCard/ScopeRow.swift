@@ -23,7 +23,7 @@ public struct ScopeRow: View {
 
     public var body: some View {
         Button(action: self.action) {
-            HStack(spacing: Space.s8) {
+            HStack(spacing: .s8) {
                 IconView(.share, size: .s20)
                 Text(self.title)
                     .typography(.body3, weight: .medium)
@@ -47,7 +47,7 @@ private struct ScopeRowButtonStyle: ButtonStyle {
         configuration.label
             .frame(minHeight: 48)
             .background {
-                RoundedRectangle(cornerRadius: Radius.r12)
+                RoundedRectangle(cornerRadius: .r12)
                     .fill(.bgSecondary)
                     .padding(.horizontal, -Space.s8)
                     .opacity(configuration.isPressed ? 1 : 0)
@@ -59,5 +59,5 @@ private struct ScopeRowButtonStyle: ButtonStyle {
 
 #Preview {
     ScopeRow(title: "친구에게 공개") {}
-        .padding(Space.s20)
+        .padding(.s20)
 }

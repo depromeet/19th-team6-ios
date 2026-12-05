@@ -20,7 +20,7 @@ public struct HomeView: View {
         Text(self.greeting)
             .typography(.title3, weight: .semibold)
             .foregroundStyle(.textIconPrimaryBk)
-            .padding(Space.s16)
+            .padding(.s16)
             .task {
                 self.greeting = await (try? self.fetcher.fetchGreeting()) ?? "불러오지 못했어요."
             }

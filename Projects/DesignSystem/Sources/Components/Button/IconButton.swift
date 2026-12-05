@@ -73,7 +73,7 @@ private struct IconButtonStyle: ButtonStyle {
 }
 
 #Preview {
-    HStack(spacing: Space.s16) {
+    HStack(spacing: .s16) {
         IconButton(.close, accessibilityLabel: "닫기") {}
         IconButton(.more, size: .small, accessibilityLabel: "더보기") {}
     }

@@ -58,7 +58,7 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
             self.thumb
         }
         .coordinateSpace(.named(self.coordinateSpaceName))
-        .padding(Space.s4)
+        .padding(.s4)
         .frame(maxWidth: self.size == .large ? .infinity : nil)
         .background(Capsule().fill(self.size == .small ? Color.bgTertiary : Color.bgSecondary))
     }
@@ -73,8 +73,8 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
                 .typography(self.size == .small ? .caption2 : .caption1, weight: .semibold)
                 .foregroundStyle(isSelected ? Color.textIconPrimaryBk : Color.textIconSecondary)
                 .lineLimit(1)
-                .padding(.horizontal, Space.s12)
-                .padding(.vertical, self.size == .small ? Space.s4 : Space.s8)
+                .padding(.horizontal, .s12)
+                .padding(.vertical, self.size == .small ? .s4 : .s8)
                 .frame(maxWidth: self.size == .large ? .infinity : nil)
                 .contentShape(Capsule())
         }
@@ -104,9 +104,9 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
 #Preview {
     @Previewable @State var small = "주"
     @Previewable @State var large = "지출"
-    VStack(spacing: Space.s24) {
+    VStack(spacing: .s24) {
         SegmentedControl(selection: $small, options: ["주", "월"], size: .small) { $0 }
         SegmentedControl(selection: $large, options: ["지출", "수입", "이체"], size: .large) { $0 }
     }
-    .padding(Space.s20)
+    .padding(.s20)
 }

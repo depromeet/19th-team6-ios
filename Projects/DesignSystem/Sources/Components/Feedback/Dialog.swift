@@ -41,8 +41,8 @@ public struct Dialog: View {
     }
 
     public var body: some View {
-        VStack(spacing: Space.s16) {
-            VStack(alignment: .leading, spacing: Space.s4) {
+        VStack(spacing: .s16) {
+            VStack(alignment: .leading, spacing: .s4) {
                 Text(self.title)
                     .typography(.body1, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
@@ -53,16 +53,16 @@ public struct Dialog: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Space.s8) {
+            HStack(spacing: .s8) {
                 Button(self.cancelTitle, action: self.onCancel)
                     .buttonStyle(.ds(.secondary))
                 Button(self.confirmTitle, action: self.onConfirm)
                     .buttonStyle(.ds(.primary))
             }
         }
-        .padding(.top, Space.s24)
-        .padding(.horizontal, Space.s20)
-        .padding(.bottom, Space.s20)
+        .padding(.top, .s24)
+        .padding(.horizontal, .s20)
+        .padding(.bottom, .s20)
         .background(.bgWt, in: .rect(cornerRadius: Radius.r24))
         .accessibilityAddTraits(.isModal)
     }
@@ -90,7 +90,7 @@ struct DialogPresenter: ViewModifier {
                     Self.dimColor
                         .ignoresSafeArea()
                     self.dialog
-                        .padding(.horizontal, Space.s32)
+                        .padding(.horizontal, .s32)
                 }
                 .presentationBackground(.clear)
             }
@@ -138,7 +138,7 @@ public extension View {
         onConfirm: {},
         onCancel: {}
     )
-    .padding(Space.s32)
+    .padding(.s32)
     .frame(maxHeight: .infinity)
     .background(.black.opacity(0.4))
 }

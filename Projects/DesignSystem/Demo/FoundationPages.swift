@@ -40,11 +40,11 @@ struct ColorPage: View {
             ForEach(self.groups, id: \.title) { group in
                 DemoSection(title: group.title) {
                     ForEach(group.colors, id: \.name) { item in
-                        HStack(spacing: Space.s12) {
-                            RoundedRectangle(cornerRadius: Radius.r8)
+                        HStack(spacing: .s12) {
+                            RoundedRectangle(cornerRadius: .r8)
                                 .fill(item.color)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: Radius.r8)
+                                    RoundedRectangle(cornerRadius: .r8)
                                         .strokeBorder(.borderDefault, lineWidth: 1)
                                 }
                                 .frame(width: 44, height: 44)
@@ -76,7 +76,7 @@ struct TypographyPage: View {
                 }
             }
             ForEach(TypeScale.allCases, id: \.self) { scale in
-                VStack(alignment: .leading, spacing: Space.s4) {
+                VStack(alignment: .leading, spacing: .s4) {
                     Text(String(describing: scale))
                         .typography(.caption2, weight: .medium)
                         .foregroundStyle(.textIconTertiary)
@@ -109,7 +109,7 @@ struct SpacingPage: View {
         DemoPage {
             DemoSection(title: "Space") {
                 ForEach(self.spaces, id: \.name) { item in
-                    HStack(spacing: Space.s12) {
+                    HStack(spacing: .s12) {
                         Text(item.name)
                             .typography(.caption1, weight: .medium)
                             .frame(minWidth: 40, alignment: .leading)
@@ -120,9 +120,9 @@ struct SpacingPage: View {
                 }
             }
             DemoSection(title: "Radius") {
-                HStack(spacing: Space.s12) {
+                HStack(spacing: .s12) {
                     ForEach(self.radii, id: \.name) { item in
-                        VStack(spacing: Space.s4) {
+                        VStack(spacing: .s4) {
                             RoundedRectangle(cornerRadius: item.value)
                                 .fill(.brand100)
                                 .frame(width: 64, height: 64)
@@ -147,7 +147,7 @@ struct IconPage: View {
     var body: some View {
         DemoPage {
             DemoSection(title: "크기") {
-                HStack(alignment: .bottom, spacing: Space.s8) {
+                HStack(alignment: .bottom, spacing: .s8) {
                     ForEach(IconSize.allCases, id: \.self) { size in
                         IconView(.bell, size: size)
                     }
@@ -178,7 +178,7 @@ struct IconPage: View {
 
     /// 아이콘 하나와 이름.
     private func cell(name: String, @ViewBuilder icon: () -> some View) -> some View {
-        VStack(spacing: Space.s4) {
+        VStack(spacing: .s4) {
             icon()
             Text(name)
                 .typography(.caption3)
@@ -220,7 +220,7 @@ struct MotionPage: View {
                 LinkCard(title: "https://moongchi.app") {}
             }
             DemoSection(title: "B · 눌림 하이라이트") {
-                HStack(spacing: Space.s24) {
+                HStack(spacing: .s24) {
                     Button("텍스트 버튼") {}
                         .buttonStyle(.dsText(.medium))
                     IconButton(.more, accessibilityLabel: "더보기") {}

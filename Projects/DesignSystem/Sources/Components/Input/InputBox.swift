@@ -12,13 +12,13 @@ struct InputBoxContainer<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        HStack(spacing: Space.s8) {
+        HStack(spacing: .s8) {
             self.content()
         }
-        .padding(Space.s16)
+        .padding(.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: Radius.r12)
+            RoundedRectangle(cornerRadius: .r12)
                 .fill(.bgWt)
                 .overlay {
                     // 테두리 안쪽에 들어가도록 모서리를 1pt 줄인다.
@@ -29,11 +29,11 @@ struct InputBoxContainer<Content: View>: View {
                         .dsPressAnimation(isPressed: self.isPressed)
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.r12)
+                    RoundedRectangle(cornerRadius: .r12)
                         .strokeBorder(.borderDefault, lineWidth: 1)
                 }
         }
-        .contentShape(RoundedRectangle(cornerRadius: Radius.r12))
+        .contentShape(RoundedRectangle(cornerRadius: .r12))
     }
 }
 
@@ -106,7 +106,7 @@ public struct ValueInputBox: View {
 
     public var body: some View {
         InputBoxContainer(isPressed: false) {
-            HStack(spacing: Space.s4) {
+            HStack(spacing: .s4) {
                 TextField(value: self.$value, format: .number) {
                     Text(self.placeholder)
                         .foregroundStyle(.textIconTertiary)
@@ -206,13 +206,13 @@ public struct DateInputBox: View {
 #Preview {
     @Previewable @State var text = ""
     @Previewable @State var amount: Int? = 12000
-    VStack(spacing: Space.s12) {
+    VStack(spacing: .s12) {
         InputBox(text: $text, placeholder: "내용을 입력해 주세요")
         ValueInputBox(value: $amount, placeholder: "0")
         CategoryInputBox(icon: .food, title: "식비") {}
         CategoryInputBox(icon: nil, title: "카테고리를 골라 주세요") {}
         DateInputBox(date: .now) {}
     }
-    .padding(Space.s20)
+    .padding(.s20)
     .background(.bgPrimary)
 }

@@ -46,13 +46,13 @@ public extension View {
 
 #Preview {
     ScrollView {
-        VStack(alignment: .leading, spacing: Space.s8) {
+        VStack(alignment: .leading, spacing: .s8) {
             ForEach(TypeScale.allCases, id: \.self) { scale in
                 Text("\(scale.name) 뭉치 가계부")
                     .typography(scale, weight: .semibold)
                     .background(Color.brand50)
             }
         }
-        .padding(Space.s16)
+        .padding(.s16)
     }
 }

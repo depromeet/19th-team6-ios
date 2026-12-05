@@ -17,7 +17,7 @@ struct ButtonPage: View {
                         .buttonStyle(.ds(variant))
                         .disabled(true)
                 }
-                HStack(spacing: Space.s8) {
+                HStack(spacing: .s8) {
                     Button("Hug") {}
                         .buttonStyle(.ds(.primary, width: .hug))
                     Button("Hug") {}
@@ -26,17 +26,17 @@ struct ButtonPage: View {
             }
             DemoSection(title: "text_button") {
                 ForEach(DSTextButtonStyle.Size.allCases, id: \.self) { size in
-                    HStack(spacing: Space.s24) {
+                    HStack(spacing: .s24) {
                         Button("텍스트") {}
                             .buttonStyle(.dsText(size))
                         Button("텍스트") {}
                             .buttonStyle(.dsText(size, isActive: true))
                     }
-                    .padding(.horizontal, Space.s8)
+                    .padding(.horizontal, .s8)
                 }
             }
             DemoSection(title: "icon_button") {
-                HStack(spacing: Space.s16) {
+                HStack(spacing: .s16) {
                     IconButton(.close, accessibilityLabel: "닫기") {}
                     IconButton(.more, size: .small, accessibilityLabel: "더보기") {}
                 }
@@ -165,7 +165,7 @@ struct FeedbackPage: View {
                     .buttonStyle(.ds(.secondary))
             }
             DemoSection(title: "status_badge") {
-                HStack(spacing: Space.s8) {
+                HStack(spacing: .s8) {
                     ForEach(StatusBadge.Status.allCases, id: \.self) { status in
                         StatusBadge(status)
                     }

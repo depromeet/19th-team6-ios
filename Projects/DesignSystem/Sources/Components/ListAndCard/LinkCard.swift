@@ -37,7 +37,7 @@ public struct LinkCard: View {
 
     public var body: some View {
         Button(action: self.action) {
-            HStack(spacing: self.size == .regular ? Space.s8 : Space.s6) {
+            HStack(spacing: self.size == .regular ? .s8 : .s6) {
                 IconView(.link, size: self.size == .regular ? .s20 : .s16)
                     .foregroundStyle(.textIconSecondary)
                 Text(self.title)
@@ -51,8 +51,8 @@ public struct LinkCard: View {
                         .foregroundStyle(.textIconTertiary)
                 }
             }
-            .padding(.horizontal, self.size == .regular ? Space.s16 : Space.s12)
-            .padding(.vertical, self.size == .regular ? Space.s12 : Space.s8)
+            .padding(.horizontal, self.size == .regular ? .s16 : .s12)
+            .padding(.vertical, self.size == .regular ? .s12 : .s8)
         }
         .buttonStyle(LinkCardButtonStyle())
     }
@@ -70,23 +70,23 @@ private struct LinkCardButtonStyle: ButtonStyle {
         configuration.label
             .background {
                 PressShrinkBackground(isPressed: configuration.isPressed) {
-                    RoundedRectangle(cornerRadius: Radius.r12)
+                    RoundedRectangle(cornerRadius: .r12)
                         .fill(.bgWt)
                         .overlay {
-                            RoundedRectangle(cornerRadius: Radius.r12)
+                            RoundedRectangle(cornerRadius: .r12)
                                 .strokeBorder(Self.glassStroke, lineWidth: 0.5)
                         }
                         .shadow(color: .black.opacity(0.02), radius: 7.5, y: 8)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: Radius.r12))
+            .contentShape(RoundedRectangle(cornerRadius: .r12))
     }
 }
 
 #Preview {
-    VStack(alignment: .leading, spacing: Space.s16) {
+    VStack(alignment: .leading, spacing: .s16) {
         LinkCard(title: "https://www.musinsa.com/products/1234567") {}
         LinkCard(title: "musinsa.com", size: .small) {}
     }
-    .padding(Space.s20)
+    .padding(.s20)
 }

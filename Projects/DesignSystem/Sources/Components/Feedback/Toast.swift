@@ -17,16 +17,16 @@ public struct Toast: View {
     }
 
     public var body: some View {
-        HStack(spacing: Space.s8) {
+        HStack(spacing: .s8) {
             IconView(.checkCircleFill, size: .s20)
             Text(self.message)
                 .typography(.body3, weight: .medium)
                 .multilineTextAlignment(.leading)
         }
         .foregroundStyle(.textIconPrimaryWt)
-        .padding(.leading, Space.s16)
-        .padding(.trailing, Space.s20)
-        .padding(.vertical, Space.s12)
+        .padding(.leading, .s16)
+        .padding(.trailing, .s20)
+        .padding(.vertical, .s12)
         .background {
             Capsule()
                 .fill(Self.background)
@@ -55,8 +55,8 @@ struct ToastPresenter: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let visibleMessage {
                     Toast(visibleMessage)
-                        .padding(.horizontal, Space.s20)
-                        .padding(.bottom, Space.s12)
+                        .padding(.horizontal, .s20)
+                        .padding(.bottom, .s12)
                         .transition(.asymmetric(
                             insertion: .opacity.combined(with: .offset(y: Space.s8)),
                             removal: .opacity
@@ -104,7 +104,7 @@ public extension View {
             .buttonStyle(.ds(.primary))
         Toast("살까말까를 올렸어요")
     }
-    .padding(Space.s20)
+    .padding(.s20)
     .frame(maxHeight: .infinity)
     .toast(message: $message)
 }
