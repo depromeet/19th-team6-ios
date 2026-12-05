@@ -2,7 +2,8 @@ import ProjectDescription
 
 // MARK: - Module
 
-/// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`에 Tuist 프로젝트가 하나씩 있습니다.
+/// 앱을 이루는 모듈입니다.
+/// 계층이 있는 모듈은 `Projects/<계층>/<모듈 이름>/`에, 계층이 없는 모듈은 `Projects/<모듈 이름>/`에 Tuist 프로젝트가 하나씩 있습니다.
 public enum Module: String {
 
     case greetingDomain = "GreetingDomain"
@@ -11,8 +12,11 @@ public enum Module: String {
 
     case greetingData = "GreetingData"
 
-    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 폴더 이름입니다.
-    var layer: String {
+    case designSystem = "DesignSystem"
+
+    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다.
+    /// 어느 계층에도 속하지 않고 `Projects/` 바로 아래 단독으로 있는 모듈은 `nil`입니다.
+    var layer: String? {
         switch self {
         case .greetingDomain:
             "Domain"
@@ -20,11 +24,17 @@ public enum Module: String {
             "Feature"
         case .greetingData:
             "Data"
+        case .designSystem:
+            nil
         }
     }
 
     var path: Path {
-        .relativeToRoot("Projects/\(self.layer)/\(rawValue)")
+        if let layer = self.layer {
+            .relativeToRoot("Projects/\(layer)/\(rawValue)")
+        } else {
+            .relativeToRoot("Projects/\(rawValue)")
+        }
     }
 }
 

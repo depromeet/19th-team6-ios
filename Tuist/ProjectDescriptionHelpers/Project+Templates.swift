@@ -77,9 +77,11 @@ public extension Project {
 
     /// 모듈 하나의 프로젝트를 만듭니다.
     /// `hasDemo`가 `true`면 그 모듈과 의존 모듈만 연결한 데모 앱 타깃(`<모듈 이름>Demo`)을 같이 만듭니다.
+    /// `resources`를 주면 모듈 타깃에 리소스를 넣습니다. 정적 프레임워크라 Tuist가 리소스 번들을 따로 만들고, 코드에서는 `Bundle.module`로 찾습니다.
     static func module(
         _ module: Module,
         dependencies: [Module] = [],
+        resources: ResourceFileElements? = nil,
         hasDemo: Bool = false
     ) -> Project {
         let name = module.rawValue
@@ -91,6 +93,7 @@ public extension Project {
                 bundleId: "\(bundleIdPrefix).MoongChi.\(name)",
                 deploymentTargets: deploymentTargets,
                 sources: ["Sources/**/*.swift"],
+                resources: resources,
                 scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                 dependencies: dependencies.map { .module($0) },
                 settings: .settings(base: moduleSettings)
@@ -111,6 +114,8 @@ public extension Project {
                 )
             )
         }
-        return Project(name: name, settings: sharedSettings, targets: targets)
+        // Tuist가 만드는 리소스 접근 코드(`<모듈>Asset` 등)는 public이라 내부 값까지 밖으로 드러난다.
+        // 리소스는 모듈 안에서 `Bundle.module`로 직접 읽으므로 합성기를 끈다.
+        return Project(name: name, settings: sharedSettings, targets: targets, resourceSynthesizers: [])
     }
 }
