@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - DSSelectionToggleStyle
 
-/// Figma `check_box`와 `radio`. 24pt 표시와 라벨을 나란히 그리고, 켜고 끌 때 150ms 동안 겹쳐 바뀐다.
+/// Figma `check_box`. 24pt 표시와 라벨을 나란히 그리고, 켜고 끌 때 150ms 동안 겹쳐 바뀐다.
 ///
 /// ```swift
 /// Toggle("자동 저장", isOn: $isOn)
@@ -10,28 +10,15 @@ import SwiftUI
 /// ```
 public struct DSSelectionToggleStyle: ToggleStyle {
 
-    /// 표시 모양.
-    enum Shape {
-
-        /// 네모 체크박스.
-        case checkBox
-
-        /// 동그란 라디오.
-        case radio
-    }
-
-    /// 표시 모양.
-    let shape: Shape
-
     public func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
         } label: {
             HStack(spacing: .s8) {
                 ZStack {
-                    IconView(assetName: self.offAssetName, size: .s24)
+                    IconView(assetName: "comp_check_off", size: .s24)
                         .opacity(configuration.isOn ? 0 : 1)
-                    IconView(assetName: self.onAssetName, size: .s24)
+                    IconView(assetName: "comp_check_on", size: .s24)
                         .opacity(configuration.isOn ? 1 : 0)
                 }
                 .dsAnimation(.toggle, value: configuration.isOn)
@@ -46,31 +33,12 @@ public struct DSSelectionToggleStyle: ToggleStyle {
             Toggle(isOn: configuration.$isOn) { configuration.label }
         }
     }
-
-    /// 켜진 상태 에셋 이름.
-    private var onAssetName: String {
-        switch self.shape {
-        case .checkBox: "comp_check_on"
-        case .radio: "comp_radio_on"
-        }
-    }
-
-    /// 꺼진 상태 에셋 이름.
-    private var offAssetName: String {
-        switch self.shape {
-        case .checkBox: "comp_check_off"
-        case .radio: "comp_radio_off"
-        }
-    }
 }
 
 public extension ToggleStyle where Self == DSSelectionToggleStyle {
 
     /// Figma `check_box`.
-    static var dsCheckBox: DSSelectionToggleStyle { DSSelectionToggleStyle(shape: .checkBox) }
-
-    /// Figma `radio`.
-    static var dsRadio: DSSelectionToggleStyle { DSSelectionToggleStyle(shape: .radio) }
+    static var dsCheckBox: DSSelectionToggleStyle { DSSelectionToggleStyle() }
 }
 
 // MARK: - DSSwitchToggleStyle
@@ -121,13 +89,10 @@ public extension ToggleStyle where Self == DSSwitchToggleStyle {
 
 #Preview {
     @Previewable @State var isChecked = true
-    @Previewable @State var isRadioOn = false
     @Previewable @State var isSwitchOn = true
     VStack(alignment: .leading, spacing: .s16) {
         Toggle("체크박스", isOn: $isChecked)
             .toggleStyle(.dsCheckBox)
-        Toggle("라디오", isOn: $isRadioOn)
-            .toggleStyle(.dsRadio)
         Toggle("스위치", isOn: $isSwitchOn)
             .toggleStyle(.dsSwitch)
     }

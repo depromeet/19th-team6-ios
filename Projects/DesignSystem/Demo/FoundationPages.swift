@@ -203,9 +203,6 @@ struct MotionPage: View {
     /// 세그먼트 선택.
     @State private var segment = "지출"
 
-    /// 토스트 문구.
-    @State private var toastMessage: String?
-
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -217,7 +214,6 @@ struct MotionPage: View {
             DemoSection(title: "A · 눌림 줄어듦 (press 80ms / 160ms)") {
                 Button("길게 눌러 보세요") {}
                     .buttonStyle(.ds(.primary))
-                LinkCard(title: "https://moongchi.app") {}
             }
             DemoSection(title: "B · 눌림 하이라이트") {
                 HStack(spacing: .s24) {
@@ -235,12 +231,7 @@ struct MotionPage: View {
             DemoSection(title: "D · 슬라이드 (250ms)") {
                 SegmentedControl(selection: self.$segment, options: ["지출", "수입", "이체"], size: .large) { $0 }
             }
-            DemoSection(title: "토스트 (200 + 300ms, 2초 머문 뒤 250ms)") {
-                Button("토스트 띄우기") { self.toastMessage = "살까말까를 올렸어요" }
-                    .buttonStyle(.ds(.secondary))
-            }
         }
-        .toast(message: self.$toastMessage)
     }
 }
 
