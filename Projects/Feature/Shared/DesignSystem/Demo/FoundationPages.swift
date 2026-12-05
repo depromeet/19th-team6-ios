@@ -94,39 +94,28 @@ struct TypographyPage: View {
 /// 간격과 모서리 토큰.
 struct SpacingPage: View {
 
-    /// 간격 토큰 이름과 값.
-    private let spaces: [(name: String, value: CGFloat)] = [
-        ("s2", Space.s2), ("s4", Space.s4), ("s6", Space.s6), ("s8", Space.s8), ("s12", Space.s12),
-        ("s16", Space.s16), ("s20", Space.s20), ("s24", Space.s24), ("s32", Space.s32), ("s64", Space.s64)
-    ]
-
-    /// 모서리 토큰 이름과 값.
-    private let radii: [(name: String, value: CGFloat)] = [
-        ("r8", Radius.r8), ("r12", Radius.r12), ("r20", Radius.r20), ("r24", Radius.r24)
-    ]
-
     var body: some View {
         DemoPage {
             DemoSection(title: "Space") {
-                ForEach(self.spaces, id: \.name) { item in
+                ForEach(Space.allCases, id: \.self) { item in
                     HStack(spacing: .s12) {
-                        Text(item.name)
+                        Text(String(describing: item))
                             .typography(.caption1, weight: .medium)
                             .frame(minWidth: 40, alignment: .leading)
                         Rectangle()
                             .fill(.brand500)
-                            .frame(width: item.value, height: Space.s16)
+                            .frame(width: item.rawValue, height: Space.s16.rawValue)
                     }
                 }
             }
             DemoSection(title: "Radius") {
                 HStack(spacing: .s12) {
-                    ForEach(self.radii, id: \.name) { item in
+                    ForEach(Radius.allCases, id: \.self) { item in
                         VStack(spacing: .s4) {
-                            RoundedRectangle(cornerRadius: item.value)
+                            RoundedRectangle(cornerRadius: item)
                                 .fill(.brand100)
                                 .frame(width: 64, height: 64)
-                            Text(item.name)
+                            Text(String(describing: item))
                                 .typography(.caption1, weight: .medium)
                         }
                     }
@@ -142,7 +131,7 @@ struct SpacingPage: View {
 struct IconPage: View {
 
     /// 격자 열.
-    private let columns = [GridItem(.adaptive(minimum: 72), spacing: Space.s8)]
+    private let columns = [GridItem(.adaptive(minimum: 72), spacing: Space.s8.rawValue)]
 
     var body: some View {
         DemoPage {
@@ -155,7 +144,7 @@ struct IconPage: View {
                 .foregroundStyle(.textIconPrimaryBk)
             }
             DemoSection(title: "UI") {
-                LazyVGrid(columns: self.columns, spacing: Space.s16) {
+                LazyVGrid(columns: self.columns, spacing: Space.s16.rawValue) {
                     ForEach(Icon.allCases, id: \.self) { icon in
                         self.cell(name: String(describing: icon)) {
                             IconView(icon, size: .s24)
@@ -165,7 +154,7 @@ struct IconPage: View {
                 .foregroundStyle(.textIconPrimaryBk)
             }
             DemoSection(title: "카테고리") {
-                LazyVGrid(columns: self.columns, spacing: Space.s16) {
+                LazyVGrid(columns: self.columns, spacing: Space.s16.rawValue) {
                     ForEach(CategoryIcon.allCases, id: \.self) { icon in
                         self.cell(name: String(describing: icon)) {
                             IconView(icon, size: .s32)

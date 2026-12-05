@@ -61,13 +61,13 @@ private struct DSTextButton: View {
             .typography(self.size == .small ? .caption1 : .body3, weight: .semibold)
             .foregroundStyle(self.foregroundColor)
             .lineLimit(1)
-            .padding(.horizontal, self.size == .small ? 0 : Space.s4)
+            .padding(.horizontal, self.size == .small ? 0 : Space.s4.rawValue)
             .frame(minHeight: self.size == .small ? nil : 32)
             .background {
                 Capsule()
                     .fill(.bgSecondary)
-                    .padding(.horizontal, self.size == .small ? -Space.s8 : -Space.s6)
-                    .padding(.vertical, self.size == .small ? -Space.s4 : 0)
+                    .padding(.horizontal, self.size == .small ? -Space.s8.rawValue : -Space.s6.rawValue)
+                    .padding(.vertical, self.size == .small ? -Space.s4.rawValue : 0)
                     .opacity(self.configuration.isPressed ? 1 : 0)
                     .dsPressAnimation(isPressed: self.configuration.isPressed)
             }

@@ -96,7 +96,7 @@ public struct IconView: View {
 
 #Preview {
     ScrollView {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40))], spacing: Space.s16) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 40))], spacing: Space.s16.rawValue) {
             ForEach(Icon.allCases, id: \.self) { icon in
                 IconView(icon, size: .s24)
             }
