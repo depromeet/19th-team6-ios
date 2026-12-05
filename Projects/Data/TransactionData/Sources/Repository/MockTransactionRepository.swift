@@ -1,0 +1,112 @@
+import Foundation
+
+import TransactionDomain
+
+// MARK: - MockTransactionRepository
+
+/// 서버 없이 메모리에 내역을 들고 있는 구현. 추가·수정·삭제한 내용이 앱을 끄기 전까지 유지된다.
+/// 여러 화면에 같은 인스턴스를 넣어야 한 화면에서 바꾼 내용이 다른 화면에도 보인다.
+public actor MockTransactionRepository {
+
+    /// 지금 들고 있는 내역 전체.
+    private var transactions: [Transaction]
+
+    /// 샘플 내역을 들고 시작한다.
+    public init() {
+        self.init(transactions: Self.sampleTransactions())
+    }
+
+    /// 처음 들고 있을 내역을 받아 만든다.
+    public init(transactions: [Transaction]) {
+        self.transactions = transactions
+    }
+
+    /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역.
+    /// `categories`에서 이름으로 카테고리를 찾아 가리킨다.
+    private static func sampleTransactions(
+        categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [Transaction] {
+        let today = calendar.startOfDay(for: now)
+        let categoryIDByName = Dictionary(categories.map { ($0.name, $0.id) }) { first, _ in first }
+
+        guard let thisMonth = calendar.dateInterval(of: .month, for: today),
+              let start = calendar.date(byAdding: .month, value: -1, to: thisMonth.start),
+              let salaryID = categoryIDByName["월급"]
+        else {
+            return []
+        }
+
+        let expenses: [(category: String, content: String, amount: Int)] = [
+            ("식비", "학식", 5500), ("카페", "아메리카노", 4500), ("교통", "버스", 1500), ("생활", "편의점", 3200),
+            ("식비", "저녁", 12000), ("교통", "택시", 9800), ("문화", "영화", 15000), ("생활", "생필품", 8900)
+        ]
+
+        var result: [Transaction] = []
+        var date = start
+        var index = 0
+
+        while date < today {
+            if calendar.component(.day, from: date) == 1 {
+                result.append(Transaction(categoryID: salaryID, amount: 2_500_000, content: "월급", date: date))
+            }
+
+            for _ in 0 ..< (index % 3 + 1) {
+                let item = expenses[index % expenses.count]
+                index += 1
+
+                guard let categoryID = categoryIDByName[item.category] else {
+                    continue
+                }
+
+                result.append(Transaction(
+                    categoryID: categoryID,
+                    amount: item.amount,
+                    content: item.content,
+                    date: date
+                ))
+            }
+
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else {
+                break
+            }
+
+            date = next
+        }
+
+        return result
+    }
+
+    /// `from` 카테고리의 내역을 모두 `to` 카테고리로 옮긴다. 카테고리를 지울 때 쓴다.
+    func moveTransactions(from categoryID: TransactionCategory.ID, to newCategoryID: TransactionCategory.ID) {
+        for index in self.transactions.indices where self.transactions[index].categoryID == categoryID {
+            self.transactions[index].categoryID = newCategoryID
+        }
+    }
+}
+
+// MARK: - TransactionRepository
+
+extension MockTransactionRepository: TransactionRepository {
+
+    public func fetchTransactions(in interval: DateInterval) async throws -> [Transaction] {
+        self.transactions.filter { interval.start <= $0.date && $0.date < interval.end }
+    }
+
+    public func add(_ transaction: Transaction) async throws {
+        self.transactions.append(transaction)
+    }
+
+    public func update(_ transaction: Transaction) async throws {
+        guard let index = self.transactions.firstIndex(where: { $0.id == transaction.id }) else {
+            return
+        }
+
+        self.transactions[index] = transaction
+    }
+
+    public func delete(id: Transaction.ID) async throws {
+        self.transactions.removeAll { $0.id == id }
+    }
+}
