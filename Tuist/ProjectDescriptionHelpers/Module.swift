@@ -2,7 +2,7 @@ import ProjectDescription
 
 // MARK: - Module
 
-/// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`에 Tuist 프로젝트가 하나씩 있습니다.
+/// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`(계층이 없으면 `Projects/<모듈 이름>/`)에 Tuist 프로젝트가 하나씩 있습니다.
 public enum Module: String {
 
     case greetingDomain = "GreetingDomain"
@@ -11,24 +11,49 @@ public enum Module: String {
 
     case greetingData = "GreetingData"
 
+    /// 가계부 화면(홈, 캘린더, 내역추가·수정 등)을 담는 기능 모듈.
+    case ledgerFeature = "LedgerFeature"
+
+    /// 지출·수입 내역과 카테고리의 모델과 규약.
+    case transactionDomain = "TransactionDomain"
+
+    /// 이달·하루 목표와 달성 판정의 모델과 규약. 내역 합계를 쓰므로 TransactionDomain에 의존한다.
+    case budgetDomain = "BudgetDomain"
+
+    /// TransactionDomain 규약의 구현.
+    case transactionData = "TransactionData"
+
+    /// BudgetDomain 규약의 구현.
+    case budgetData = "BudgetData"
+
+    /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
 
-    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 폴더 이름입니다.
-    var layer: String {
+    /// 여러 모듈이 같이 쓰는 Foundation·Swift 표준 타입의 익스텐션. 그 밖의 것(도메인 개념, UI, 우리 모듈 타입의 익스텐션)은 넣지 않는다.
+    case foundationExtension = "FoundationExtension"
+
+    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
+    var layer: String? {
         switch self {
-        case .greetingDomain:
+        case .greetingDomain, .transactionDomain, .budgetDomain:
             "Domain"
-        case .homeFeature:
+        case .homeFeature, .ledgerFeature:
             "Feature"
-        case .greetingData:
+        case .greetingData, .transactionData, .budgetData:
             "Data"
         case .designSystem:
             "Feature/Shared"
+        case .foundationExtension:
+            nil
         }
     }
 
+    /// 모듈 프로젝트 폴더의 경로입니다.
     var path: Path {
-        .relativeToRoot("Projects/\(self.layer)/\(rawValue)")
+        guard let layer = self.layer else {
+            return .relativeToRoot("Projects/\(rawValue)")
+        }
+        return .relativeToRoot("Projects/\(layer)/\(rawValue)")
     }
 }
 

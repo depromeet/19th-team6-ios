@@ -6,6 +6,11 @@ let project = Project.app(
     dependencies: [
         .module(.homeFeature),
         .module(.greetingDomain),
-        .module(.greetingData)
+        .module(.greetingData),
+        .module(.ledgerFeature),
+        .module(.transactionDomain),
+        .module(.budgetDomain),
+        .module(.transactionData),
+        .module(.budgetData)
     ]
 )
