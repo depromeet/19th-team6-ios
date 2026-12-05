@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/category/&#236;&#131;&#157;&#237;&#153;&#156;">
+<path id="wall" d="M5.4 10.5L12 5.2L18.6 10.5V19C18.6 19.83 17.93 20.5 17.1 20.5H6.9C6.07 20.5 5.4 19.83 5.4 19V10.5Z" fill="#FFE1CD"/>
+<rect id="window" x="10.8" y="9.3" width="2.4" height="2.4" rx="0.5" fill="#6EA8F5"/>
+<path id="door" d="M10.5 16.2C10.5 15.6477 10.9477 15.2 11.5 15.2H12.5C13.0523 15.2 13.5 15.6477 13.5 16.2V20.5H10.5V16.2Z" fill="#3E4858"/>
+<path id="roof" d="M4.3 11.4L12 5.2L19.7 11.4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="#E5493B"/>
+</g>
+</svg>

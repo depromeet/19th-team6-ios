@@ -11,6 +11,8 @@ public enum Module: String {
 
     case greetingData = "GreetingData"
 
+    case designSystem = "DesignSystem"
+
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 폴더 이름입니다.
     var layer: String {
         switch self {
@@ -20,6 +22,8 @@ public enum Module: String {
             "Feature"
         case .greetingData:
             "Data"
+        case .designSystem:
+            "Feature/Shared"
         }
     }
 
