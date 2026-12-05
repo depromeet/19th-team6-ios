@@ -8,7 +8,7 @@ public struct TransactionCategory: Identifiable, Sendable {
     /// 카테고리가 지출용인지 수입용인지.
     public enum Kind: Sendable {
 
-        /// 지출 카테고리. 이 카테고리의 내역은 하루 지출 합계와 목표 달성 판정에 들어간다.
+        /// 지출 카테고리. 이 카테고리의 내역은 하루 지출 합계에 들어간다.
         case expense
 
         /// 수입 카테고리. 이 카테고리의 내역은 지출 합계에 더하지 않는다.
