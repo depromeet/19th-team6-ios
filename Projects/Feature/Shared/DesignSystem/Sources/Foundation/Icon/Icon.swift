@@ -127,7 +127,7 @@ public enum Icon: String, CaseIterable, Sendable {
 // MARK: - CategoryIcon
 
 /// 가계부 카테고리 아이콘. 모두 색이 고정된 아이콘이다.
-/// 서버 코드값을 이 타입으로 바꾸는 일은 Domain이 한다.
+/// Domain은 아이콘 식별자(`iconKey`)만 들고, 그 값을 이 타입으로 바꾸는 일은 Feature가 한다.
 public enum CategoryIcon: String, CaseIterable, Sendable {
 
     // MARK: - 지출
