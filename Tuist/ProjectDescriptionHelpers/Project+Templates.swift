@@ -77,6 +77,7 @@ public extension Project {
 
     /// 모듈 하나의 프로젝트를 만듭니다.
     /// `hasDemo`가 `true`면 그 모듈과 의존 모듈만 연결한 데모 앱 타깃(`<모듈 이름>Demo`)을 같이 만듭니다.
+    /// `demoDependencies`는 데모 앱에만 더 연결할 모듈입니다. 모듈 자신은 몰라야 하지만 데모를 띄우는 데 필요한 것(Mock이 든 Data 모듈 등)을 넣습니다.
     /// `resources`를 주면 모듈 타깃에 리소스를 넣습니다. 정적 프레임워크라 Tuist가 리소스 번들을 따로 만들고, 코드에서는 `Bundle.module`로 찾습니다.
     /// `resourceSynthesizers`는 리소스 접근 코드(`<모듈>Asset` 등) 합성기입니다. 기본은 켜 두고, 끌 모듈만 `[]`를 넘깁니다.
     static func module(
@@ -84,7 +85,8 @@ public extension Project {
         dependencies: [Module] = [],
         resources: ResourceFileElements? = nil,
         resourceSynthesizers: [ResourceSynthesizer] = .default,
-        hasDemo: Bool = false
+        hasDemo: Bool = false,
+        demoDependencies: [Module] = []
     ) -> Project {
         let name = module.rawValue
         var targets: [Target] = [
@@ -111,7 +113,7 @@ public extension Project {
                     deploymentTargets: deploymentTargets,
                     sources: ["Demo/**/*.swift"],
                     scripts: [swiftFormatScript(sourceDirectory: "Demo")],
-                    dependencies: [.target(name: name)] + dependencies.map { .module($0) },
+                    dependencies: [.target(name: name)] + (dependencies + demoDependencies).map { .module($0) },
                     settings: .settings(base: appSettings)
                 )
             )
