@@ -125,6 +125,12 @@ extension LedgerHomeViewModel {
         return MonthGrid(year: self.displayedYear, month: self.displayedMonth, calendar: self.calendar).weeks
     }
 
+    /// 오늘이 속한 연도.
+    var currentYear: Int { self.calendar.component(.year, from: self.today) }
+
+    /// 오늘이 속한 달.
+    var currentMonth: Int { self.calendar.component(.month, from: self.today) }
+
     /// 선택 날짜가 있는 주의 일요일(0시).
     var selectedWeekStart: Date {
         MonthGrid.startOfWeek(containing: self.selectedDate, calendar: self.calendar)
@@ -178,6 +184,19 @@ extension LedgerHomeViewModel {
 
         self.selectedDate = date
         await self.reloadForSelectedDate()
+    }
+
+    /// `year`년 `month`월로 옮긴다. 이번 달이면 오늘, 지난 달이면 그 달 1일을 고른다. 미래 달과 최소 지원 연도 이전은 무시한다.
+    func selectMonth(year: Int, month: Int) async {
+        guard year >= LedgerPolicy.minimumSupportedYear, (year, month) <= (self.currentYear, self.currentMonth) else {
+            return
+        }
+
+        if (year, month) == (self.currentYear, self.currentMonth) {
+            await self.selectDate(self.today)
+        } else if let firstDay = self.calendar.date(from: DateComponents(year: year, month: month, day: 1)) {
+            await self.selectDate(firstDay)
+        }
     }
 
     /// 캘린더를 펼치거나 접는다.

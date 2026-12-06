@@ -19,6 +19,12 @@ struct HomeCalendarCard: View {
     /// 접힌 캘린더가 스크롤 중인지. 스크롤 중에는 선택 주가 바뀌어도 스크롤 위치를 건드리지 않는다.
     @State private var isScrolling = false
 
+    /// 월 선택 바텀시트를 띄웠는지.
+    @State private var isMonthPickerPresented = false
+
+    /// 월 선택 바텀시트의 내용 높이. 시트 높이를 내용에 맞추는 데 쓴다.
+    @State private var monthPickerHeight: CGFloat = 0
+
     var body: some View {
         VStack(spacing: .s16) {
             self.header
@@ -66,18 +72,26 @@ struct HomeCalendarCard: View {
         .padding(.top, .s20)
         .padding(.bottom, .s12)
         .background(RoundedRectangle(cornerRadius: .r20).fill(.bgWt))
+        .sheet(isPresented: self.$isMonthPickerPresented) {
+            self.monthPicker
+        }
     }
 
     /// 연월과 주 이동 버튼. 펼친 상태에서는 주 이동 버튼을 숨긴다.
     private var header: some View {
         HStack {
-            HStack(spacing: .s4) {
-                Text("\(String(self.viewModel.displayedYear)). \(self.viewModel.displayedMonth)")
-                    .typography(.body1, weight: .semibold)
+            Button {
+                self.isMonthPickerPresented = true
+            } label: {
+                HStack(spacing: .s4) {
+                    Text("\(String(self.viewModel.displayedYear)). \(self.viewModel.displayedMonth)")
+                        .typography(.body1, weight: .semibold)
 
-                IconView(.chevronDown, size: .s20)
+                    IconView(.chevronDown, size: .s20)
+                }
+                .foregroundStyle(.textIconPrimaryBk)
             }
-            .foregroundStyle(.textIconPrimaryBk)
+            .buttonStyle(.plain)
 
             Spacer()
 
@@ -103,6 +117,27 @@ struct HomeCalendarCard: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    /// 월 선택 바텀시트. 높이를 내용에 맞추고, 고른 달은 VM에 넘긴다.
+    private var monthPicker: some View {
+        MonthPickerSheet(
+            selectedYear: self.viewModel.displayedYear,
+            selectedMonth: self.viewModel.displayedMonth,
+            currentYear: self.viewModel.currentYear,
+            currentMonth: self.viewModel.currentMonth
+        ) { year, month in
+            Task { await self.viewModel.selectMonth(year: year, month: month) }
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            self.monthPickerHeight = height
+        }
+        .presentationDetents([.height(self.monthPickerHeight)])
+        .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(Radius.r24.rawValue)
+        .presentationBackground(.bgWt)
     }
 
     /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.
