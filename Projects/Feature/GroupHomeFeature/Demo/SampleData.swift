@@ -22,7 +22,7 @@ enum SampleData {
         }
 
     /// 투표 중인 살까말까. A/B 투표 2개와 단품 투표 1개다. 카드 1개 데모는 첫 글(A/B)을 쓴다.
-    /// 두 번째 글은 이미 사에 투표한 상태이고, 세 번째 글은 B로 쏠려 있어 최소 너비를 확인할 수 있다.
+    /// 두 번째 글은 이미 사에 투표한 상태이고, 세 번째 글은 B로 쏠려 있어 최소 너비와 긴 가격을 확인할 수 있다.
     static let posts: [ShouldIBuyPost] = [
         ShouldIBuyPost(
             id: "post-0",
@@ -33,12 +33,17 @@ enum SampleData {
             groupName: "우리의 절약방",
             commentCount: 1,
             vote: .choice(
-                optionAImageURL: imageURL(seed: "headphone-white", width: 400, height: 460),
-                optionBImageURL: imageURL(seed: "headphone-black", width: 400, height: 460)
+                optionA: ShouldIBuyPost.Product(
+                    imageURL: imageURL(seed: "headphone-white", width: 400, height: 460),
+                    price: 389_000
+                ),
+                optionB: ShouldIBuyPost.Product(
+                    imageURL: imageURL(seed: "headphone-black", width: 400, height: 460),
+                    price: 459_000
+                )
             ),
-            title: "같은 헤드폰인데 무슨 색이 나아?",
-            content: "둘 다 389,000원인데 화이트는 금방 때 탈까 봐 고민돼",
-            price: 389_000,
+            title: "헤드폰 둘 중에 뭐가 나아?",
+            content: "B가 7만 원 더 비싼데 그만한 값 할까?",
             tally: VoteTally(leftCount: 1, rightCount: 3)
         ),
         ShouldIBuyPost(
@@ -49,10 +54,12 @@ enum SampleData {
             ),
             groupName: "자취생 모임",
             commentCount: 2,
-            vote: .single(productImageURL: imageURL(seed: "headphone", width: 700, height: 400)),
+            vote: .single(ShouldIBuyPost.Product(
+                imageURL: imageURL(seed: "headphone", width: 700, height: 400),
+                price: 129_000
+            )),
             title: "통학용 헤드폰 이거 질러도 돼?",
             content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 쓰는 게 아직 멀쩡해",
-            price: 129_000,
             tally: VoteTally(leftCount: 5, rightCount: 1, myChoice: .left)
         ),
         ShouldIBuyPost(
@@ -60,10 +67,12 @@ enum SampleData {
             author: ShouldIBuyPost.Author(nickname: "지우", profileImageURL: nil),
             groupName: "디프만",
             commentCount: 0,
-            vote: .choice(optionAImageURL: nil, optionBImageURL: nil),
+            vote: .choice(
+                optionA: ShouldIBuyPost.Product(imageURL: nil, price: 159_000),
+                optionB: ShouldIBuyPost.Product(imageURL: nil, price: 1_290_000)
+            ),
             title: "키보드 둘 중에 뭐가 나아?",
             content: "회사용으로 하나 더 두고 싶어",
-            price: 159_000,
             tally: VoteTally(leftCount: 0, rightCount: 9)
         )
     ]
@@ -90,13 +99,22 @@ enum SampleData {
                 commentCount: number,
                 vote: isChoice
                     ? .choice(
-                        optionAImageURL: imageURL(seed: "option-a\(number)", width: 400, height: 460),
-                        optionBImageURL: imageURL(seed: "option-b\(number)", width: 400, height: 460)
+                        optionA: ShouldIBuyPost.Product(
+                            imageURL: imageURL(seed: "option-a\(number)", width: 400, height: 460),
+                            price: item.4
+                        ),
+                        // B는 A보다 3만 원 비싸게 둔다.
+                        optionB: ShouldIBuyPost.Product(
+                            imageURL: imageURL(seed: "option-b\(number)", width: 400, height: 460),
+                            price: item.4 + 30000
+                        )
                     )
-                    : .single(productImageURL: imageURL(seed: "product\(number)", width: 700, height: 400)),
+                    : .single(ShouldIBuyPost.Product(
+                        imageURL: imageURL(seed: "product\(number)", width: 700, height: 400),
+                        price: item.4
+                    )),
                 title: item.2,
                 content: item.3,
-                price: item.4,
                 tally: VoteTally(leftCount: number, rightCount: 10 - number)
             )
         }

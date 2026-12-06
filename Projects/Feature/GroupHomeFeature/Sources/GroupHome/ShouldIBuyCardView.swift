@@ -48,6 +48,8 @@ struct ShouldIBuyCardView: View {
                 .padding(.top, .s16)
             self.summary(post)
                 .padding(.top, .s12)
+            // A/B 투표는 가격 줄이 없어 내용이 짧다. 버튼을 카드 아래에 붙여 단품 투표와 같은 자리에 둔다.
+            Spacer(minLength: 0)
             self.voteButtons(post)
                 .padding(.top, .s16)
         }
@@ -64,35 +66,60 @@ struct ShouldIBuyCardView: View {
         ))
     }
 
-    /// 투표 종류에 맞는 상품 이미지. 단품은 1장, A/B는 2장을 나란히 놓는다.
+    /// 투표 종류에 맞는 상품 이미지. 단품은 1장, A/B는 가격이 붙은 2장을 나란히 놓는다.
     @ViewBuilder
     private func productImages(_ vote: ShouldIBuyPost.Vote) -> some View {
         switch vote {
-        case let .single(productImageURL):
-            self.productImage(url: productImageURL, contentMode: .fit)
-        case let .choice(optionAImageURL, optionBImageURL):
-            HStack(spacing: .s8) {
-                self.productImage(url: optionAImageURL, contentMode: .fill)
-                    .overlay(alignment: .topLeading) {
-                        self.optionBadge("A")
-                    }
-                self.productImage(url: optionBImageURL, contentMode: .fill)
-                    .overlay(alignment: .topLeading) {
-                        self.optionBadge("B")
-                    }
+        case let .single(product):
+            self.productImage(url: product.imageURL, contentMode: .fit)
+        case let .choice(optionA, optionB):
+            HStack(alignment: .top, spacing: .s8) {
+                self.choiceOption(optionA, badge: "A")
+                self.choiceOption(optionB, badge: "B")
             }
         }
     }
 
-    /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장.
+    /// A/B 선택지 하나. 이미지 아래에 그 물건의 가격을 보여 준다.
+    private func choiceOption(_ product: ShouldIBuyPost.Product, badge: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: .s8) {
+            self.productImage(url: product.imageURL, contentMode: .fill)
+                .frame(height: Constants.choiceImageHeight)
+                .overlay(alignment: .topLeading) {
+                    self.optionBadge(badge)
+                }
+            self.priceText(product.price)
+        }
+    }
+
+    /// 가격 한 줄.
+    private func priceText(_ price: Int) -> some View {
+        // 통화 포맷은 한국어 환경에서 "₩129,000"이 되어, 숫자만 포맷하고 "원"을 붙인 통문장으로 쓴다.
+        Text("\(price.formatted())원")
+            .typography(.body3, weight: .semibold)
+            .foregroundStyle(.textIconSecondary)
+            .lineLimit(1)
+    }
+
+    /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장. 이미지가 없으면 가운데에 캐릭터를 보여 준다.
+    @ViewBuilder
     private func productImage(url: URL?, contentMode: ContentMode) -> some View {
         let shape = RoundedRectangle(cornerRadius: GroupHomeUnlistedValue.productImageRadius)
-        return RemoteImageView(url: url, contentMode: contentMode)
-            .frame(maxWidth: .infinity)
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+        Group {
+            if let url {
+                RemoteImageView(url: url, contentMode: contentMode)
+            } else {
+                Color.bgPrimary
+                    .overlay {
+                        CharacterThumbnail(size: .s112)
+                    }
             }
+        }
+        .frame(maxWidth: .infinity)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+        }
     }
 
     /// A/B 이미지 위에 겹치는 A · B 표시.
@@ -177,7 +204,7 @@ struct ShouldIBuyCardView: View {
         }
     }
 
-    /// 제목, 본문, 가격.
+    /// 제목, 본문, 가격. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
     private func summary(_ post: ShouldIBuyPost) -> some View {
         VStack(alignment: .leading, spacing: .s4) {
             Text(post.title)
@@ -186,10 +213,10 @@ struct ShouldIBuyCardView: View {
             Text(post.content)
                 .typography(.caption1)
                 .foregroundStyle(.textIconSecondary)
-            Text(post.price, format: .currency(code: "KRW"))
-                .typography(.body3, weight: .semibold)
-                .foregroundStyle(.textIconSecondary)
-                .padding(.top, .s4)
+            if case let .single(product) = post.vote {
+                self.priceText(product.price)
+                    .padding(.top, .s4)
+            }
         }
         .lineLimit(1)
     }
@@ -261,12 +288,13 @@ struct ShouldIBuyCardView: View {
     /// 투표 중인 살까말까가 없을 때 보여 주는 티켓 모양 카드.
     private var emptyCard: some View {
         VStack(spacing: 0) {
-            self.character
-                .padding(.top, Constants.notchOffset - Constants.characterHeight / 2)
+            // 흰 배경으로 점선을 가린다.
+            CharacterThumbnail(size: .s112, background: .white)
+                .padding(.top, Constants.notchOffset - CharacterThumbnail.Size.s112.points / 2)
             Text("아직 올라온 살까말까가 없어요")
                 .typography(.body2, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
-                .padding(.top, .s24)
+                .padding(.top, Constants.emptyTitleTopSpacing)
             Text("고민되는 물건이 있으면 먼저 물어보세요")
                 .typography(.caption1)
                 .foregroundStyle(.textIconSecondary)
@@ -289,18 +317,6 @@ struct ShouldIBuyCardView: View {
                 cornerRadius: Radius.r24.rawValue
             )
         )
-    }
-
-    /// 임시 캐릭터 이미지. 디자인 에셋이 나오면 바꾼다.
-    private var character: some View {
-        Image(systemName: "cloud.fill")
-            .resizable()
-            .scaledToFit()
-            .foregroundStyle(.borderDefault)
-            .frame(height: Constants.characterHeight)
-            .padding(.horizontal, .s12)
-            .background(.bgWt)
-            .accessibilityHidden(true)
     }
 
     /// 두 홈을 잇는 점선.
@@ -340,8 +356,11 @@ private extension ShouldIBuyCardView {
         /// 카드의 높이. 살까말까 카드와 빈 상태 카드가 같다.
         static let cardHeight = 440.0
 
-        /// 상품 이미지의 높이.
+        /// 상품 이미지 영역의 높이. A/B 투표는 이미지와 가격을 합친 높이다.
         static let productImageHeight = 192.0
+
+        /// A/B 투표에서 이미지 한 장의 높이.
+        static let choiceImageHeight = 160.0
 
         /// 작성자 프로필 이미지의 한 변 길이.
         static let avatarSize = 36.0
@@ -376,8 +395,8 @@ private extension ShouldIBuyCardView {
         /// 빈 상태 점선의 선 길이와 빈칸 길이.
         static let dashPattern: [CGFloat] = [6, 4]
 
-        /// 빈 상태 캐릭터 이미지의 높이.
-        static let characterHeight = 100.0
+        /// 빈 상태 카드에서 캐릭터 아래부터 제목까지의 거리. DS 간격 토큰에 없는 값이다.
+        static let emptyTitleTopSpacing = 18.0
     }
 }
 

@@ -17,7 +17,7 @@ public struct ShouldIBuyPost {
     /// 댓글 수.
     public let commentCount: Int
 
-    /// 투표 종류. 종류마다 보여 줄 상품 이미지가 다르다.
+    /// 투표 종류.
     public let vote: Vote
 
     /// 글 제목.
@@ -25,9 +25,6 @@ public struct ShouldIBuyPost {
 
     /// 글 본문.
     public let content: String
-
-    /// 상품 가격(원).
-    public let price: Int
 
     /// 두 선택지의 득표 수와 내 선택. 투표하거나 취소하면 바뀐다.
     public var tally: VoteTally
@@ -41,7 +38,6 @@ public struct ShouldIBuyPost {
         vote: Vote,
         title: String,
         content: String,
-        price: Int,
         tally: VoteTally
     ) {
         self.id = id
@@ -51,7 +47,6 @@ public struct ShouldIBuyPost {
         self.vote = vote
         self.title = title
         self.content = content
-        self.price = price
         self.tally = tally
     }
 }
@@ -71,17 +66,42 @@ public extension ShouldIBuyPost {
     /// 살까말까 투표의 종류.
     enum Vote {
 
-        /// 물건 하나를 살지 말지 묻는 단품 투표. 이미지 주소가 없으면 기본 이미지를 보여 준다.
-        case single(productImageURL: URL?)
+        /// 물건 하나를 살지 말지 묻는 단품 투표.
+        case single(Product)
 
-        /// 두 물건 중 하나를 고르는 A/B 투표. 이미지 주소가 없으면 기본 이미지를 보여 준다.
-        case choice(optionAImageURL: URL?, optionBImageURL: URL?)
+        /// 두 물건 중 하나를 고르는 A/B 투표. 물건마다 이미지와 가격이 따로 있다.
+        case choice(optionA: Product, optionB: Product)
     }
 }
 
 // MARK: - ShouldIBuyPost.Vote + Sendable
 
 extension ShouldIBuyPost.Vote: Sendable {}
+
+// MARK: - ShouldIBuyPost.Product
+
+public extension ShouldIBuyPost {
+
+    /// 투표에 올라온 물건 하나.
+    struct Product {
+
+        /// 상품 이미지 주소. 없으면 기본 이미지를 보여 준다.
+        public let imageURL: URL?
+
+        /// 상품 가격(원).
+        public let price: Int
+
+        /// 물건을 만든다.
+        public init(imageURL: URL?, price: Int) {
+            self.imageURL = imageURL
+            self.price = price
+        }
+    }
+}
+
+// MARK: - ShouldIBuyPost.Product + Sendable
+
+extension ShouldIBuyPost.Product: Sendable {}
 
 // MARK: - ShouldIBuyPost.Author
 
