@@ -11,14 +11,23 @@ public enum Module: String {
 
     case greetingData = "GreetingData"
 
+    /// 구매 고민 투표 데이터와 등록 규약 모듈입니다.
+    case shouldIBuyDomain = "ShouldIBuyDomain"
+
+    /// 구매 고민 투표 작성 화면 모듈입니다.
+    case shouldIBuyFeature = "ShouldIBuyFeature"
+
+    /// 구매 고민 투표 저장 모듈입니다.
+    case shouldIBuyData = "ShouldIBuyData"
+
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 폴더 이름입니다.
     var layer: String {
         switch self {
-        case .greetingDomain:
+        case .greetingDomain, .shouldIBuyDomain:
             "Domain"
-        case .homeFeature:
+        case .homeFeature, .shouldIBuyFeature:
             "Feature"
-        case .greetingData:
+        case .greetingData, .shouldIBuyData:
             "Data"
         }
     }
