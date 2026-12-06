@@ -10,6 +10,11 @@ public struct InMemoryGroupRepository {
     /// 들고 있는 그룹 목록.
     private let groups: [GroupSummary]
 
+    /// 샘플 그룹을 들고 시작한다.
+    public init() {
+        self.init(groups: Self.sampleGroups)
+    }
+
     /// 그룹 목록을 받아 만든다.
     public init(groups: [GroupSummary]) {
         self.groups = groups

@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCardView
@@ -43,7 +44,7 @@ struct ShouldIBuyCardView: View {
     private func card(_ post: ShouldIBuyPost) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             self.header(post)
-            self.productImages(post.vote)
+            self.productImages(post.voteType)
                 .frame(height: Constants.productImageHeight)
                 .padding(.top, .s16)
             self.summary(post)
@@ -68,8 +69,8 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 종류에 맞는 상품 이미지. 단품은 1장, A/B는 가격이 붙은 2장을 나란히 놓는다.
     @ViewBuilder
-    private func productImages(_ vote: ShouldIBuyPost.Vote) -> some View {
-        switch vote {
+    private func productImages(_ voteType: ShouldIBuyPost.VoteType) -> some View {
+        switch voteType {
         case let .single(product):
             self.productImage(url: product.imageURL, contentMode: .fit)
         case let .choice(optionA, optionB):
@@ -94,8 +95,7 @@ struct ShouldIBuyCardView: View {
 
     /// 가격 한 줄.
     private func priceText(_ price: Int) -> some View {
-        // 통화 포맷은 한국어 환경에서 "₩129,000"이 되어, 숫자만 포맷하고 "원"을 붙인 통문장으로 쓴다.
-        Text("\(price.formatted())원")
+        Text("\(AmountFormat.number(price))원")
             .typography(.body3, weight: .semibold)
             .foregroundStyle(.textIconSecondary)
             .lineLimit(1)
@@ -135,24 +135,28 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 종류에 맞는 투표 버튼 두 개. 투표 후에는 득표 비율대로 너비를 나눈다.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        let options = self.voteOptions(post.vote)
-        let minimumWidth = options.left.icon == nil ? Constants.letterVoteButtonMinWidth : Constants
+        let options = self.voteOptions(post.voteType)
+        let minimumWidth = options.first.icon == nil ? Constants.letterVoteButtonMinWidth : Constants
             .iconVoteButtonMinWidth
         return GeometryReader { proxy in
-            let widths = self.voteButtonWidths(post.tally, minimumWidth: minimumWidth, totalWidth: proxy.size.width)
+            let widths = self.voteButtonWidths(
+                post.voteStatus,
+                minimumWidth: minimumWidth,
+                totalWidth: proxy.size.width
+            )
             HStack(spacing: .s8) {
-                self.voteButton(options.left, choice: .left, post: post, width: widths.left)
-                self.voteButton(options.right, choice: .right, post: post, width: widths.right)
+                self.voteButton(options.first, choice: .first, post: post, width: widths.first)
+                self.voteButton(options.second, choice: .second, post: post, width: widths.second)
             }
         }
         .frame(height: Constants.voteButtonHeight)
-        // 투표 · 취소 · 바꿔 투표의 응답으로 득표 정보가 바뀌면 너비와 모양을 애니메이션한다.
-        .animation(.spring(duration: Constants.voteAnimationDuration, bounce: 0), value: post.tally)
+        // 투표 · 취소 · 바꿔 투표의 응답으로 투표 현황이 바뀌면 너비와 모양을 애니메이션한다.
+        .animation(.spring(duration: Constants.voteAnimationDuration, bounce: 0), value: post.voteStatus)
     }
 
-    /// 투표 종류에 맞는 왼쪽 · 오른쪽 버튼의 글자와 아이콘.
-    private func voteOptions(_ vote: ShouldIBuyPost.Vote) -> (left: VoteOption, right: VoteOption) {
-        switch vote {
+    /// 투표 종류에 맞는 첫 번째 · 두 번째 버튼의 글자와 아이콘.
+    private func voteOptions(_ voteType: ShouldIBuyPost.VoteType) -> (first: VoteOption, second: VoteOption) {
+        switch voteType {
         case .single:
             (VoteOption(title: "사", icon: .like), VoteOption(title: "사지마", icon: .dislike))
         case .choice:
@@ -162,19 +166,19 @@ struct ShouldIBuyCardView: View {
 
     /// 두 버튼의 너비. 투표 전에는 반씩, 투표 후에는 득표 비율대로 나누되 최소 너비보다 좁아지지 않게 한다.
     private func voteButtonWidths(
-        _ tally: VoteTally,
+        _ status: VoteStatus,
         minimumWidth: CGFloat,
         totalWidth: CGFloat
-    ) -> (left: CGFloat, right: CGFloat) {
+    ) -> (first: CGFloat, second: CGFloat) {
         let availableWidth = max(totalWidth - Space.s8.rawValue, 0)
-        let totalCount = tally.leftCount + tally.rightCount
-        guard tally.myChoice != nil, totalCount > 0 else {
+        let totalCount = status.firstCount + status.secondCount
+        guard status.myChoice != nil, totalCount > 0 else {
             return (availableWidth / 2, availableWidth / 2)
         }
-        let ratioWidth = availableWidth * CGFloat(tally.leftCount) / CGFloat(totalCount)
+        let ratioWidth = availableWidth * CGFloat(status.firstCount) / CGFloat(totalCount)
         let maximumWidth = max(availableWidth - minimumWidth, minimumWidth)
-        let leftWidth = min(max(ratioWidth, minimumWidth), maximumWidth)
-        return (leftWidth, availableWidth - leftWidth)
+        let firstWidth = min(max(ratioWidth, minimumWidth), maximumWidth)
+        return (firstWidth, availableWidth - firstWidth)
     }
 
     /// 작성자, 그룹 이름, 댓글 수.
@@ -213,7 +217,7 @@ struct ShouldIBuyCardView: View {
             Text(post.content)
                 .typography(.caption1)
                 .foregroundStyle(.textIconSecondary)
-            if case let .single(product) = post.vote {
+            if case let .single(product) = post.voteType {
                 self.priceText(product.price)
                     .padding(.top, .s4)
             }
@@ -225,12 +229,12 @@ struct ShouldIBuyCardView: View {
     /// DS에 없는 버튼 모양이라 직접 만든다.
     private func voteButton(
         _ option: VoteOption,
-        choice: VoteTally.Choice,
+        choice: VoteStatus.Choice,
         post: ShouldIBuyPost,
         width: CGFloat
     ) -> some View {
-        let state = VoteButtonState(tally: post.tally, choice: choice)
-        let count = choice == .left ? post.tally.leftCount : post.tally.rightCount
+        let state = VoteButtonState(status: post.voteStatus, choice: choice)
+        let count = choice == .first ? post.voteStatus.firstCount : post.voteStatus.secondCount
         return Button {
             Task {
                 await self.viewModel.voteButtonTapped(choice, postID: post.id)
@@ -273,13 +277,13 @@ struct ShouldIBuyCardView: View {
         }
     }
 
-    /// 투표 버튼의 배경색. 내가 고른 버튼은 왼쪽이 초록, 오른쪽이 빨강이다.
-    private func voteButtonBackground(_ state: VoteButtonState, choice: VoteTally.Choice) -> Color {
+    /// 투표 버튼의 배경색. 내가 고른 버튼은 사 · A가 초록, 사지마 · B가 빨강이다.
+    private func voteButtonBackground(_ state: VoteButtonState, choice: VoteStatus.Choice) -> Color {
         switch (state, choice) {
-        case (.chosen, .left):
+        case (.chosen, .first):
             .brand500
-        case (.chosen, .right):
-            GroupHomeUnlistedValue.voteRightChosenBackground
+        case (.chosen, .second):
+            GroupHomeUnlistedValue.voteSecondChosenBackground
         case (.beforeVote, _), (.notChosen, _):
             .bgSecondary
         }
@@ -321,12 +325,7 @@ struct ShouldIBuyCardView: View {
 
     /// 두 홈을 잇는 점선.
     private var dashedLine: some View {
-        HorizontalLine()
-            .stroke(
-                Color.borderDefault,
-                style: StrokeStyle(lineWidth: Constants.borderWidth, dash: Constants.dashPattern)
-            )
-            .frame(height: Constants.borderWidth)
+        DashedDivider()
             .padding(.horizontal, .s16)
             .offset(y: Constants.notchOffset)
     }
@@ -392,9 +391,6 @@ private extension ShouldIBuyCardView {
         /// 빈 상태 카드 티켓 홈의 반지름.
         static let notchRadius = 9.0
 
-        /// 빈 상태 점선의 선 길이와 빈칸 길이.
-        static let dashPattern: [CGFloat] = [6, 4]
-
         /// 빈 상태 카드에서 캐릭터 아래부터 제목까지의 거리. DS 간격 토큰에 없는 값이다.
         static let emptyTitleTopSpacing = 18.0
     }
@@ -426,9 +422,9 @@ private enum VoteButtonState {
     /// 투표했지만 내가 고르지 않은 버튼.
     case notChosen
 
-    /// 득표 정보와 버튼의 선택지로 상태를 정한다.
-    init(tally: VoteTally, choice: VoteTally.Choice) {
-        if let myChoice = tally.myChoice {
+    /// 투표 현황과 버튼의 선택지로 상태를 정한다.
+    init(status: VoteStatus, choice: VoteStatus.Choice) {
+        if let myChoice = status.myChoice {
             self = myChoice == choice ? .chosen : .notChosen
         } else {
             self = .beforeVote
@@ -469,23 +465,5 @@ extension TicketShape: Shape {
         }
         return Path(roundedRect: rect, cornerRadius: self.cornerRadius, style: .continuous)
             .subtracting(notches)
-    }
-}
-
-// MARK: - HorizontalLine
-
-/// 영역의 가운데를 가로지르는 선.
-private struct HorizontalLine {}
-
-// MARK: - Shape
-
-extension HorizontalLine: Shape {
-
-    /// 왼쪽 끝에서 오른쪽 끝까지의 경로를 만든다.
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return path
     }
 }

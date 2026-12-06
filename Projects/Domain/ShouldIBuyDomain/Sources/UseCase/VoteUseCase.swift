@@ -5,21 +5,19 @@ import Foundation
 /// 투표 버튼을 눌렀을 때의 투표 정책. 투표 버튼을 쓰는 모든 화면이 이 정책을 쓴다.
 public protocol VoteUseCase: Sendable {
 
-    /// 누른 선택지와 지금 내 투표를 보고 투표, 취소, 반대 투표 중 하나를 한다.
-    /// - 투표하지 않았으면 고른 쪽에 투표한다.
-    /// - 고른 쪽을 다시 누르면 투표를 취소한다.
-    /// - 다른 쪽을 누르면 반대 투표로 바로 바꾼다.
+    /// 누른 선택지를 반영한 투표 현황을 돌려준다.
     /// - Parameters:
     ///   - postID: 투표할 글의 식별자.
     ///   - choice: 누른 선택지.
     ///   - currentChoice: 누른 순간 화면이 가진 최신 내 투표. 투표 전이면 `nil`.
-    /// - Returns: 반영된 득표 정보.
-    func execute(postID: String, choice: VoteTally.Choice, currentChoice: VoteTally.Choice?) async throws -> VoteTally
+    /// - Returns: 반영된 투표 현황.
+    func execute(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice, currentChoice: VoteStatus.Choice?) async throws
+        -> VoteStatus
 }
 
 // MARK: - VoteUseCaseImpl
 
-/// 저장소에 투표나 취소를 보내는 구현.
+/// 저장소에 투표, 바꾸기, 취소를 보내는 구현.
 public struct VoteUseCaseImpl {
 
     /// 살까말까 글 저장소.
@@ -35,15 +33,19 @@ public struct VoteUseCaseImpl {
 
 extension VoteUseCaseImpl: VoteUseCase {
 
-    /// 고른 쪽을 다시 누르면 취소하고, 그 밖에는 고른 쪽에 투표한다(반대 투표 포함).
+    /// 투표 전이면 투표, 같은 쪽이면 취소, 다른 쪽이면 투표 바꾸기를 한다.
     public func execute(
-        postID: String,
-        choice: VoteTally.Choice,
-        currentChoice: VoteTally.Choice?
-    ) async throws -> VoteTally {
-        if currentChoice == choice {
-            return try await self.repository.cancelVote(postID: postID)
+        postID: ShouldIBuyPost.ID,
+        choice: VoteStatus.Choice,
+        currentChoice: VoteStatus.Choice?
+    ) async throws -> VoteStatus {
+        switch currentChoice {
+        case nil:
+            try await self.repository.vote(postID: postID, choice: choice)
+        case .some(choice):
+            try await self.repository.cancelVote(postID: postID)
+        case .some:
+            try await self.repository.changeVote(postID: postID, choice: choice)
         }
-        return try await self.repository.vote(postID: postID, choice: choice)
     }
 }

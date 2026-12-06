@@ -31,10 +31,10 @@ public final class GroupHomeViewModel {
     /// 투표 중인 글을 가져오는 UseCase.
     private let fetchVotingPostsUseCase: any FetchVotingPostsUseCase
 
-    /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase.
+    /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let voteUseCase: any VoteUseCase
 
-    /// UseCase를 받아 만들고, 화면에 보여 줄 데이터를 불러오기 시작한다.
+    /// UseCase를 받아 만든다.
     public init(
         fetchMyGroupsUseCase: any FetchMyGroupsUseCase,
         fetchVotingPostsUseCase: any FetchVotingPostsUseCase,
@@ -43,14 +43,14 @@ public final class GroupHomeViewModel {
         self.fetchMyGroupsUseCase = fetchMyGroupsUseCase
         self.fetchVotingPostsUseCase = fetchVotingPostsUseCase
         self.voteUseCase = voteUseCase
-        Task { await self.viewDidLoad() }
     }
 
-    /// 화면을 처음 불러올 때 그룹과 투표 중인 글을 동시에 가져온다.
-    func viewDidLoad() async {
+    /// 그룹과 투표 중인 글을 동시에 가져온다.
+    func load() async {
         async let fetchedGroups = self.fetchMyGroupsUseCase.execute()
         async let fetchedPosts = self.fetchVotingPostsUseCase.execute()
 
+        // TODO: 서버 도입 후 그룹과 글의 실패를 나눠 처리하기 (공통 에러 처리 논의 필요)
         guard let result = try? await (groups: fetchedGroups, posts: fetchedPosts) else { return }
 
         self.groups = result.groups
@@ -65,20 +65,22 @@ public final class GroupHomeViewModel {
 
     /// 투표 버튼(사 / 사지마, A / B)을 눌렀을 때.
     /// 투표인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 응답을 기다리는 글의 탭은 무시한다. 응답을 받은 뒤 득표 정보를 바꾸고, 실패하면 아무것도 바꾸지 않는다.
-    func voteButtonTapped(_ choice: VoteTally.Choice, postID: ShouldIBuyPost.ID) async {
+    /// 응답을 기다리는 글의 탭은 무시한다. 응답을 받은 뒤 투표 현황을 바꾸고, 실패하면 아무것도 바꾸지 않는다.
+    func voteButtonTapped(_ choice: VoteStatus.Choice, postID: ShouldIBuyPost.ID) async {
         guard let post = self.posts.first(where: { $0.id == postID }),
               self.votingPostIDs.insert(postID).inserted else { return }
         defer { self.votingPostIDs.remove(postID) }
 
-        guard let tally = try? await self.voteUseCase.execute(
+        // TODO: 서버 도입 후 낙관적 업데이트 적용하기 (먼저 반영하고 실패하면 되돌리기)
+        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기
+        guard let status = try? await self.voteUseCase.execute(
             postID: postID,
             choice: choice,
-            currentChoice: post.tally.myChoice
+            currentChoice: post.voteStatus.myChoice
         ),
               let index = self.posts.firstIndex(where: { $0.id == postID }) else { return }
 
-        self.posts[index].tally = tally
+        self.posts[index].voteStatus = status
     }
 
     /// 살까말까 올리기 버튼을 눌렀을 때. 업로드 화면이 생기면 연결한다.

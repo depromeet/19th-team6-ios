@@ -3,13 +3,16 @@ import Foundation
 // MARK: - ShouldIBuyPost
 
 /// 투표 중인 살까말까 글.
-public struct ShouldIBuyPost {
+public struct ShouldIBuyPost: Identifiable, Sendable {
 
     /// 글을 구분하는 식별자.
     public let id: String
 
     /// 글쓴이.
     public let author: Author
+
+    /// 글이 올라온 그룹의 식별자.
+    public let groupID: String
 
     /// 글이 올라온 그룹 이름.
     public let groupName: String
@@ -18,7 +21,7 @@ public struct ShouldIBuyPost {
     public let commentCount: Int
 
     /// 투표 종류.
-    public let vote: Vote
+    public let voteType: VoteType
 
     /// 글 제목.
     public let title: String
@@ -26,45 +29,39 @@ public struct ShouldIBuyPost {
     /// 글 본문.
     public let content: String
 
-    /// 두 선택지의 득표 수와 내 선택. 투표하거나 취소하면 바뀐다.
-    public var tally: VoteTally
+    /// 선택지별 득표 수와 내 선택. 투표하거나 취소하면 바뀐다.
+    public var voteStatus: VoteStatus
 
     /// 살까말까 글을 만든다.
     public init(
         id: String,
         author: Author,
+        groupID: String,
         groupName: String,
         commentCount: Int,
-        vote: Vote,
+        voteType: VoteType,
         title: String,
         content: String,
-        tally: VoteTally
+        voteStatus: VoteStatus
     ) {
         self.id = id
         self.author = author
+        self.groupID = groupID
         self.groupName = groupName
         self.commentCount = commentCount
-        self.vote = vote
+        self.voteType = voteType
         self.title = title
         self.content = content
-        self.tally = tally
+        self.voteStatus = voteStatus
     }
 }
 
-// MARK: - Identifiable
-
-extension ShouldIBuyPost: Identifiable {}
-
-// MARK: - Sendable
-
-extension ShouldIBuyPost: Sendable {}
-
-// MARK: - ShouldIBuyPost.Vote
+// MARK: - ShouldIBuyPost.VoteType
 
 public extension ShouldIBuyPost {
 
     /// 살까말까 투표의 종류.
-    enum Vote {
+    enum VoteType: Sendable {
 
         /// 물건 하나를 살지 말지 묻는 단품 투표.
         case single(Product)
@@ -74,16 +71,12 @@ public extension ShouldIBuyPost {
     }
 }
 
-// MARK: - ShouldIBuyPost.Vote + Sendable
-
-extension ShouldIBuyPost.Vote: Sendable {}
-
 // MARK: - ShouldIBuyPost.Product
 
 public extension ShouldIBuyPost {
 
     /// 투표에 올라온 물건 하나.
-    struct Product {
+    struct Product: Sendable {
 
         /// 상품 이미지 주소. 없으면 기본 이미지를 보여 준다.
         public let imageURL: URL?
@@ -99,16 +92,15 @@ public extension ShouldIBuyPost {
     }
 }
 
-// MARK: - ShouldIBuyPost.Product + Sendable
-
-extension ShouldIBuyPost.Product: Sendable {}
-
 // MARK: - ShouldIBuyPost.Author
 
 public extension ShouldIBuyPost {
 
     /// 살까말까를 올린 사람.
-    struct Author {
+    struct Author: Identifiable, Sendable {
+
+        /// 작성자를 구분하는 식별자.
+        public let id: String
 
         /// 작성자 닉네임.
         public let nickname: String
@@ -117,13 +109,10 @@ public extension ShouldIBuyPost {
         public let profileImageURL: URL?
 
         /// 작성자를 만든다.
-        public init(nickname: String, profileImageURL: URL?) {
+        public init(id: String, nickname: String, profileImageURL: URL?) {
+            self.id = id
             self.nickname = nickname
             self.profileImageURL = profileImageURL
         }
     }
 }
-
-// MARK: - ShouldIBuyPost.Author + Sendable
-
-extension ShouldIBuyPost.Author: Sendable {}

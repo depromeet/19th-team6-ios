@@ -3,7 +3,7 @@ import Foundation
 // MARK: - GroupSummary
 
 /// 목록에 보여 주는 그룹의 요약 정보.
-public struct GroupSummary {
+public struct GroupSummary: Identifiable, Sendable {
 
     /// 그룹을 구분하는 식별자.
     public let id: String
@@ -21,11 +21,3 @@ public struct GroupSummary {
         self.thumbnailURL = thumbnailURL
     }
 }
-
-// MARK: - Identifiable
-
-extension GroupSummary: Identifiable {}
-
-// MARK: - Sendable
-
-extension GroupSummary: Sendable {}

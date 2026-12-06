@@ -1,7 +1,7 @@
 // MARK: - GroupHomeTab
 
 /// 그룹 홈의 토글에서 고르는 탭.
-public enum GroupHomeTab {
+enum GroupHomeTab: CaseIterable, Sendable {
 
     /// 살까말까.
     case shouldIBuy
@@ -19,11 +19,3 @@ public enum GroupHomeTab {
         }
     }
 }
-
-// MARK: - CaseIterable
-
-extension GroupHomeTab: CaseIterable {}
-
-// MARK: - Sendable
-
-extension GroupHomeTab: Sendable {}

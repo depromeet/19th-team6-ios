@@ -15,29 +15,45 @@ public actor InMemoryShouldIBuyPostRepository {
     /// 들고 있는 글 목록. 투표와 취소가 반영된다.
     private var posts: [ShouldIBuyPost]
 
+    /// 샘플 글을 들고 시작한다.
+    public init() {
+        self.init(posts: Self.samplePosts)
+    }
+
     /// 처음 글 목록을 받아 만든다.
     public init(posts: [ShouldIBuyPost]) {
         self.posts = posts
     }
 
     /// 글의 위치를 찾는다. 없으면 오류를 던진다.
-    private func index(of postID: String) throws -> Int {
+    private func index(of postID: ShouldIBuyPost.ID) throws -> Int {
         guard let index = self.posts.firstIndex(where: { $0.id == postID }) else {
             throw InMemoryShouldIBuyPostRepositoryError.postNotFound(postID: postID)
         }
         return index
     }
 
-    /// 득표 정보의 한 선택지 득표 수에 값을 더한 결과를 돌려준다.
-    private func adding(_ amount: Int, to choice: VoteTally.Choice, in tally: VoteTally) -> VoteTally {
-        var tally = tally
-        switch choice {
-        case .left:
-            tally.leftCount += amount
-        case .right:
-            tally.rightCount += amount
+    /// 내 표를 지금 선택에서 빼고 새 선택에 더한 투표 현황을 만든다.
+    private func moveMyVote(in status: VoteStatus, to newChoice: VoteStatus.Choice?) -> VoteStatus {
+        var firstCount = status.firstCount
+        var secondCount = status.secondCount
+        switch status.myChoice {
+        case .first:
+            firstCount -= 1
+        case .second:
+            secondCount -= 1
+        case nil:
+            break
         }
-        return tally
+        switch newChoice {
+        case .first:
+            firstCount += 1
+        case .second:
+            secondCount += 1
+        case nil:
+            break
+        }
+        return VoteStatus(firstCount: firstCount, secondCount: secondCount, myChoice: newChoice)
     }
 }
 
@@ -50,33 +66,40 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
         self.posts
     }
 
-    /// 이전 표가 있으면 빼고 고른 쪽에 더한다. 이미 같은 쪽에 투표했으면 그대로 돌려준다.
-    /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 득표 정보를 돌려준다.
-    public func vote(postID: String, choice: VoteTally.Choice) async throws -> VoteTally {
+    /// 고른 쪽에 표를 더한다. 이미 투표했으면 그대로 돌려준다.
+    /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 투표 현황을 돌려준다.
+    public func vote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus {
         let index = try self.index(of: postID)
-        var tally = self.posts[index].tally
-        guard tally.myChoice != choice else { return tally }
+        let status = self.posts[index].voteStatus
+        guard status.myChoice == nil else { return status }
 
-        if let previousChoice = tally.myChoice {
-            tally = self.adding(-1, to: previousChoice, in: tally)
-        }
-        tally = self.adding(1, to: choice, in: tally)
-        tally.myChoice = choice
-        self.posts[index].tally = tally
-        return tally
+        let newStatus = self.moveMyVote(in: status, to: choice)
+        self.posts[index].voteStatus = newStatus
+        return newStatus
+    }
+
+    /// 내 선택 쪽에서 표를 빼고 고른 쪽에 더한다. 투표 전이거나 같은 쪽이면 그대로 돌려준다.
+    /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 투표 현황을 돌려준다.
+    public func changeVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus {
+        let index = try self.index(of: postID)
+        let status = self.posts[index].voteStatus
+        guard let myChoice = status.myChoice, myChoice != choice else { return status }
+
+        let newStatus = self.moveMyVote(in: status, to: choice)
+        self.posts[index].voteStatus = newStatus
+        return newStatus
     }
 
     /// 내 선택 쪽에서 표를 빼고 내 선택을 지운다. 투표 전이면 그대로 돌려준다.
-    /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 득표 정보를 돌려준다.
-    public func cancelVote(postID: String) async throws -> VoteTally {
+    /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 투표 현황을 돌려준다.
+    public func cancelVote(postID: ShouldIBuyPost.ID) async throws -> VoteStatus {
         let index = try self.index(of: postID)
-        var tally = self.posts[index].tally
-        guard let myChoice = tally.myChoice else { return tally }
+        let status = self.posts[index].voteStatus
+        guard status.myChoice != nil else { return status }
 
-        tally = self.adding(-1, to: myChoice, in: tally)
-        tally.myChoice = nil
-        self.posts[index].tally = tally
-        return tally
+        let newStatus = self.moveMyVote(in: status, to: nil)
+        self.posts[index].voteStatus = newStatus
+        return newStatus
     }
 }
 
@@ -86,5 +109,5 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
 enum InMemoryShouldIBuyPostRepositoryError: Error {
 
     /// 저장소에 없는 글이다.
-    case postNotFound(postID: String)
+    case postNotFound(postID: ShouldIBuyPost.ID)
 }
