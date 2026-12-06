@@ -1,0 +1,243 @@
+import Foundation
+import Observation
+
+import BudgetDomain
+import TransactionDomain
+
+// MARK: - LedgerHomeViewModel
+
+/// 홈 화면의 상태. 선택 날짜를 한 곳에서 들고, 캘린더·일일 내역·상단 연월이 모두 이 값을 따른다.
+@MainActor
+@Observable
+public final class LedgerHomeViewModel {
+
+    // MARK: 공통
+
+    /// 선택한 날짜(0시). 처음엔 오늘이다.
+    private(set) var selectedDate: Date
+
+    /// 오늘(0시). 미래 날짜를 가리는 기준이다.
+    let today: Date
+
+    /// 날짜 계산 기준.
+    let calendar: Calendar
+
+    /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
+    @ObservationIgnored private var hasLoaded = false
+
+    // MARK: 캘린더
+
+    /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
+    private(set) var isExpanded = false
+
+    /// 지금까지 불러온 날짜별 요약과 달성 여부. 키는 그날 0시다. 아직 못 불러온 날은 없다.
+    private(set) var achievementByDate: [Date: DailyAchievement] = [:]
+
+    /// 한 달의 달성 결과를 가져오는 곳.
+    @ObservationIgnored private let fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase
+
+    // MARK: 일일 내역
+
+    /// 선택 날짜의 내역.
+    private(set) var transactions: [CategorizedTransaction] = []
+
+    /// 하루의 내역을 가져오는 곳.
+    @ObservationIgnored private let fetchDailyTransactions: any FetchDailyTransactionsUseCase
+
+    /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
+    public init(
+        fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
+        fetchDailyTransactions: any FetchDailyTransactionsUseCase,
+        calendar: Calendar = .current,
+        now: Date = Date()
+    ) {
+        self.fetchMonthlyAchievement = fetchMonthlyAchievement
+        self.fetchDailyTransactions = fetchDailyTransactions
+        self.calendar = calendar
+        self.today = calendar.startOfDay(for: now)
+        self.selectedDate = self.today
+    }
+}
+
+// MARK: - 공통
+
+extension LedgerHomeViewModel {
+
+    /// 선택 날짜가 속한 연도.
+    var displayedYear: Int { self.calendar.component(.year, from: self.selectedDate) }
+
+    /// 선택 날짜가 속한 달.
+    var displayedMonth: Int { self.calendar.component(.month, from: self.selectedDate) }
+
+    /// 아직 안 불러왔으면 불러온다. 여러 번 불러도 처음 한 번만 불러온다.
+    func loadIfNeeded() async {
+        guard !self.hasLoaded else {
+            return
+        }
+
+        self.hasLoaded = true
+        await self.reloadForSelectedDate()
+    }
+
+    /// 내역을 추가·수정·삭제한 화면이 저장 콜백에서 부른다. 지금 보이는 달과 내역을 다시 불러온다.
+    public func refresh() async {
+        await self.reloadForSelectedDate()
+    }
+
+    /// 선택 날짜 기준으로 캘린더의 달성 결과와 일일 내역을 동시에 다시 불러온다.
+    private func reloadForSelectedDate() async {
+        let date = self.selectedDate
+
+        async let achievements: Void = self.fetchAchievements(forWeekContaining: date)
+        async let transactions: Void = self.fetchTransactions(on: date)
+        _ = await (achievements, transactions)
+    }
+}
+
+// MARK: - 캘린더
+
+extension LedgerHomeViewModel {
+
+    /// 캘린더에 그릴 주들. 한 주는 일요일부터 토요일까지 7칸이다.
+    /// - 접었을 때: 선택 날짜가 있는 주 하나. 앞뒤 달 날짜까지 7칸을 모두 채운다.
+    /// - 펼쳤을 때: 그 달의 모든 주. 그 달이 아닌 칸은 `nil`이고, 뷰가 빈칸으로 그린다.
+    ///   `nil`은 펼쳤을 때만 생긴다.
+    var visibleWeeks: [[Date?]] {
+        guard self.isExpanded else {
+            return [MonthGrid.week(containing: self.selectedDate, calendar: self.calendar)]
+        }
+
+        return MonthGrid(year: self.displayedYear, month: self.displayedMonth, calendar: self.calendar).weeks
+    }
+
+    /// 다음 주로 넘길 수 있는지. 오늘이 있는 주에서는 넘길 수 없다.
+    var canMoveToNextWeek: Bool {
+        MonthGrid.startOfWeek(containing: self.selectedDate, calendar: self.calendar)
+            < MonthGrid.startOfWeek(containing: self.today, calendar: self.calendar)
+    }
+
+    /// `date`가 오늘 이후인지. 미래 날짜는 고를 수 없다.
+    func isFuture(_ date: Date) -> Bool {
+        date > self.today
+    }
+
+    /// `date`의 하루 요약과 달성 여부. 불러오기 전이면 `nil`.
+    func dailyAchievement(on date: Date) -> DailyAchievement? {
+        self.achievementByDate[self.calendar.startOfDay(for: date)]
+    }
+
+    /// 이전 주의 같은 요일로 옮긴다.
+    func moveToPreviousWeek() async {
+        await self.moveSelection(byDays: -7)
+    }
+
+    /// 다음 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서 멈춘다.
+    func moveToNextWeek() async {
+        guard self.canMoveToNextWeek else {
+            return
+        }
+
+        await self.moveSelection(byDays: 7)
+    }
+
+    /// `date`를 선택 날짜로 바꾼다. 미래 날짜는 고를 수 없다.
+    func selectDate(_ date: Date) async {
+        guard !self.isFuture(date), !self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
+            return
+        }
+
+        self.selectedDate = date
+        await self.reloadForSelectedDate()
+    }
+
+    /// 캘린더를 펼치거나 접는다.
+    func toggleExpansion() {
+        self.isExpanded.toggle()
+    }
+
+    /// `date`가 있는 주에 걸친 달들의 달성 결과를 불러와 날짜별로 덮어쓴다. 펼친 달력의 달도 이 안에 든다.
+    /// 실패한 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
+    private func fetchAchievements(forWeekContaining date: Date) async {
+        let months = self.months(inWeekContaining: date)
+        let fetchMonthlyAchievement = self.fetchMonthlyAchievement
+
+        let days = await withTaskGroup(of: [DailyAchievement].self) { group in
+            for month in months {
+                group.addTask {
+                    let result = try? await fetchMonthlyAchievement.execute(year: month.year, month: month.month)
+                    return result?.days ?? []
+                }
+            }
+
+            var results: [DailyAchievement] = []
+            for await monthDays in group {
+                results.append(contentsOf: monthDays)
+            }
+
+            return results
+        }
+
+        for day in days {
+            self.achievementByDate[self.calendar.startOfDay(for: day.summary.date)] = day
+        }
+    }
+
+    /// `date`가 있는 주에 걸친 달들. 주가 두 달에 걸치면 둘이다.
+    private func months(inWeekContaining date: Date) -> [(year: Int, month: Int)] {
+        var result: [(year: Int, month: Int)] = []
+
+        for day in MonthGrid.week(containing: date, calendar: self.calendar) {
+            let components = self.calendar.dateComponents([.year, .month], from: day)
+            guard let year = components.year, let month = components.month else {
+                continue
+            }
+
+            if !result.contains(where: { $0 == (year, month) }) {
+                result.append((year, month))
+            }
+        }
+
+        return result
+    }
+
+    /// 선택 날짜를 `days`만큼 옮기고 다시 불러온다.
+    private func moveSelection(byDays days: Int) async {
+        guard let moved = self.calendar.date(byAdding: .day, value: days, to: self.selectedDate) else {
+            return
+        }
+
+        self.selectedDate = min(moved, self.today)
+        await self.reloadForSelectedDate()
+    }
+}
+
+// MARK: - 일일 내역
+
+extension LedgerHomeViewModel {
+
+    /// 선택 날짜의 지출 내역.
+    var expenses: [CategorizedTransaction] {
+        self.transactions.filter { $0.kind == .expense }
+    }
+
+    /// 선택 날짜의 수입 내역.
+    var incomes: [CategorizedTransaction] {
+        self.transactions.filter { $0.kind == .income }
+    }
+
+    /// 선택 날짜의 지출 합계(원). 목록과 같은 내역에서 더한다. 불러오기 전이면 0.
+    var dailyExpense: Int {
+        self.expenses.reduce(0) { $0 + $1.transaction.amount }
+    }
+
+    /// `date`의 내역을 불러온다. 응답이 왔을 때 선택이 바뀌었으면 버린다(빠르게 여러 번 눌렀을 때).
+    /// 실패하면 이전 값을 그대로 둔다.
+    private func fetchTransactions(on date: Date) async {
+        guard let fetched = try? await self.fetchDailyTransactions.execute(date: date),
+              self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
+            return
+        }
+
+        self.transactions = fetched
+    }
+}
