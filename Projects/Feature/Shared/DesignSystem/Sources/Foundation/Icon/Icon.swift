@@ -42,7 +42,7 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 지갑 (흰 채움이 있어 색이 고정된다).
     case wallet = "ui_wallet"
 
-    /// 신고.
+    /// 통계.
     case reportLine = "ui_report_line"
 
     /// 달력.
@@ -111,6 +111,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 여러 사람 (채움).
     case peopleFill = "ui_people_fill"
 
+    /// 사람 (채움).
+    case personFill = "ui_person_fill"
+
     /// 원 안의 체크 (채움).
     case checkCircleFill = "ui_check_circle_fill"
 
@@ -127,7 +130,7 @@ public enum Icon: String, CaseIterable, Sendable {
 // MARK: - CategoryIcon
 
 /// 가계부 카테고리 아이콘. 모두 색이 고정된 아이콘이다.
-/// 서버 코드값을 이 타입으로 바꾸는 일은 Domain이 한다.
+/// Domain은 아이콘 식별자(`iconKey`)만 들고, 그 값을 이 타입으로 바꾸는 일은 Feature가 한다.
 public enum CategoryIcon: String, CaseIterable, Sendable {
 
     // MARK: - 지출
@@ -166,6 +169,11 @@ public enum CategoryIcon: String, CaseIterable, Sendable {
 
     /// 환급.
     case refund = "cat_refund"
+
+    // MARK: - 공통
+
+    /// 기타.
+    case etc = "cat_etc"
 
     // MARK: - 추가
 
@@ -222,4 +230,14 @@ public enum CategoryIcon: String, CaseIterable, Sendable {
 
     /// 저축.
     case savings = "cat_savings"
+}
+
+// MARK: - CategoryIcon + IconKey
+
+public extension CategoryIcon {
+
+    /// 도메인의 아이콘 키로 카테고리 아이콘을 고른다. 키가 없거나 모르는 키면 기타 아이콘이다.
+    init(iconKey: String?) {
+        self = iconKey.flatMap(CategoryIcon.init(rawValue:)) ?? .etc
+    }
 }

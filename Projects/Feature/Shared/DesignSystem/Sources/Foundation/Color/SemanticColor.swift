@@ -52,6 +52,9 @@ public extension ShapeStyle where Self == Color {
     /// `brand/100` #E7F9F0.
     static var brand100: Color { Primitive.brand100 }
 
+    /// `brand/200` #CFF1E1.
+    static var brand200: Color { Primitive.brand200 }
+
     /// `brand/500` #4DA984. 주요 동작.
     static var brand500: Color { Primitive.brand500 }
 
@@ -60,4 +63,7 @@ public extension ShapeStyle where Self == Color {
 
     /// `brand/700` #267968. 진한 강조.
     static var brand700: Color { Primitive.brand700 }
+
+    /// `brand/800` #18625A.
+    static var brand800: Color { Primitive.brand800 }
 }
