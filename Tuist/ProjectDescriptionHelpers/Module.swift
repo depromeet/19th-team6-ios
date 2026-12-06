@@ -20,6 +20,18 @@ public enum Module: String {
     /// BudgetDomain 규약의 구현.
     case budgetDataProvider = "BudgetDataProvider"
 
+    /// 그룹 목록의 모델과 규약.
+    case groupDomain = "GroupDomain"
+
+    /// 살까말까 글과 투표의 모델과 규약.
+    case shouldIBuyDomain = "ShouldIBuyDomain"
+
+    /// 그룹 홈 화면을 담는 기능 모듈.
+    case groupHomeFeature = "GroupHomeFeature"
+
+    /// ShouldIBuyDomain 규약의 구현.
+    case shouldIBuyData = "ShouldIBuyData"
+
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
 
@@ -32,12 +44,14 @@ public enum Module: String {
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
         switch self {
-        case .transactionDomain, .budgetDomain:
+        case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain:
             "Domain"
-        case .ledgerFeature:
+        case .ledgerFeature, .groupHomeFeature:
             "Feature"
         case .transactionDataProvider, .budgetDataProvider:
             "DataProvider"
+        case .shouldIBuyData:
+            "Data"
         case .designSystem, .featureUtils:
             "Feature/Shared"
         case .foundationExtension:
