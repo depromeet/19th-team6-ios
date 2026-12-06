@@ -1,9 +1,9 @@
 import Foundation
 
-import GroupData
+import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
-import ShouldIBuyData
+import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 
 // MARK: - DemoScenario

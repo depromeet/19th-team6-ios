@@ -30,10 +30,10 @@ public enum Module: String {
     case groupHomeFeature = "GroupHomeFeature"
 
     /// ShouldIBuyDomain 규약의 구현.
-    case shouldIBuyData = "ShouldIBuyData"
+    case shouldIBuyDataProvider = "ShouldIBuyDataProvider"
 
     /// GroupDomain 규약의 구현.
-    case groupData = "GroupData"
+    case groupDataProvider = "GroupDataProvider"
 
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
@@ -51,10 +51,8 @@ public enum Module: String {
             "Domain"
         case .ledgerFeature, .groupHomeFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
             "DataProvider"
-        case .shouldIBuyData, .groupData:
-            "Data"
         case .designSystem, .featureUtils:
             "Feature/Shared"
         case .foundationExtension:
