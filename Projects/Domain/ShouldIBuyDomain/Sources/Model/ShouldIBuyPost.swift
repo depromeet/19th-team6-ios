@@ -1,0 +1,109 @@
+import Foundation
+
+// MARK: - ShouldIBuyPost
+
+/// 투표 중인 살까말까 글.
+public struct ShouldIBuyPost {
+
+    /// 글을 구분하는 식별자.
+    public let id: String
+
+    /// 글쓴이.
+    public let author: Author
+
+    /// 글이 올라온 그룹 이름.
+    public let groupName: String
+
+    /// 댓글 수.
+    public let commentCount: Int
+
+    /// 투표 종류. 종류마다 보여 줄 상품 이미지가 다르다.
+    public let vote: Vote
+
+    /// 글 제목.
+    public let title: String
+
+    /// 글 본문.
+    public let content: String
+
+    /// 상품 가격(원).
+    public let price: Int
+
+    /// 두 선택지의 득표 수와 내 선택. 투표하거나 취소하면 바뀐다.
+    public var tally: VoteTally
+
+    /// 살까말까 글을 만든다.
+    public init(
+        id: String,
+        author: Author,
+        groupName: String,
+        commentCount: Int,
+        vote: Vote,
+        title: String,
+        content: String,
+        price: Int,
+        tally: VoteTally
+    ) {
+        self.id = id
+        self.author = author
+        self.groupName = groupName
+        self.commentCount = commentCount
+        self.vote = vote
+        self.title = title
+        self.content = content
+        self.price = price
+        self.tally = tally
+    }
+}
+
+// MARK: - Identifiable
+
+extension ShouldIBuyPost: Identifiable {}
+
+// MARK: - Sendable
+
+extension ShouldIBuyPost: Sendable {}
+
+// MARK: - ShouldIBuyPost.Vote
+
+public extension ShouldIBuyPost {
+
+    /// 살까말까 투표의 종류.
+    enum Vote {
+
+        /// 물건 하나를 살지 말지 묻는 단품 투표. 이미지 주소가 없으면 기본 이미지를 보여 준다.
+        case single(productImageURL: URL?)
+
+        /// 두 물건 중 하나를 고르는 A/B 투표. 이미지 주소가 없으면 기본 이미지를 보여 준다.
+        case choice(optionAImageURL: URL?, optionBImageURL: URL?)
+    }
+}
+
+// MARK: - ShouldIBuyPost.Vote + Sendable
+
+extension ShouldIBuyPost.Vote: Sendable {}
+
+// MARK: - ShouldIBuyPost.Author
+
+public extension ShouldIBuyPost {
+
+    /// 살까말까를 올린 사람.
+    struct Author {
+
+        /// 작성자 닉네임.
+        public let nickname: String
+
+        /// 작성자 프로필 이미지 주소. 없으면 기본 이미지를 보여 준다.
+        public let profileImageURL: URL?
+
+        /// 작성자를 만든다.
+        public init(nickname: String, profileImageURL: URL?) {
+            self.nickname = nickname
+            self.profileImageURL = profileImageURL
+        }
+    }
+}
+
+// MARK: - ShouldIBuyPost.Author + Sendable
+
+extension ShouldIBuyPost.Author: Sendable {}
