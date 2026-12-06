@@ -76,30 +76,30 @@ enum SampleData {
         ("서아", "커피 줄이기", "캡슐 커피 머신 질러도 돼?", "카페값 아끼려면 사는 게 나을 것 같아", 179_000),
         ("지호", "택시 끊기", "전동 킥보드 둘 중에 골라 줘", "출퇴근용인데 무게랑 배터리가 달라", 459_000)
     ]
-    .enumerated()
-    .map { index, item in
-        let number = index + 3
-        let isChoice = number.isMultiple(of: 2)
-        return ShouldIBuyPost(
-            id: "post-\(number)",
-            author: ShouldIBuyPost.Author(
-                nickname: item.0,
-                profileImageURL: imageURL(seed: "author\(number)", width: 120, height: 120)
-            ),
-            groupName: item.1,
-            commentCount: number,
-            vote: isChoice
-                ? .choice(
-                    optionAImageURL: imageURL(seed: "option-a\(number)", width: 400, height: 460),
-                    optionBImageURL: imageURL(seed: "option-b\(number)", width: 400, height: 460)
-                )
-                : .single(productImageURL: imageURL(seed: "product\(number)", width: 700, height: 400)),
-            title: item.2,
-            content: item.3,
-            price: item.4,
-            tally: VoteTally(leftCount: number, rightCount: 10 - number)
-        )
-    }
+        .enumerated()
+        .map { index, item in
+            let number = index + 3
+            let isChoice = number.isMultiple(of: 2)
+            return ShouldIBuyPost(
+                id: "post-\(number)",
+                author: ShouldIBuyPost.Author(
+                    nickname: item.0,
+                    profileImageURL: imageURL(seed: "author\(number)", width: 120, height: 120)
+                ),
+                groupName: item.1,
+                commentCount: number,
+                vote: isChoice
+                    ? .choice(
+                        optionAImageURL: imageURL(seed: "option-a\(number)", width: 400, height: 460),
+                        optionBImageURL: imageURL(seed: "option-b\(number)", width: 400, height: 460)
+                    )
+                    : .single(productImageURL: imageURL(seed: "product\(number)", width: 700, height: 400)),
+                title: item.2,
+                content: item.3,
+                price: item.4,
+                tally: VoteTally(leftCount: number, rightCount: 10 - number)
+            )
+        }
 
     /// 아무 이미지나 돌려주는 예시 이미지 주소를 만든다.
     private static func imageURL(seed: String, width: Int, height: Int) -> URL? {

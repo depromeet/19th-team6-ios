@@ -1,54 +1,69 @@
-import GroupHomeFeature
 import SwiftUI
+
+import GroupHomeFeature
 
 // MARK: - GroupHomeDemoView
 
-/// 살까말까 수를 바꿔 가며 그룹 홈을 확인하는 데모 화면.
+/// 데모 앱 첫 화면. 살까말까 데이터 구성을 나열하고, 고르면 그 구성의 그룹 홈을 띄운다.
 struct GroupHomeDemoView: View {
-
-    /// 더미 데이터 구성과 ViewModel.
-    @Bindable var model: GroupHomeDemoModel
 
     /// 뷰 본문.
     var body: some View {
-        GroupHomeView(viewModel: self.model.viewModel)
-            .id(self.model.scenario)
-            .overlay(alignment: .topTrailing) {
-                self.scenarioMenu
-            }
-    }
-
-    /// 더미 데이터 구성을 고르는 메뉴.
-    private var scenarioMenu: some View {
-        Menu {
-            Picker("살까말까 수", selection: self.$model.scenario) {
-                ForEach(DemoScenario.allCases, id: \.self) { scenario in
-                    Text("카드 \(scenario.posts.count)개").tag(scenario)
+        NavigationStack {
+            List {
+                Section("살까말까 수") {
+                    ForEach(DemoScenario.allCases, id: \.self) { scenario in
+                        NavigationLink(scenario.title, value: scenario)
+                    }
                 }
             }
-        } label: {
-            Image(systemName: "slider.horizontal.3")
-                .padding(12)
+            .navigationTitle("그룹 홈")
+            .navigationDestination(for: DemoScenario.self) { scenario in
+                ScenarioPage(scenario: scenario)
+                    .navigationTitle(scenario.title)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         }
-        .padding(.trailing, 8)
-        .accessibilityLabel("더미 데이터 선택")
+    }
+}
+
+// MARK: - ScenarioPage
+
+/// 고른 구성의 그룹 홈. 들어올 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
+private struct ScenarioPage: View {
+
+    /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel.
+    @State private var viewModel: GroupHomeViewModel
+
+    /// 구성을 받아 ViewModel을 만든다.
+    init(scenario: DemoScenario) {
+        self._viewModel = State(initialValue: scenario.makeViewModel())
+    }
+
+    /// 뷰 본문.
+    var body: some View {
+        GroupHomeView(viewModel: self.viewModel)
     }
 }
 
 // MARK: - Preview
 
+#Preview {
+    GroupHomeDemoView()
+}
+
 #Preview("카드 8개") {
-    GroupHomeView(viewModel: GroupHomeDemoModel.makeViewModel(posts: DemoScenario.eight.posts))
+    GroupHomeView(viewModel: DemoScenario.eight.makeViewModel())
 }
 
 #Preview("카드 여러 개") {
-    GroupHomeView(viewModel: GroupHomeDemoModel.makeViewModel(posts: DemoScenario.many.posts))
+    GroupHomeView(viewModel: DemoScenario.many.makeViewModel())
 }
 
 #Preview("카드 1개") {
-    GroupHomeView(viewModel: GroupHomeDemoModel.makeViewModel(posts: DemoScenario.single.posts))
+    GroupHomeView(viewModel: DemoScenario.single.makeViewModel())
 }
 
 #Preview("카드 없음") {
-    GroupHomeView(viewModel: GroupHomeDemoModel.makeViewModel(posts: DemoScenario.empty.posts))
+    GroupHomeView(viewModel: DemoScenario.empty.makeViewModel())
 }
