@@ -231,3 +231,13 @@ public enum CategoryIcon: String, CaseIterable, Sendable {
     /// 저축.
     case savings = "cat_savings"
 }
+
+// MARK: - CategoryIcon + IconKey
+
+public extension CategoryIcon {
+
+    /// 도메인의 아이콘 키로 카테고리 아이콘을 고른다. 키가 없거나 모르는 키면 기타 아이콘이다.
+    init(iconKey: String?) {
+        self = iconKey.flatMap(CategoryIcon.init(rawValue:)) ?? .etc
+    }
+}

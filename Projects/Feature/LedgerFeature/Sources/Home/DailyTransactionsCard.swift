@@ -94,16 +94,9 @@ private struct TransactionRow: View {
 
     var body: some View {
         HStack(spacing: .s12) {
-            Group {
-                if let icon = self.item.category.flatMap({ CategoryIcon(rawValue: $0.iconKey) }) {
-                    IconView(icon, size: .s24)
-                } else {
-                    Color.clear
-                        .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
-                }
-            }
-            .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-            .background(RoundedRectangle(cornerRadius: .r12).fill(.bgPrimary))
+            IconView(CategoryIcon(iconKey: self.item.category?.iconKey), size: .s24)
+                .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
+                .background(RoundedRectangle(cornerRadius: .r12).fill(.bgPrimary))
 
             Text(self.item.transaction.content)
                 .typography(.body3, weight: .medium)
