@@ -33,5 +33,9 @@ public struct LedgerHomeView: View {
         .task {
             await self.viewModel.loadIfNeeded()
         }
+        // TODO: 토스트 등 실패 시 기획이 나오면 그걸로 교체하기
+        .alert("내역을 불러오지 못했어요", isPresented: self.$viewModel.isShowingTransactionsLoadFailure) {
+            Button("확인", role: .cancel) {}
+        }
     }
 }

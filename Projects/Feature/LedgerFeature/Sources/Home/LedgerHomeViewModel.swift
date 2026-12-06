@@ -55,6 +55,9 @@ public final class LedgerHomeViewModel {
     /// 선택 날짜의 내역.
     private(set) var transactions: [CategorizedTransaction] = []
 
+    /// 내역 조회 실패를 알리고 있는지. 뷰가 알림을 닫으면 `false`로 돌려놓는다.
+    var isShowingTransactionsLoadFailure = false
+
     /// 마지막으로 시작한 내역 조회의 번호. 늦게 끝난 이전 조회의 응답을 버리는 데 쓴다.
     @ObservationIgnored private var transactionsRequestID = 0
 
@@ -306,7 +309,7 @@ extension LedgerHomeViewModel {
 
     /// `date`의 내역을 불러온다. 응답이 왔을 때 더 나중에 시작한 조회가 있으면 버린다.
     /// 선택 날짜가 바뀌면 늘 새로 조회하므로, 다른 날짜의 응답과 같은 날짜의 이전 응답이 함께 걸러진다.
-    /// 실패하면 이전 값을 그대로 둔다.
+    /// 실패하면 이전 값을 그대로 두고 실패를 알린다.
     private func fetchTransactions(on date: Date) async {
         self.transactionsRequestID += 1
         let requestID = self.transactionsRequestID
@@ -317,6 +320,7 @@ extension LedgerHomeViewModel {
         }
 
         guard let fetched else {
+            self.isShowingTransactionsLoadFailure = true
             return
         }
 
