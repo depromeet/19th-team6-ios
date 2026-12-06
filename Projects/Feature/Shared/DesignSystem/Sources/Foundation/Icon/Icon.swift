@@ -42,7 +42,7 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 지갑 (흰 채움이 있어 색이 고정된다).
     case wallet = "ui_wallet"
 
-    /// 신고.
+    /// 통계.
     case reportLine = "ui_report_line"
 
     /// 달력.
@@ -111,6 +111,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 여러 사람 (채움).
     case peopleFill = "ui_people_fill"
 
+    /// 사람 (채움).
+    case personFill = "ui_person_fill"
+
     /// 원 안의 체크 (채움).
     case checkCircleFill = "ui_check_circle_fill"
 
@@ -166,6 +169,11 @@ public enum CategoryIcon: String, CaseIterable, Sendable {
 
     /// 환급.
     case refund = "cat_refund"
+
+    // MARK: - 공통
+
+    /// 기타.
+    case etc = "cat_etc"
 
     // MARK: - 추가
 
