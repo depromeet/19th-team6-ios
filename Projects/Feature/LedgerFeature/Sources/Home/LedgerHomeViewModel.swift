@@ -22,6 +22,9 @@ public final class LedgerHomeViewModel {
     /// 날짜 계산 기준.
     let calendar: Calendar
 
+    /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
+    let pageableWeekStarts: [Date]
+
     /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
     @ObservationIgnored private var hasLoaded = false
 
@@ -56,6 +59,18 @@ public final class LedgerHomeViewModel {
         self.calendar = calendar
         self.today = calendar.startOfDay(for: now)
         self.selectedDate = self.today
+
+        let firstSupportedDay = calendar.date(from: DateComponents(
+            year: LedgerPolicy.minimumSupportedYear,
+            month: 1,
+            day: 1
+        )) ?? self.today
+        let firstWeekStart = MonthGrid.startOfWeek(containing: firstSupportedDay, calendar: calendar)
+        let currentWeekStart = MonthGrid.startOfWeek(containing: self.today, calendar: calendar)
+        self.pageableWeekStarts = Array(
+            sequence(first: firstWeekStart) { calendar.date(byAdding: .day, value: 7, to: $0) }
+                .prefix { $0 <= currentWeekStart }
+        )
     }
 }
 
@@ -88,7 +103,7 @@ extension LedgerHomeViewModel {
     private func reloadForSelectedDate() async {
         let date = self.selectedDate
 
-        async let achievements: Void = self.fetchAchievements(forWeekContaining: date)
+        async let achievements: Void = self.fetchAchievements(aroundWeekContaining: date)
         async let transactions: Void = self.fetchTransactions(on: date)
         _ = await (achievements, transactions)
     }
@@ -110,10 +125,23 @@ extension LedgerHomeViewModel {
         return MonthGrid(year: self.displayedYear, month: self.displayedMonth, calendar: self.calendar).weeks
     }
 
+    /// 선택 날짜가 있는 주의 일요일(0시).
+    var selectedWeekStart: Date {
+        MonthGrid.startOfWeek(containing: self.selectedDate, calendar: self.calendar)
+    }
+
+    /// 이전 주로 넘길 수 있는지. 최소 지원 연도의 첫 주에서는 넘길 수 없다.
+    var canMoveToPreviousWeek: Bool {
+        guard let firstWeekStart = self.pageableWeekStarts.first else {
+            return false
+        }
+
+        return self.selectedWeekStart > firstWeekStart
+    }
+
     /// 다음 주로 넘길 수 있는지. 오늘이 있는 주에서는 넘길 수 없다.
     var canMoveToNextWeek: Bool {
-        MonthGrid.startOfWeek(containing: self.selectedDate, calendar: self.calendar)
-            < MonthGrid.startOfWeek(containing: self.today, calendar: self.calendar)
+        self.selectedWeekStart < MonthGrid.startOfWeek(containing: self.today, calendar: self.calendar)
     }
 
     /// `date`가 오늘 이후인지. 미래 날짜는 고를 수 없다.
@@ -126,18 +154,20 @@ extension LedgerHomeViewModel {
         self.achievementByDate[self.calendar.startOfDay(for: date)]
     }
 
-    /// 이전 주의 같은 요일로 옮긴다.
-    func moveToPreviousWeek() async {
-        await self.moveSelection(byDays: -7)
-    }
-
-    /// 다음 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서 멈춘다.
-    func moveToNextWeek() async {
-        guard self.canMoveToNextWeek else {
+    /// `weekStart`부터 시작하는 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서 멈춘다.
+    func moveToWeek(startingOn weekStart: Date) async {
+        let currentWeekStart = self.selectedWeekStart
+        guard weekStart != currentWeekStart else {
             return
         }
 
-        await self.moveSelection(byDays: 7)
+        let weekdayOffset = self.calendar.dateComponents([.day], from: currentWeekStart, to: self.selectedDate).day ?? 0
+        guard let moved = self.calendar.date(byAdding: .day, value: weekdayOffset, to: weekStart) else {
+            return
+        }
+
+        self.selectedDate = min(moved, self.today)
+        await self.reloadForSelectedDate()
     }
 
     /// `date`를 선택 날짜로 바꾼다. 미래 날짜는 고를 수 없다.
@@ -155,10 +185,11 @@ extension LedgerHomeViewModel {
         self.isExpanded.toggle()
     }
 
-    /// `date`가 있는 주에 걸친 달들의 달성 결과를 불러와 날짜별로 덮어쓴다. 펼친 달력의 달도 이 안에 든다.
+    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들의 달성 결과를 불러와 날짜별로 덮어쓴다.
+    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
     /// 실패한 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
-    private func fetchAchievements(forWeekContaining date: Date) async {
-        let months = self.months(inWeekContaining: date)
+    private func fetchAchievements(aroundWeekContaining date: Date) async {
+        let months = self.months(aroundWeekContaining: date)
         let fetchMonthlyAchievement = self.fetchMonthlyAchievement
 
         let days = await withTaskGroup(of: [DailyAchievement].self) { group in
@@ -182,11 +213,15 @@ extension LedgerHomeViewModel {
         }
     }
 
-    /// `date`가 있는 주에 걸친 달들. 주가 두 달에 걸치면 둘이다.
-    private func months(inWeekContaining date: Date) -> [(year: Int, month: Int)] {
+    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들. 보통 하나, 달이 바뀌는 곳에서는 둘이다.
+    private func months(aroundWeekContaining date: Date) -> [(year: Int, month: Int)] {
         var result: [(year: Int, month: Int)] = []
+        let days = (-1 ... 1).flatMap { offset in
+            self.calendar.date(byAdding: .day, value: offset * 7, to: date)
+                .map { MonthGrid.week(containing: $0, calendar: self.calendar) } ?? []
+        }
 
-        for day in MonthGrid.week(containing: date, calendar: self.calendar) {
+        for day in days {
             let components = self.calendar.dateComponents([.year, .month], from: day)
             guard let year = components.year, let month = components.month else {
                 continue
@@ -198,16 +233,6 @@ extension LedgerHomeViewModel {
         }
 
         return result
-    }
-
-    /// 선택 날짜를 `days`만큼 옮기고 다시 불러온다.
-    private func moveSelection(byDays days: Int) async {
-        guard let moved = self.calendar.date(byAdding: .day, value: days, to: self.selectedDate) else {
-            return
-        }
-
-        self.selectedDate = min(moved, self.today)
-        await self.reloadForSelectedDate()
     }
 }
 
