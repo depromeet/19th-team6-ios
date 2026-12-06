@@ -3,7 +3,7 @@ import Foundation
 // MARK: - ShouldIBuyPost
 
 /// 투표 중인 살까말까 글.
-public struct ShouldIBuyPost: Identifiable, Sendable {
+public struct ShouldIBuyPost: Identifiable, Equatable, Sendable {
 
     /// 글을 구분하는 식별자.
     public let id: String
@@ -61,7 +61,7 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
 public extension ShouldIBuyPost {
 
     /// 살까말까 투표의 종류.
-    enum VoteType: Sendable {
+    enum VoteType: Equatable, Sendable {
 
         /// 물건 하나를 살지 말지 묻는 단품 투표.
         case single(Product)
@@ -76,7 +76,7 @@ public extension ShouldIBuyPost {
 public extension ShouldIBuyPost {
 
     /// 투표에 올라온 물건 하나.
-    struct Product: Sendable {
+    struct Product: Equatable, Sendable {
 
         /// 상품 이미지 주소. 없으면 기본 이미지를 보여 준다.
         public let imageURL: URL?
@@ -97,7 +97,7 @@ public extension ShouldIBuyPost {
 public extension ShouldIBuyPost {
 
     /// 살까말까를 올린 사람.
-    struct Author: Identifiable, Sendable {
+    struct Author: Identifiable, Equatable, Sendable {
 
         /// 작성자를 구분하는 식별자.
         public let id: String
