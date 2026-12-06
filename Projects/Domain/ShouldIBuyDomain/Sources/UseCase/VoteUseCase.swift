@@ -5,13 +5,13 @@ import Foundation
 /// 투표 버튼을 눌렀을 때의 투표 정책. 투표 버튼을 쓰는 모든 화면이 이 정책을 쓴다.
 public protocol VoteUseCase: Sendable {
 
-    /// 누른 선택지를 반영한 투표 현황을 돌려준다.
+    /// 누른 선택지를 투표, 취소, 바꿔 투표 중 하나로 반영한다.
     /// - Parameters:
     ///   - postID: 투표할 글의 식별자.
     ///   - choice: 누른 선택지.
     ///   - currentChoice: 누른 순간 화면이 가진 최신 내 투표. 투표 전이면 `nil`.
+    /// 결과는 돌려주지 않는다. 글 구독으로 받는다.
     func execute(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice, currentChoice: VoteStatus.Choice?) async throws
-        -> VoteStatus
 }
 
 // MARK: - VoteUseCaseImpl
@@ -37,7 +37,7 @@ extension VoteUseCaseImpl: VoteUseCase {
         postID: ShouldIBuyPost.ID,
         choice: VoteStatus.Choice,
         currentChoice: VoteStatus.Choice?
-    ) async throws -> VoteStatus {
+    ) async throws {
         switch currentChoice {
         case nil:
             try await self.repository.vote(postID: postID, choice: choice)
