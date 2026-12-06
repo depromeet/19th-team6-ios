@@ -23,10 +23,14 @@ public final class ShouldIBuyDetailViewModel {
     /// 글 하나를 구독하는 UseCase.
     private let observePostUseCase: any ObservePostUseCase
 
+    /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase. 그룹 홈과 같은 규칙이다.
+    private let voteUseCase: any VoteUseCase
+
     /// 글 식별자와 UseCase를 받아 만들고, 그 글의 구독을 시작한다. 글이 없을 때의 처리는 지금 단계에서 다루지 않는다.
-    public init(postID: ShouldIBuyPost.ID, observePostUseCase: any ObservePostUseCase) {
+    public init(postID: ShouldIBuyPost.ID, observePostUseCase: any ObservePostUseCase, voteUseCase: any VoteUseCase) {
         self.postID = postID
         self.observePostUseCase = observePostUseCase
+        self.voteUseCase = voteUseCase
         self.bindPost()
     }
 
@@ -38,6 +42,14 @@ public final class ShouldIBuyDetailViewModel {
                 MainActor.assumeIsolated { self?.post = post }
             }
             .store(in: &self.cancellables)
+    }
+
+    /// 투표 버튼(사 / 사지마, A / B)을 눌렀을 때.
+    /// 투표인지 취소인지는 UseCase가 정한다. 판단 기준으로 지금 보고 있는 글의 내 투표를 넘긴다.
+    /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
+    func voteButtonTapped(_ choice: VoteTally.Choice) async {
+        guard let post = self.post else { return }
+        try? await self.voteUseCase.execute(postID: self.postID, choice: choice, currentChoice: post.tally.myChoice)
     }
 
     /// 상품 링크 칸을 눌렀을 때. 링크로 이동하는 화면이 생기면 연결한다.

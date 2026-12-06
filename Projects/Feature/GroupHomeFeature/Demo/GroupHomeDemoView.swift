@@ -67,7 +67,8 @@ private struct DetailPage: View {
     init(postID: ShouldIBuyPost.ID, repository: any ShouldIBuyPostRepository) {
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             postID: postID,
-            observePostUseCase: ObservePostUseCaseImpl(repository: repository)
+            observePostUseCase: ObservePostUseCaseImpl(repository: repository),
+            voteUseCase: VoteUseCaseImpl(repository: repository)
         ))
     }
 

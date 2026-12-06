@@ -37,7 +37,8 @@ private struct ShouldIBuyDemoDetailPage: View {
         let repository = InMemoryShouldIBuyPostRepository(posts: SampleData.posts)
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             postID: scenario.postID,
-            observePostUseCase: ObservePostUseCaseImpl(repository: repository)
+            observePostUseCase: ObservePostUseCaseImpl(repository: repository),
+            voteUseCase: VoteUseCaseImpl(repository: repository)
         ))
     }
 
