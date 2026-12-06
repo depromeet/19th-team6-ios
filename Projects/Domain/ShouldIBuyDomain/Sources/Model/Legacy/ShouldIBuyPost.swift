@@ -84,10 +84,14 @@ public extension ShouldIBuyPost {
         /// 상품 가격(원).
         public let price: Int
 
+        /// 상품 링크 주소. 없으면 링크 칸을 숨긴다.
+        public let linkURL: URL?
+
         /// 물건을 만든다.
-        public init(imageURL: URL?, price: Int) {
+        public init(imageURL: URL?, price: Int, linkURL: URL? = nil) {
             self.imageURL = imageURL
             self.price = price
+            self.linkURL = linkURL
         }
     }
 }
