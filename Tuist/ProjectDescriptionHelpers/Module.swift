@@ -15,10 +15,10 @@ public enum Module: String {
     case budgetDomain = "BudgetDomain"
 
     /// TransactionDomain 규약의 구현.
-    case transactionData = "TransactionData"
+    case transactionDataProvider = "TransactionDataProvider"
 
     /// BudgetDomain 규약의 구현.
-    case budgetData = "BudgetData"
+    case budgetDataProvider = "BudgetDataProvider"
 
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
@@ -36,8 +36,8 @@ public enum Module: String {
             "Domain"
         case .ledgerFeature:
             "Feature"
-        case .transactionData, .budgetData:
-            "Data"
+        case .transactionDataProvider, .budgetDataProvider:
+            "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"
         case .foundationExtension:

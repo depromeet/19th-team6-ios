@@ -8,7 +8,7 @@ let project = Project.app(
         .module(.designSystem),
         .module(.transactionDomain),
         .module(.budgetDomain),
-        .module(.transactionData),
-        .module(.budgetData)
+        .module(.transactionDataProvider),
+        .module(.budgetDataProvider)
     ]
 )

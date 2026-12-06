@@ -1,9 +1,9 @@
 import SwiftUI
 
-import BudgetData
+import BudgetDataProvider
 import BudgetDomain
 import LedgerFeature
-import TransactionData
+import TransactionDataProvider
 import TransactionDomain
 
 /// 가계부 기능만 Mock 데이터로 실행하는 데모 앱.

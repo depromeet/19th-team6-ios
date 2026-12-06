@@ -1,6 +1,6 @@
 // MARK: - TransactionCategoryRepository
 
-/// 카테고리 목록을 읽고 쓰는 규약. 구현은 TransactionData 모듈에 둔다.
+/// 카테고리 목록을 읽고 쓰는 규약. 구현은 TransactionDataProvider 모듈에 둔다.
 public protocol TransactionCategoryRepository: Sendable {
 
     /// 기본 카테고리와 사용자가 추가한 카테고리를 모두 가져온다.

@@ -1,10 +1,10 @@
 import SwiftUI
 
-import BudgetData
+import BudgetDataProvider
 import BudgetDomain
 import DesignSystem
 import LedgerFeature
-import TransactionData
+import TransactionDataProvider
 import TransactionDomain
 
 // MARK: - ContentView

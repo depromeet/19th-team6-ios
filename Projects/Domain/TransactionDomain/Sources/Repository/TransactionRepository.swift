@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - TransactionRepository
 
-/// 내역을 읽고 쓰는 규약. 데이터가 어디서 오는지는 모르고, 구현은 TransactionData 모듈에 둔다.
+/// 내역을 읽고 쓰는 규약. 데이터가 어디서 오는지는 모르고, 구현은 TransactionDataProvider 모듈에 둔다.
 public protocol TransactionRepository: Sendable {
 
     /// 기간 안에 속한 내역을 날짜 순서와 상관없이 가져온다.
