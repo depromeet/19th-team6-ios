@@ -59,7 +59,7 @@ public final class GroupHomeViewModel {
         self.observeVotingPosts.execute()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] posts in
-                MainActor.assumeIsolated { self?.postsDidChange(posts) }
+                self?.postsDidChange(posts)
             }
             .store(in: &self.cancellables)
     }

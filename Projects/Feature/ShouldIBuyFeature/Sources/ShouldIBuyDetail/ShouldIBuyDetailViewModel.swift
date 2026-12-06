@@ -39,7 +39,7 @@ public final class ShouldIBuyDetailViewModel {
         self.observePostUseCase.execute(postID: self.postID)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] post in
-                MainActor.assumeIsolated { self?.post = post }
+                self?.post = post
             }
             .store(in: &self.cancellables)
     }
