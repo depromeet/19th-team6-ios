@@ -1,6 +1,8 @@
 import SwiftUI
 
 import GroupHomeFeature
+import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - GroupHomeDemoView
 
@@ -30,19 +32,48 @@ struct GroupHomeDemoView: View {
 // MARK: - ScenarioPage
 
 /// 고른 구성의 그룹 홈. 들어올 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
+/// 카드를 누르면 같은 글 저장소를 쓰는 상세를 상태 기반으로 push한다.
 private struct ScenarioPage: View {
 
-    /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel.
-    @State private var viewModel: GroupHomeViewModel
+    /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel과 글 저장소.
+    @State private var context: DemoContext
 
-    /// 구성을 받아 ViewModel을 만든다.
+    /// 구성을 받아 ViewModel과 글 저장소를 만든다.
     init(scenario: DemoScenario) {
-        self._viewModel = State(initialValue: scenario.makeViewModel())
+        self._context = State(initialValue: scenario.makeContext())
     }
 
     /// 뷰 본문.
     var body: some View {
-        GroupHomeView(viewModel: self.viewModel)
+        GroupHomeView(viewModel: self.context.viewModel)
+            .navigationDestination(item: Binding(
+                get: { self.context.viewModel.selectedPostID },
+                set: { self.context.viewModel.selectedPostID = $0 }
+            )) { postID in
+                DetailPage(postID: postID, repository: self.context.postRepository)
+            }
+    }
+}
+
+// MARK: - DetailPage
+
+/// 고른 글의 상세. 화면이 열릴 때 ViewModel을 한 번만 만든다.
+private struct DetailPage: View {
+
+    /// 상세 ViewModel.
+    @State private var viewModel: ShouldIBuyDetailViewModel
+
+    /// 글 식별자와 글 저장소로 상세 ViewModel을 만든다.
+    init(postID: ShouldIBuyPost.ID, repository: any ShouldIBuyPostRepository) {
+        self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
+            postID: postID,
+            observePostUseCase: ObservePostUseCaseImpl(repository: repository)
+        ))
+    }
+
+    /// 뷰 본문.
+    var body: some View {
+        ShouldIBuyDetailView(viewModel: self.viewModel)
     }
 }
 
