@@ -16,13 +16,15 @@ private let sharedSettings: Settings = .settings(base: [
 ])
 
 /// 빌드 전에 타깃의 소스 폴더를 SwiftFormat으로 정리하는 스크립트입니다.
-/// SwiftFormat 버전은 루트 `mise.toml`이 고정하고, 설치되어 있지 않으면 경고만 남기고 빌드를 계속합니다.
+/// SwiftFormat 버전은 루트 `mise.toml`이 고정하고, 실행하지 못하면(미설치, 신뢰하지 않은 워크트리) 이유를 경고로 남기고 빌드를 계속합니다.
 private func swiftFormatScript(sourceDirectory: String) -> TargetScript {
     .pre(
         script: """
         export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
-        if ! swiftformat --version > /dev/null 2>&1; then
-            echo "warning: SwiftFormat을 찾을 수 없습니다. 레포 루트에서 mise install을 실행하세요."
+        # 새 워크트리는 mise.toml을 신뢰하지 않아 mise shim이 실패한다. 이유를 그대로 보여 준다.
+        if ! output=$(swiftformat --version 2>&1); then
+            echo "warning: SwiftFormat을 실행하지 못해 포맷을 건너뜁니다. 레포 루트에서 mise trust && mise install을 실행하세요."
+            echo "$output" | sed 's/^/warning: /'
             exit 0
         fi
         swiftformat "$SRCROOT/\(sourceDirectory)"
