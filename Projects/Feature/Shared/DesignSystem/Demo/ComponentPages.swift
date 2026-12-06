@@ -85,3 +85,25 @@ struct SelectionPage: View {
         SelectionPage()
     }
 }
+
+// MARK: - CharacterPage
+
+/// character_thumbnail. 크기 3종 × 배경 2종.
+struct CharacterPage: View {
+
+    var body: some View {
+        DemoPage {
+            ForEach(CharacterThumbnail.Background.allCases, id: \.self) { background in
+                DemoSection(title: String(describing: background)) {
+                    HStack(alignment: .bottom, spacing: .s16) {
+                        ForEach(CharacterThumbnail.Size.allCases, id: \.self) { size in
+                            CharacterThumbnail(size: size, background: background)
+                        }
+                    }
+                    .padding(.s8)
+                    .background(.bgSecondary)
+                }
+            }
+        }
+    }
+}
