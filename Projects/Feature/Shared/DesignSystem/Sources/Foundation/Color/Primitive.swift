@@ -34,6 +34,9 @@ enum Primitive {
     /// 브랜드 100 #E7F9F0.
     static let brand100 = color("brand100")
 
+    /// 브랜드 200 #CFF1E1.
+    static let brand200 = color("brand200")
+
     /// 브랜드 500 #4DA984.
     static let brand500 = color("brand500")
 
@@ -42,6 +45,9 @@ enum Primitive {
 
     /// 브랜드 700 #267968.
     static let brand700 = color("brand700")
+
+    /// 브랜드 800 #18625A.
+    static let brand800 = color("brand800")
 
     /// 파랑 50 #ECF0FD. status_badge "투표중" 배경. Figma 변수가 아직 없다.
     static let blue50 = color("blue50")

@@ -29,9 +29,11 @@ struct ColorPage: View {
         ("brand", [
             ("brand50", .brand50),
             ("brand100", .brand100),
+            ("brand200", .brand200),
             ("brand500", .brand500),
             ("brand600", .brand600),
-            ("brand700", .brand700)
+            ("brand700", .brand700),
+            ("brand800", .brand800)
         ])
     ]
 
