@@ -133,52 +133,18 @@ struct ShouldIBuyCardView: View {
             .accessibilityHidden(true)
     }
 
-    /// 투표 종류에 맞는 투표 버튼 두 개. 투표 후에는 득표 비율대로 너비를 나눈다.
+    /// 투표 종류에 맞는 투표 버튼 두 개. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        let options = self.voteOptions(post.voteType)
-        let minimumWidth = options.first.icon == nil ? Constants.letterVoteButtonMinWidth : Constants
-            .iconVoteButtonMinWidth
-        return GeometryReader { proxy in
-            let widths = self.voteButtonWidths(
-                post.voteStatus,
-                minimumWidth: minimumWidth,
-                totalWidth: proxy.size.width
-            )
-            HStack(spacing: .s8) {
-                self.voteButton(options.first, choice: .first, post: post, width: widths.first)
-                self.voteButton(options.second, choice: .second, post: post, width: widths.second)
+        VoteButtonGroup(
+            kind: VoteButtonGroup.Kind(post.voteType),
+            leftCount: post.voteStatus.firstCount,
+            rightCount: post.voteStatus.secondCount,
+            selection: post.voteStatus.myChoice.map(VoteButtonGroup.Side.init)
+        ) { side in
+            Task {
+                await self.viewModel.selectVoteOption(VoteStatus.Choice(side), postID: post.id)
             }
         }
-        .frame(height: Constants.voteButtonHeight)
-        // 투표 · 취소 · 바꿔 투표의 응답으로 투표 현황이 바뀌면 너비와 모양을 애니메이션한다.
-        .animation(.spring(duration: Constants.voteAnimationDuration, bounce: 0), value: post.voteStatus)
-    }
-
-    /// 투표 종류에 맞는 첫 번째 · 두 번째 버튼의 글자와 아이콘.
-    private func voteOptions(_ voteType: ShouldIBuyPost.VoteType) -> (first: VoteOption, second: VoteOption) {
-        switch voteType {
-        case .single:
-            (VoteOption(title: "사", icon: .like), VoteOption(title: "사지마", icon: .dislike))
-        case .choice:
-            (VoteOption(title: "A", icon: nil), VoteOption(title: "B", icon: nil))
-        }
-    }
-
-    /// 두 버튼의 너비. 투표 전에는 반씩, 투표 후에는 득표 비율대로 나누되 최소 너비보다 좁아지지 않게 한다.
-    private func voteButtonWidths(
-        _ status: VoteStatus,
-        minimumWidth: CGFloat,
-        totalWidth: CGFloat
-    ) -> (first: CGFloat, second: CGFloat) {
-        let availableWidth = max(totalWidth - Space.s8.rawValue, 0)
-        let totalCount = status.firstCount + status.secondCount
-        guard status.myChoice != nil, totalCount > 0 else {
-            return (availableWidth / 2, availableWidth / 2)
-        }
-        let ratioWidth = availableWidth * CGFloat(status.firstCount) / CGFloat(totalCount)
-        let maximumWidth = max(availableWidth - minimumWidth, minimumWidth)
-        let firstWidth = min(max(ratioWidth, minimumWidth), maximumWidth)
-        return (firstWidth, availableWidth - firstWidth)
     }
 
     /// 작성자, 그룹 이름, 댓글 수.
@@ -223,70 +189,6 @@ struct ShouldIBuyCardView: View {
             }
         }
         .lineLimit(1)
-    }
-
-    /// 투표 버튼 하나. 누르면 투표하거나 취소하고, 너비와 모양이 애니메이션으로 바뀐다.
-    /// DS에 없는 버튼 모양이라 직접 만든다.
-    private func voteButton(
-        _ option: VoteOption,
-        choice: VoteStatus.Choice,
-        post: ShouldIBuyPost,
-        width: CGFloat
-    ) -> some View {
-        let state = VoteButtonState(status: post.voteStatus, choice: choice)
-        let count = choice == .first ? post.voteStatus.firstCount : post.voteStatus.secondCount
-        return Button {
-            Task {
-                await self.viewModel.selectVoteOption(choice, postID: post.id)
-            }
-        } label: {
-            HStack(spacing: .s4) {
-                if let icon = option.icon {
-                    IconView(icon, size: .s24)
-                }
-                // 안 고른 엄지 버튼은 글자를 숨기고 아이콘과 득표 수만 보여 준다.
-                if state != .notChosen || option.icon == nil {
-                    Text(option.title)
-                }
-                if state != .beforeVote {
-                    Text(count, format: .number)
-                }
-            }
-            .typography(.body3, weight: .semibold)
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(self.voteButtonForeground(state))
-            .frame(width: width, height: Constants.voteButtonHeight)
-            .background(self.voteButtonBackground(state, choice: choice), in: .capsule)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(state == .beforeVote ? Text(option.title) : Text("\(option.title) \(count)표"))
-        .accessibilityAddTraits(state == .chosen ? .isSelected : [])
-    }
-
-    /// 투표 버튼의 글자 · 아이콘 색.
-    private func voteButtonForeground(_ state: VoteButtonState) -> Color {
-        switch state {
-        case .beforeVote:
-            .textIconPrimaryBk
-        case .chosen:
-            .textIconPrimaryWt
-        case .notChosen:
-            .textIconSecondary
-        }
-    }
-
-    /// 투표 버튼의 배경색. 내가 고른 버튼은 사 · A가 초록, 사지마 · B가 빨강이다.
-    private func voteButtonBackground(_ state: VoteButtonState, choice: VoteStatus.Choice) -> Color {
-        switch (state, choice) {
-        case (.chosen, .first):
-            .brand500
-        case (.chosen, .second):
-            GroupHomeUnlistedValue.voteSecondChosenBackground
-        case (.beforeVote, _), (.notChosen, _):
-            .bgSecondary
-        }
     }
 
     /// 투표 중인 살까말까가 없을 때 보여 주는 티켓 모양 카드.
@@ -367,18 +269,6 @@ private extension ShouldIBuyCardView {
         /// 상품 이미지 테두리와 빈 상태 점선의 두께.
         static let borderWidth = 1.0
 
-        /// 투표 버튼의 높이.
-        static let voteButtonHeight = 48.0
-
-        /// 엄지 아이콘 투표 버튼(사 / 사지마)의 최소 너비.
-        static let iconVoteButtonMinWidth = 80.0
-
-        /// 알파벳 투표 버튼(A / B)의 최소 너비.
-        static let letterVoteButtonMinWidth = 68.0
-
-        /// 득표 정보가 바뀔 때 버튼이 바뀌는 애니메이션 시간(초).
-        static let voteAnimationDuration = 0.25
-
         /// A/B 이미지 위 A · B 표시의 지름.
         static let optionBadgeSize = 28.0
 
@@ -393,42 +283,6 @@ private extension ShouldIBuyCardView {
 
         /// 빈 상태 카드에서 캐릭터 아래부터 제목까지의 거리. DS 간격 토큰에 없는 값이다.
         static let emptyTitleTopSpacing = 18.0
-    }
-}
-
-// MARK: - VoteOption
-
-/// 투표 버튼 하나에 보여 줄 글자와 아이콘.
-private struct VoteOption {
-
-    /// 버튼 글자. 사, 사지마, A, B.
-    let title: String
-
-    /// 버튼 아이콘. A / B 버튼은 없다.
-    let icon: Icon?
-}
-
-// MARK: - VoteButtonState
-
-/// 투표 버튼 하나의 모양을 정하는 상태.
-private enum VoteButtonState {
-
-    /// 아직 투표하지 않음.
-    case beforeVote
-
-    /// 내가 고른 버튼.
-    case chosen
-
-    /// 투표했지만 내가 고르지 않은 버튼.
-    case notChosen
-
-    /// 투표 현황과 버튼의 선택지로 상태를 정한다.
-    init(status: VoteStatus, choice: VoteStatus.Choice) {
-        if let myChoice = status.myChoice {
-            self = myChoice == choice ? .chosen : .notChosen
-        } else {
-            self = .beforeVote
-        }
     }
 }
 
