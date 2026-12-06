@@ -5,6 +5,7 @@ let project = Project.app(
     name: "MoongChi",
     dependencies: [
         .module(.ledgerFeature),
+        .module(.designSystem),
         .module(.transactionDomain),
         .module(.budgetDomain),
         .module(.transactionData),
