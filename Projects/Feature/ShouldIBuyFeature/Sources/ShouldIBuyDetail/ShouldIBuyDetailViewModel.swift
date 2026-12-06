@@ -47,9 +47,9 @@ public final class ShouldIBuyDetailViewModel {
     /// 투표 버튼(사 / 사지마, A / B)을 눌렀을 때.
     /// 투표인지 취소인지는 UseCase가 정한다. 판단 기준으로 지금 보고 있는 글의 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
-    func voteButtonTapped(_ choice: VoteTally.Choice) async {
+    func voteButtonTapped(_ choice: VoteStatus.Choice) async {
         guard let post = self.post else { return }
-        try? await self.voteUseCase.execute(postID: self.postID, choice: choice, currentChoice: post.tally.myChoice)
+        try? await self.voteUseCase.execute(postID: self.postID, choice: choice, currentChoice: post.voteStatus.myChoice)
     }
 
     /// 상품 링크 칸을 눌렀을 때. 링크로 이동하는 화면이 생기면 연결한다.
