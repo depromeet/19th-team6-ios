@@ -109,7 +109,8 @@ struct ShouldIBuyCardView: View {
     /// 투표 종류에 맞는 투표 버튼 두 개. 투표 후에는 득표 비율대로 너비를 나눈다.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
         let options = self.voteOptions(post.vote)
-        let minimumWidth = options.left.icon == nil ? Constants.letterVoteButtonMinWidth : Constants.iconVoteButtonMinWidth
+        let minimumWidth = options.left.icon == nil ? Constants.letterVoteButtonMinWidth : Constants
+            .iconVoteButtonMinWidth
         return GeometryReader { proxy in
             let widths = self.voteButtonWidths(post.tally, minimumWidth: minimumWidth, totalWidth: proxy.size.width)
             HStack(spacing: .s8) {
@@ -165,7 +166,7 @@ struct ShouldIBuyCardView: View {
             }
             .lineLimit(1)
             Spacer(minLength: 0)
-            HStack(spacing: Constants.commentSpacing) {
+            HStack(spacing: .s2) {
                 IconView(.chat, size: .s18)
                 Text(post.commentCount, format: .number)
                     .typography(.caption1, weight: .semibold)
@@ -205,7 +206,7 @@ struct ShouldIBuyCardView: View {
         let count = choice == .left ? post.tally.leftCount : post.tally.rightCount
         return Button {
             Task {
-                await self.viewModel.voteButtonTapped(choice, post: post)
+                await self.viewModel.voteButtonTapped(choice, postID: post.id)
             }
         } label: {
             HStack(spacing: .s4) {
@@ -282,7 +283,11 @@ struct ShouldIBuyCardView: View {
         }
         .background(
             self.cardBackground,
-            in: TicketShape(notchOffset: Constants.notchOffset, notchRadius: Constants.notchRadius, cornerRadius: Radius.r24.rawValue)
+            in: TicketShape(
+                notchOffset: Constants.notchOffset,
+                notchRadius: Constants.notchRadius,
+                cornerRadius: Radius.r24.rawValue
+            )
         )
     }
 
@@ -301,7 +306,10 @@ struct ShouldIBuyCardView: View {
     /// 두 홈을 잇는 점선.
     private var dashedLine: some View {
         HorizontalLine()
-            .stroke(Color.borderDefault, style: StrokeStyle(lineWidth: Constants.borderWidth, dash: Constants.dashPattern))
+            .stroke(
+                Color.borderDefault,
+                style: StrokeStyle(lineWidth: Constants.borderWidth, dash: Constants.dashPattern)
+            )
             .frame(height: Constants.borderWidth)
             .padding(.horizontal, .s16)
             .offset(y: Constants.notchOffset)
@@ -337,9 +345,6 @@ private extension ShouldIBuyCardView {
 
         /// 작성자 프로필 이미지의 한 변 길이.
         static let avatarSize = 36.0
-
-        /// 댓글 아이콘과 숫자 사이 간격.
-        static let commentSpacing = Space.s2.rawValue
 
         /// 상품 이미지 테두리와 빈 상태 점선의 두께.
         static let borderWidth = 1.0
