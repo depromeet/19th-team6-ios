@@ -34,7 +34,6 @@ public struct GroupHomeView: View {
             }
         }
         .background(.bgPrimary)
-        .preferredColorScheme(.light)
     }
 
     /// 가로로 스크롤하는 그룹 목록.
