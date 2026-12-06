@@ -61,7 +61,7 @@ enum SampleData {
         groupID: single.groupID,
         groupName: single.groupName,
         commentCount: 2,
-        voteType: single.vote,
+        voteType: single.voteType,
         title: "이미 투표한 단품 글",
         content: "내 선택이 있어도 투표 버튼은 투표 전 모양으로 보인다.",
         voteStatus: VoteStatus(firstCount: 5, secondCount: 1, myChoice: .first)
@@ -94,7 +94,7 @@ enum SampleData {
         groupID: single.groupID,
         groupName: single.groupName,
         commentCount: 12,
-        voteType: single.vote,
+        voteType: single.voteType,
         title: "본문이 아주 긴 글",
         content: Array(repeating: "본문이 길면 화면 전체가 스크롤되고, 투표 버튼 줄은 화면 아래에 그대로 고정된다.", count: 12)
             .joined(separator: "\n\n"),

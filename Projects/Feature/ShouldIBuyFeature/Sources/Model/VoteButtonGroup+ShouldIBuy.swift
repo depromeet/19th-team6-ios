@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 extension VoteButtonGroup.Kind {
 
     /// 살까말까 투표 종류에 맞는 버튼 종류.
-    init(_ vote: ShouldIBuyPost.Vote) {
+    init(_ vote: ShouldIBuyPost.VoteType) {
         switch vote {
         case .single:
             self = .buyOrNot
@@ -21,27 +21,27 @@ extension VoteButtonGroup.Kind {
 extension VoteButtonGroup.Side {
 
     /// 도메인 선택지에 맞는 버튼 자리.
-    init(_ choice: VoteTally.Choice) {
+    init(_ choice: VoteStatus.Choice) {
         switch choice {
-        case .left:
+        case .first:
             self = .left
-        case .right:
+        case .second:
             self = .right
         }
     }
 }
 
-// MARK: - VoteTally.Choice
+// MARK: - VoteStatus.Choice
 
-extension VoteTally.Choice {
+extension VoteStatus.Choice {
 
     /// 버튼 자리에 맞는 도메인 선택지.
     init(_ side: VoteButtonGroup.Side) {
         switch side {
         case .left:
-            self = .left
+            self = .first
         case .right:
-            self = .right
+            self = .second
         }
     }
 }
