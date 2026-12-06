@@ -48,14 +48,32 @@ enum DemoScenario: CaseIterable {
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
-    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 글의 가져오기 · 투표 UseCase는 같은 글 저장소를 쓴다.
     func makeViewModel() -> GroupHomeViewModel {
+        self.makeContext().viewModel
+    }
+
+    /// 이 구성의 더미 데이터로 그룹 홈 ViewModel과 상세가 함께 쓸 글 저장소를 만든다.
+    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 글을 구독하는 UseCase와 투표 UseCase는 같은 글 저장소를 쓴다.
+    func makeContext() -> DemoContext {
         let groupRepository = InMemoryGroupRepository()
         let postRepository = InMemoryShouldIBuyPostRepository(posts: self.posts)
-        return GroupHomeViewModel(
+        let viewModel = GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
-            fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
+            observeVotingPosts: ObserveVotingPostsUseCaseImpl(repository: postRepository),
             vote: VoteUseCaseImpl(repository: postRepository)
         )
+        return DemoContext(viewModel: viewModel, postRepository: postRepository)
     }
+}
+
+// MARK: - DemoContext
+
+/// 데모에서 그룹 홈과 상세가 함께 쓰는 ViewModel과 글 저장소.
+struct DemoContext {
+
+    /// 그룹 홈 ViewModel.
+    let viewModel: GroupHomeViewModel
+
+    /// 그룹 홈과 상세가 같이 구독하는 글 저장소.
+    let postRepository: any ShouldIBuyPostRepository
 }

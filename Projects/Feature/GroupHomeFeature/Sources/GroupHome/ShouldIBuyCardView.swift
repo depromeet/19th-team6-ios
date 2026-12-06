@@ -57,6 +57,14 @@ struct ShouldIBuyCardView: View {
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
         .background(self.cardBackground, in: .rect(cornerRadius: Radius.r24))
+        // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
+        .contentShape(.rect(cornerRadius: Radius.r24))
+        .onTapGesture {
+            self.viewModel.cardTapped(postID: post.id)
+        }
+        .accessibilityAction(named: "상세 보기") {
+            self.viewModel.cardTapped(postID: post.id)
+        }
     }
 
     /// 옅은 그림자가 있는 카드 바탕색.
