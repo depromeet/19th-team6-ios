@@ -29,6 +29,9 @@ public enum Module: String {
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
 
+    /// 여러 기능 모듈이 같이 쓰는 화면용 로직(금액 형식 등). 색·글꼴·컴포넌트는 DesignSystem, 도메인 개념은 Domain에 둔다.
+    case featureUtils = "FeatureUtils"
+
     /// 여러 모듈이 같이 쓰는 Foundation·Swift 표준 타입의 익스텐션. 그 밖의 것(도메인 개념, UI, 우리 모듈 타입의 익스텐션)은 넣지 않는다.
     case foundationExtension = "FoundationExtension"
 
@@ -41,7 +44,7 @@ public enum Module: String {
             "Feature"
         case .greetingData, .transactionData, .budgetData:
             "Data"
-        case .designSystem:
+        case .designSystem, .featureUtils:
             "Feature/Shared"
         case .foundationExtension:
             nil
