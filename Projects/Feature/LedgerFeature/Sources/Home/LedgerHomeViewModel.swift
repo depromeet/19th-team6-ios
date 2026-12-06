@@ -42,10 +42,21 @@ public final class LedgerHomeViewModel {
     /// 한 달의 달성 결과를 가져오는 곳.
     @ObservationIgnored private let fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase
 
+    /// 달성 결과 조회마다 새로 매기는 번호. 조회가 겹쳤을 때 어느 응답이 최신인지 가리려고 둔다.
+    /// 먼저 시작한 조회가 늦게 끝나면 이전 값으로 덮어쓰기 때문이다(스와이프를 빠르게 하거나 `refresh()`가 겹칠 때).
+    @ObservationIgnored private var achievementsRequestID = 0
+
+    /// 달마다 그 달을 마지막으로 조회한 요청 번호. 조회 한 번이 여러 달을 가져오므로,
+    /// 응답이 오면 달마다 이 번호와 비교해 그 달을 더 나중에 조회한 요청이 있는 달만 버린다.
+    @ObservationIgnored private var latestAchievementsRequestIDByMonth: [DateComponents: Int] = [:]
+
     // MARK: 일일 내역
 
     /// 선택 날짜의 내역.
     private(set) var transactions: [CategorizedTransaction] = []
+
+    /// 마지막으로 시작한 내역 조회의 번호. 늦게 끝난 이전 조회의 응답을 버리는 데 쓴다.
+    @ObservationIgnored private var transactionsRequestID = 0
 
     /// 하루의 내역을 가져오는 곳.
     @ObservationIgnored private let fetchDailyTransactions: any FetchDailyTransactionsUseCase
@@ -211,29 +222,43 @@ extension LedgerHomeViewModel {
 
     /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들의 달성 결과를 불러와 날짜별로 덮어쓴다.
     /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
-    /// 실패한 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
+    /// 실패한 달과, 그 사이 더 나중에 시작한 조회가 있는 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
     private func fetchAchievements(aroundWeekContaining date: Date) async {
         let months = self.months(aroundWeekContaining: date)
         let fetchMonthlyAchievement = self.fetchMonthlyAchievement
 
-        let days = await withTaskGroup(of: [DailyAchievement].self) { group in
+        self.achievementsRequestID += 1
+        let requestID = self.achievementsRequestID
+        for month in months {
+            self.latestAchievementsRequestIDByMonth[DateComponents(year: month.year, month: month.month)] = requestID
+        }
+
+        let results = await withTaskGroup(of: (year: Int, month: Int, days: [DailyAchievement]?).self) { group in
             for month in months {
                 group.addTask {
                     let result = try? await fetchMonthlyAchievement.execute(year: month.year, month: month.month)
-                    return result?.days ?? []
+                    return (month.year, month.month, result?.days)
                 }
             }
 
-            var results: [DailyAchievement] = []
-            for await monthDays in group {
-                results.append(contentsOf: monthDays)
+            var results: [(year: Int, month: Int, days: [DailyAchievement]?)] = []
+            for await result in group {
+                results.append(result)
             }
 
             return results
         }
 
-        for day in days {
-            self.achievementByDate[self.calendar.startOfDay(for: day.summary.date)] = day
+        for result in results {
+            // 그 사이 같은 달을 더 나중에 조회했다면 그 결과를 남긴다.
+            let month = DateComponents(year: result.year, month: result.month)
+            guard self.latestAchievementsRequestIDByMonth[month] == requestID else {
+                continue
+            }
+
+            for day in result.days ?? [] {
+                self.achievementByDate[self.calendar.startOfDay(for: day.summary.date)] = day
+            }
         }
     }
 
@@ -279,11 +304,19 @@ extension LedgerHomeViewModel {
         self.expenses.reduce(0) { $0 + $1.transaction.amount }
     }
 
-    /// `date`의 내역을 불러온다. 응답이 왔을 때 선택이 바뀌었으면 버린다(빠르게 여러 번 눌렀을 때).
+    /// `date`의 내역을 불러온다. 응답이 왔을 때 더 나중에 시작한 조회가 있으면 버린다.
+    /// 선택 날짜가 바뀌면 늘 새로 조회하므로, 다른 날짜의 응답과 같은 날짜의 이전 응답이 함께 걸러진다.
     /// 실패하면 이전 값을 그대로 둔다.
     private func fetchTransactions(on date: Date) async {
-        guard let fetched = try? await self.fetchDailyTransactions.execute(date: date),
-              self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
+        self.transactionsRequestID += 1
+        let requestID = self.transactionsRequestID
+
+        let fetched = try? await self.fetchDailyTransactions.execute(date: date)
+        guard requestID == self.transactionsRequestID else {
+            return
+        }
+
+        guard let fetched else {
             return
         }
 
