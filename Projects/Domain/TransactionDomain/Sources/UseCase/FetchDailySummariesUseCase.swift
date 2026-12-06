@@ -54,13 +54,10 @@ extension FetchDailySummariesUseCaseImpl: FetchDailySummariesUseCase {
 
         let (fetchedTransactions, fetchedCategories) = try await (transactions, categories)
 
-        // 카테고리를 찾을 수 없는 내역은 나간 돈이 합계에서 빠지지 않도록 지출로 본다. 카테고리를 지우면 서버가 내역을 기타로 옮기므로 보통은 생기지 않는다.
-        let kindByCategoryID = Dictionary(fetchedCategories.map { ($0.id, $0.kind) }) { first, _ in first }
-
-        let isIncome: (Transaction) -> Bool = { kindByCategoryID[$0.categoryID] == .income }
+        let entries = CategorizedTransaction.make(fetchedTransactions, categories: fetchedCategories)
 
         // 날짜(0시)별로 묶는다.
-        let transactionsByDay = Dictionary(grouping: fetchedTransactions) { self.calendar.startOfDay(for: $0.date) }
+        let entriesByDay = Dictionary(grouping: entries) { self.calendar.startOfDay(for: $0.transaction.date) }
 
         // 내역이 없는 날도 빠지지 않게 1일부터 말일까지 하루씩 합계를 만든다.
         return (0 ..< numberOfDays).compactMap { offset -> DailySummary? in
@@ -68,9 +65,9 @@ extension FetchDailySummariesUseCaseImpl: FetchDailySummariesUseCase {
                 return nil
             }
 
-            let dayTransactions = transactionsByDay[date] ?? []
-            let expense = dayTransactions.filter { !isIncome($0) }.reduce(0) { $0 + $1.amount }
-            let income = dayTransactions.filter(isIncome).reduce(0) { $0 + $1.amount }
+            let dayEntries = entriesByDay[date] ?? []
+            let expense = dayEntries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.transaction.amount }
+            let income = dayEntries.filter { $0.kind == .income }.reduce(0) { $0 + $1.transaction.amount }
 
             return DailySummary(date: date, expense: expense, income: income)
         }
