@@ -76,9 +76,8 @@ public final class GroupHomeViewModel {
     /// 구독으로 글 목록을 받았을 때. 목록을 바꾸고, 보고 있는 글이 없어졌으면 첫 글로 옮긴다.
     private func postsDidChange(_ posts: [ShouldIBuyPost]) {
         self.posts = posts
-        if let currentPostID, posts.contains(where: { $0.id == currentPostID }) {
-            // 보고 있는 글이 그대로 있으면 위치를 유지한다.
-        } else {
+        let isCurrentPostStillThere = posts.contains { $0.id == self.currentPostID }
+        if !isCurrentPostStillThere {
             self.currentPostID = posts.first?.id
         }
     }
