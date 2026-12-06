@@ -27,10 +27,6 @@ public final class GroupHomeViewModel {
     /// 상세로 이동할 글의 식별자. 값이 있으면 그 글의 상세가 push된 상태이고, 상세에서 돌아오면 `nil`이 된다.
     public var selectedPostID: ShouldIBuyPost.ID?
 
-    /// 투표나 취소의 결과 목록을 기다리는 글. 누른 순간의 득표 정보를 들고 있다가, 그 글의 득표 정보가 달라진 목록을 받으면 지운다.
-    /// 이 글의 투표 버튼 탭은 그때까지 무시한다.
-    @ObservationIgnored private var pendingVoteStatuses: [ShouldIBuyPost.ID: VoteStatus] = [:]
-
     /// 글 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
@@ -78,16 +74,12 @@ public final class GroupHomeViewModel {
     }
 
     /// 구독으로 글 목록을 받았을 때. 목록을 바꾸고, 보고 있는 글이 없어졌으면 첫 글로 옮긴다.
-    /// 득표 정보가 달라진 글은 응답을 기다리던 표시를 지운다.
     private func postsDidChange(_ posts: [ShouldIBuyPost]) {
         self.posts = posts
         if let currentPostID, posts.contains(where: { $0.id == currentPostID }) {
             // 보고 있는 글이 그대로 있으면 위치를 유지한다.
         } else {
             self.currentPostID = posts.first?.id
-        }
-        for (postID, status) in self.pendingVoteStatuses where posts.first(where: { $0.id == postID })?.voteStatus != status {
-            self.pendingVoteStatuses[postID] = nil
         }
     }
 
@@ -103,17 +95,10 @@ public final class GroupHomeViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 결과 목록을 기다리는 글의 탭은 무시한다. 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
+    /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: VoteStatus.Choice, postID: ShouldIBuyPost.ID) async {
-        guard let post = self.posts.first(where: { $0.id == postID }),
-              self.pendingVoteStatuses[postID] == nil else { return }
-        self.pendingVoteStatuses[postID] = post.voteStatus
-
-        do {
-            try await self.vote.execute(postID: postID, choice: choice, currentChoice: post.voteStatus.myChoice)
-        } catch {
-            self.pendingVoteStatuses[postID] = nil
-        }
+        guard let post = self.posts.first(where: { $0.id == postID }) else { return }
+        try? await self.vote.execute(postID: postID, choice: choice, currentChoice: post.voteStatus.myChoice)
     }
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
