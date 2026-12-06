@@ -55,8 +55,7 @@ struct ContentView: View {
             Tab(value: AppTab.my) {
                 Text("마이")
             } label: {
-                // TODO: 추후 DS에 fill 전용 디자인 나오면 그거 추가하기
-                self.tabLabel("마이", icon: .person)
+                self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
 
             Tab(value: AppTab.addTransaction, role: self.addTransactionRole) {
