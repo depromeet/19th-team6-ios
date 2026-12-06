@@ -12,13 +12,11 @@ import ShouldIBuyDomain
 /// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
 /// 서버 API가 생기면 `RemoteShouldIBuyPostRepository`로 바꾸고, 이 저장소는 데모용으로만 남기거나 지운다.
-public struct InMemoryShouldIBuyPostRepository: @unchecked Sendable {
+public actor InMemoryShouldIBuyPostRepository {
 
     /// 글 목록 원본. 값을 바꾸면 구독하는 쪽이 바뀐 목록을 받는다.
-    private let subject: CurrentValueSubject<[ShouldIBuyPost], Never>
-
-    /// 목록을 읽고 바꾸는 동안 다른 스레드가 끼어들지 못하게 하는 잠금. 복사해도 같은 잠금을 쓴다.
-    private let lock = NSLock()
+    /// 값은 actor 안에서만 바꾸고, 구독은 어느 스레드에서든 할 수 있어 `nonisolated`로 둔다.
+    nonisolated(unsafe) private let subject: CurrentValueSubject<[ShouldIBuyPost], Never>
 
     /// 샘플 글을 들고 시작한다.
     public init() {
@@ -32,9 +30,6 @@ public struct InMemoryShouldIBuyPostRepository: @unchecked Sendable {
 
     /// 글 하나의 투표 현황을 바꿔 목록을 다시 내보낸다. 바뀌지 않으면 내보내지 않는다. 없는 글이면 오류를 던진다.
     private func updateStatus(postID: ShouldIBuyPost.ID, _ transform: (VoteStatus) -> VoteStatus) throws {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-
         var posts = self.subject.value
         guard let index = posts.firstIndex(where: { $0.id == postID }) else {
             throw InMemoryShouldIBuyPostRepositoryError.postNotFound(postID: postID)
@@ -75,12 +70,12 @@ public struct InMemoryShouldIBuyPostRepository: @unchecked Sendable {
 extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
 
     /// 글 목록을 구독한다. 구독하는 순간 지금 목록을 받는다.
-    public func postsPublisher() -> AnyPublisher<[ShouldIBuyPost], Never> {
+    nonisolated public func postsPublisher() -> AnyPublisher<[ShouldIBuyPost], Never> {
         self.subject.eraseToAnyPublisher()
     }
 
     /// 목록에서 글 하나만 골라 구독한다. 같은 글이면 다시 주지 않고, 목록에 없으면 `nil`을 준다.
-    public func postPublisher(postID: ShouldIBuyPost.ID) -> AnyPublisher<ShouldIBuyPost?, Never> {
+    nonisolated public func postPublisher(postID: ShouldIBuyPost.ID) -> AnyPublisher<ShouldIBuyPost?, Never> {
         self.subject
             .map { posts in posts.first { $0.id == postID } }
             .removeDuplicates()
