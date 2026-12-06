@@ -16,8 +16,8 @@ public final class LedgerHomeViewModel {
     /// 선택한 날짜(0시). 처음엔 오늘이다.
     private(set) var selectedDate: Date
 
-    /// 오늘(0시). 미래 날짜를 가리는 기준이다.
-    let today: Date
+    /// 오늘(0시). 미래 날짜를 가리는 기준이다. 날짜가 바뀌면 `updateToday(now:)`로 갱신한다.
+    private(set) var today: Date
 
     /// 날짜 계산 기준.
     let calendar: Calendar
@@ -26,7 +26,7 @@ public final class LedgerHomeViewModel {
     private let firstSupportedDay: Date
 
     /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
-    let pageableWeekStarts: [Date]
+    private(set) var pageableWeekStarts: [Date]
 
     /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
     @ObservationIgnored private var hasLoaded = false
@@ -74,19 +74,26 @@ public final class LedgerHomeViewModel {
         self.fetchMonthlyAchievement = fetchMonthlyAchievement
         self.fetchDailyTransactions = fetchDailyTransactions
         self.calendar = calendar
-        self.today = calendar.startOfDay(for: now)
-        self.selectedDate = self.today
 
-        self.firstSupportedDay = calendar.date(from: DateComponents(
+        let today = calendar.startOfDay(for: now)
+        let firstSupportedDay = calendar.date(from: DateComponents(
             year: LedgerPolicy.minimumSupportedYear,
             month: 1,
             day: 1
-        )) ?? self.today
-        let firstWeekStart = MonthGrid.startOfWeek(containing: self.firstSupportedDay, calendar: calendar)
-        let currentWeekStart = MonthGrid.startOfWeek(containing: self.today, calendar: calendar)
-        self.pageableWeekStarts = Array(
+        )) ?? today
+        self.today = today
+        self.selectedDate = today
+        self.firstSupportedDay = firstSupportedDay
+        self.pageableWeekStarts = Self.weekStarts(from: firstSupportedDay, to: today, calendar: calendar)
+    }
+
+    /// `start`가 있는 주부터 `end`가 있는 주까지 각 주의 일요일(0시).
+    private static func weekStarts(from start: Date, to end: Date, calendar: Calendar) -> [Date] {
+        let firstWeekStart = MonthGrid.startOfWeek(containing: start, calendar: calendar)
+        let lastWeekStart = MonthGrid.startOfWeek(containing: end, calendar: calendar)
+        return Array(
             sequence(first: firstWeekStart) { calendar.date(byAdding: .day, value: 7, to: $0) }
-                .prefix { $0 <= currentWeekStart }
+                .prefix { $0 <= lastWeekStart }
         )
     }
 }
@@ -109,6 +116,17 @@ extension LedgerHomeViewModel {
 
         self.hasLoaded = true
         await self.reloadForSelectedDate()
+    }
+
+    /// 날짜가 바뀌었을 때 뷰가 부른다. 오늘과 넘겨 볼 수 있는 주를 `now` 기준으로 다시 정한다. 선택 날짜는 그대로 둔다.
+    func updateToday(now: Date = Date()) {
+        let today = self.calendar.startOfDay(for: now)
+        guard today != self.today else {
+            return
+        }
+
+        self.today = today
+        self.pageableWeekStarts = Self.weekStarts(from: self.firstSupportedDay, to: today, calendar: self.calendar)
     }
 
     /// 내역을 추가·수정·삭제한 화면이 저장 콜백에서 부른다. 지금 보이는 달과 내역을 다시 불러온다.
