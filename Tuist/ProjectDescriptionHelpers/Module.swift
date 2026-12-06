@@ -5,12 +5,6 @@ import ProjectDescription
 /// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`(계층이 없으면 `Projects/<모듈 이름>/`)에 Tuist 프로젝트가 하나씩 있습니다.
 public enum Module: String {
 
-    case greetingDomain = "GreetingDomain"
-
-    case homeFeature = "HomeFeature"
-
-    case greetingData = "GreetingData"
-
     /// 가계부 화면(홈, 캘린더, 내역추가·수정 등)을 담는 기능 모듈.
     case ledgerFeature = "LedgerFeature"
 
@@ -38,11 +32,11 @@ public enum Module: String {
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
         switch self {
-        case .greetingDomain, .transactionDomain, .budgetDomain:
+        case .transactionDomain, .budgetDomain:
             "Domain"
-        case .homeFeature, .ledgerFeature:
+        case .ledgerFeature:
             "Feature"
-        case .greetingData, .transactionData, .budgetData:
+        case .transactionData, .budgetData:
             "Data"
         case .designSystem, .featureUtils:
             "Feature/Shared"
