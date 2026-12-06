@@ -22,6 +22,9 @@ public final class LedgerHomeViewModel {
     /// 날짜 계산 기준.
     let calendar: Calendar
 
+    /// 고를 수 있는 가장 이른 날(최소 지원 연도 1월 1일 0시). 이보다 앞 날짜는 고를 수 없다.
+    private let firstSupportedDay: Date
+
     /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
     let pageableWeekStarts: [Date]
 
@@ -60,12 +63,12 @@ public final class LedgerHomeViewModel {
         self.today = calendar.startOfDay(for: now)
         self.selectedDate = self.today
 
-        let firstSupportedDay = calendar.date(from: DateComponents(
+        self.firstSupportedDay = calendar.date(from: DateComponents(
             year: LedgerPolicy.minimumSupportedYear,
             month: 1,
             day: 1
         )) ?? self.today
-        let firstWeekStart = MonthGrid.startOfWeek(containing: firstSupportedDay, calendar: calendar)
+        let firstWeekStart = MonthGrid.startOfWeek(containing: self.firstSupportedDay, calendar: calendar)
         let currentWeekStart = MonthGrid.startOfWeek(containing: self.today, calendar: calendar)
         self.pageableWeekStarts = Array(
             sequence(first: firstWeekStart) { calendar.date(byAdding: .day, value: 7, to: $0) }
@@ -160,7 +163,7 @@ extension LedgerHomeViewModel {
         self.achievementByDate[self.calendar.startOfDay(for: date)]
     }
 
-    /// `weekStart`부터 시작하는 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서 멈춘다.
+    /// `weekStart`부터 시작하는 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서, 과거로는 최소 지원 연도 1월 1일에서 멈춘다.
     func moveToWeek(startingOn weekStart: Date) async {
         let currentWeekStart = self.selectedWeekStart
         guard weekStart != currentWeekStart else {
@@ -172,13 +175,15 @@ extension LedgerHomeViewModel {
             return
         }
 
-        self.selectedDate = min(moved, self.today)
+        self.selectedDate = min(max(moved, self.firstSupportedDay), self.today)
         await self.reloadForSelectedDate()
     }
 
-    /// `date`를 선택 날짜로 바꾼다. 미래 날짜는 고를 수 없다.
+    /// `date`를 선택 날짜로 바꾼다. 미래 날짜와 최소 지원 연도 이전 날짜는 고를 수 없다.
     func selectDate(_ date: Date) async {
-        guard !self.isFuture(date), !self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
+        guard !self.isFuture(date),
+              date >= self.firstSupportedDay,
+              !self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
             return
         }
 
