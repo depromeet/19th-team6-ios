@@ -32,6 +32,9 @@ public enum Module: String {
     /// ShouldIBuyDomain 규약의 구현.
     case shouldIBuyData = "ShouldIBuyData"
 
+    /// GroupDomain 규약의 구현.
+    case groupData = "GroupData"
+
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
 
@@ -50,7 +53,7 @@ public enum Module: String {
             "Feature"
         case .transactionDataProvider, .budgetDataProvider:
             "DataProvider"
-        case .shouldIBuyData:
+        case .shouldIBuyData, .groupData:
             "Data"
         case .designSystem, .featureUtils:
             "Feature/Shared"

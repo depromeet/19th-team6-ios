@@ -5,5 +5,5 @@ let project = Project.module(
     .groupHomeFeature,
     dependencies: [.groupDomain, .shouldIBuyDomain, .designSystem],
     hasDemo: true,
-    demoDependencies: [.shouldIBuyData]
+    demoDependencies: [.groupData, .shouldIBuyData]
 )
