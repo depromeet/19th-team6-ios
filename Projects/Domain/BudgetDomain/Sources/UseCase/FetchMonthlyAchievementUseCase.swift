@@ -17,7 +17,7 @@ public protocol FetchMonthlyAchievementUseCase: Sendable {
 public struct FetchMonthlyAchievementUseCaseImpl {
 
     /// 그 달의 날짜별 합계를 만드는 곳.
-    private let fetchDailySummaries: any FetchDailySummariesUseCase
+    private let fetchMonthlyDailySummaries: any FetchMonthlyDailySummariesUseCase
 
     /// 그 달의 목표를 가져오는 곳.
     private let budgetRepository: any BudgetRepository
@@ -27,11 +27,11 @@ public struct FetchMonthlyAchievementUseCaseImpl {
 
     /// 구현을 만든다.
     public init(
-        fetchDailySummaries: any FetchDailySummariesUseCase,
+        fetchMonthlyDailySummaries: any FetchMonthlyDailySummariesUseCase,
         budgetRepository: any BudgetRepository,
         calendar: Calendar = .current
     ) {
-        self.fetchDailySummaries = fetchDailySummaries
+        self.fetchMonthlyDailySummaries = fetchMonthlyDailySummaries
         self.budgetRepository = budgetRepository
         self.calendar = calendar
     }
@@ -43,7 +43,7 @@ extension FetchMonthlyAchievementUseCaseImpl: FetchMonthlyAchievementUseCase {
 
     public func execute(year: Int, month: Int) async throws -> MonthlyAchievement {
         // 합계와 목표를 동시에 요청하고, 모두 올 때까지 기다린다.
-        async let summaries = self.fetchDailySummaries.execute(year: year, month: month)
+        async let summaries = self.fetchMonthlyDailySummaries.execute(year: year, month: month)
         async let budget = self.budgetRepository.fetchBudget(year: year, month: month)
 
         let (fetchedSummaries, fetchedBudget) = try await (summaries, budget)

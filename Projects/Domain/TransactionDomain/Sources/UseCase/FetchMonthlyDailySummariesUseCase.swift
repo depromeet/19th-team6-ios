@@ -2,19 +2,19 @@ import Foundation
 
 import FoundationExtension
 
-// MARK: - FetchDailySummariesUseCase
+// MARK: - FetchMonthlyDailySummariesUseCase
 
 /// 한 달의 날짜별 지출·수입 합계를 만든다.
-public protocol FetchDailySummariesUseCase: Sendable {
+public protocol FetchMonthlyDailySummariesUseCase: Sendable {
 
     /// `year`년 `month`월의 1일부터 말일까지 하루씩 합계를 가져온다. 내역이 없는 날도 합계 0으로 들어 있다.
     func execute(year: Int, month: Int) async throws -> [DailySummary]
 }
 
-// MARK: - FetchDailySummariesUseCaseImpl
+// MARK: - FetchMonthlyDailySummariesUseCaseImpl
 
 /// 내역과 카테고리를 각 Repository에서 받아 날짜별로 더하는 구현.
-public struct FetchDailySummariesUseCaseImpl {
+public struct FetchMonthlyDailySummariesUseCaseImpl {
 
     /// 그 달의 내역을 가져오는 곳.
     private let transactionRepository: any TransactionRepository
@@ -37,9 +37,9 @@ public struct FetchDailySummariesUseCaseImpl {
     }
 }
 
-// MARK: - FetchDailySummariesUseCase
+// MARK: - FetchMonthlyDailySummariesUseCase
 
-extension FetchDailySummariesUseCaseImpl: FetchDailySummariesUseCase {
+extension FetchMonthlyDailySummariesUseCaseImpl: FetchMonthlyDailySummariesUseCase {
 
     public func execute(year: Int, month: Int) async throws -> [DailySummary] {
         guard let interval = self.calendar.dateInterval(year: year, month: month),
@@ -66,8 +66,8 @@ extension FetchDailySummariesUseCaseImpl: FetchDailySummariesUseCase {
             }
 
             let dayEntries = entriesByDay[date] ?? []
-            let expense = dayEntries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.transaction.amount }
-            let income = dayEntries.filter { $0.kind == .income }.reduce(0) { $0 + $1.transaction.amount }
+            let expense = dayEntries.filter { $0.type == .expense }.reduce(0) { $0 + $1.transaction.amount }
+            let income = dayEntries.filter { $0.type == .income }.reduce(0) { $0 + $1.transaction.amount }
 
             return DailySummary(date: date, expense: expense, income: income)
         }

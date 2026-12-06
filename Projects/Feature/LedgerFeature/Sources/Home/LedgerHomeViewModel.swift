@@ -217,12 +217,12 @@ extension LedgerHomeViewModel {
 
     /// 선택 날짜의 지출 내역.
     var expenses: [CategorizedTransaction] {
-        self.transactions.filter { $0.kind == .expense }
+        self.transactions.filter { $0.type == .expense }
     }
 
     /// 선택 날짜의 수입 내역.
     var incomes: [CategorizedTransaction] {
-        self.transactions.filter { $0.kind == .income }
+        self.transactions.filter { $0.type == .income }
     }
 
     /// 선택 날짜의 지출 합계(원). 목록과 같은 내역에서 더한다. 불러오기 전이면 0.

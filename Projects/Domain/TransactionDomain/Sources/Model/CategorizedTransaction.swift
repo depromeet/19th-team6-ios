@@ -13,7 +13,7 @@ public struct CategorizedTransaction: Identifiable, Sendable {
     public var id: Transaction.ID { self.transaction.id }
 
     /// 지출인지 수입인지. 카테고리를 찾을 수 없으면 나간 돈이 합계에서 빠지지 않도록 지출로 본다.
-    public var kind: TransactionCategory.Kind { self.category?.kind ?? .expense }
+    public var type: TransactionType { self.category?.type ?? .expense }
 
     /// 내역과 카테고리를 묶는다.
     public init(transaction: Transaction, category: TransactionCategory?) {

@@ -9,26 +9,26 @@ import TransactionDomain
 public actor MockTransactionCategoryRepository {
 
     /// 지운 지출 카테고리의 내역이 옮겨 가는 곳.
-    static let expenseEtc = TransactionCategory(name: "기타", iconKey: "cat_etc", kind: .expense, isCustom: false)
+    static let expenseEtc = TransactionCategory(name: "기타", iconKey: "cat_etc", type: .expense, isCustom: false)
 
     /// 지운 수입 카테고리의 내역이 옮겨 가는 곳.
-    static let incomeEtc = TransactionCategory(name: "기타", iconKey: "cat_etc", kind: .income, isCustom: false)
+    static let incomeEtc = TransactionCategory(name: "기타", iconKey: "cat_etc", type: .income, isCustom: false)
 
     /// 기본 카테고리. 샘플 내역도 이 카테고리들을 가리키므로, 앱이 실행되는 동안 같은 `id`를 유지한다.
     /// `iconKey`는 DesignSystem `CategoryIcon`의 값과 같다.
     static let defaultCategories: [TransactionCategory] = [
-        TransactionCategory(name: "식비", iconKey: "cat_food", kind: .expense, isCustom: false),
-        TransactionCategory(name: "카페", iconKey: "cat_cafe", kind: .expense, isCustom: false),
-        TransactionCategory(name: "쇼핑", iconKey: "cat_shopping", kind: .expense, isCustom: false),
-        TransactionCategory(name: "교통", iconKey: "cat_transport", kind: .expense, isCustom: false),
-        TransactionCategory(name: "생활", iconKey: "cat_living", kind: .expense, isCustom: false),
-        TransactionCategory(name: "문화", iconKey: "cat_culture", kind: .expense, isCustom: false),
-        TransactionCategory(name: "건강", iconKey: "cat_health", kind: .expense, isCustom: false),
+        TransactionCategory(name: "식비", iconKey: "cat_food", type: .expense, isCustom: false),
+        TransactionCategory(name: "카페", iconKey: "cat_cafe", type: .expense, isCustom: false),
+        TransactionCategory(name: "쇼핑", iconKey: "cat_shopping", type: .expense, isCustom: false),
+        TransactionCategory(name: "교통", iconKey: "cat_transport", type: .expense, isCustom: false),
+        TransactionCategory(name: "생활", iconKey: "cat_living", type: .expense, isCustom: false),
+        TransactionCategory(name: "문화", iconKey: "cat_culture", type: .expense, isCustom: false),
+        TransactionCategory(name: "건강", iconKey: "cat_health", type: .expense, isCustom: false),
         expenseEtc,
-        TransactionCategory(name: "월급", iconKey: "cat_salary", kind: .income, isCustom: false),
-        TransactionCategory(name: "용돈", iconKey: "cat_allowance", kind: .income, isCustom: false),
-        TransactionCategory(name: "부수입", iconKey: "cat_side_income", kind: .income, isCustom: false),
-        TransactionCategory(name: "환급", iconKey: "cat_refund", kind: .income, isCustom: false),
+        TransactionCategory(name: "월급", iconKey: "cat_salary", type: .income, isCustom: false),
+        TransactionCategory(name: "용돈", iconKey: "cat_allowance", type: .income, isCustom: false),
+        TransactionCategory(name: "부수입", iconKey: "cat_side_income", type: .income, isCustom: false),
+        TransactionCategory(name: "환급", iconKey: "cat_refund", type: .income, isCustom: false),
         incomeEtc
     ]
 
@@ -67,7 +67,7 @@ extension MockTransactionCategoryRepository: TransactionCategoryRepository {
             return
         }
 
-        let etc = switch category.kind {
+        let etc = switch category.type {
         case .expense: Self.expenseEtc
         case .income: Self.incomeEtc
         }

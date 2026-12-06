@@ -114,7 +114,7 @@ private struct TransactionRow: View {
 
             Text(self.amountText)
                 .typography(.body3, weight: .semibold)
-                .foregroundStyle(self.item.kind == .income ? .brand600 : .textIconPrimaryBk)
+                .foregroundStyle(self.item.type == .income ? .brand600 : .textIconPrimaryBk)
 
             IconView(.chevronRight, size: .s16)
                 .foregroundStyle(.textIconTertiary)
@@ -125,7 +125,7 @@ private struct TransactionRow: View {
     private var amountText: String {
         let number = AmountFormat.number(self.item.transaction.amount)
 
-        switch self.item.kind {
+        switch self.item.type {
         case .expense: return "-\(number)원"
         case .income: return "+\(number)원"
         }
