@@ -17,7 +17,7 @@ struct PageControl: View {
     /// 뷰 본문.
     var body: some View {
         HStack(spacing: Constants.spacing) {
-            ForEach(0..<self.pageCount, id: \.self) { index in
+            ForEach(0 ..< self.pageCount, id: \.self) { index in
                 Circle()
                     .fill(index == self.currentIndex ? Color.textIconPrimaryBk : Color.bgDisabled)
                     .frame(width: self.dotSize(at: index), height: self.dotSize(at: index))
@@ -69,7 +69,7 @@ struct PageControl: View {
     /// 카드 순번에 해당하는 점의 지름. 보이는 칸 밖의 점은 가장 작게 두어, 밀려 들어올 때 작게 시작한다.
     private func dotSize(at index: Int) -> CGFloat {
         let slot = index - self.windowStart
-        guard (0..<Constants.visibleCount).contains(slot) else { return Constants.smallDotSize }
+        guard (0 ..< Constants.visibleCount).contains(slot) else { return Constants.smallDotSize }
         let large = Constants.largeDotSize
         let medium = Constants.mediumDotSize
         let small = Constants.smallDotSize
