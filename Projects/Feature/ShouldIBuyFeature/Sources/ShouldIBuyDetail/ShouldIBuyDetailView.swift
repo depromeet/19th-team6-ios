@@ -228,7 +228,7 @@ public struct ShouldIBuyDetailView: View {
     /// 아래에 고정되는 투표 줄. 투표 버튼 두 개와 댓글 버튼이 있다.
     private func bottomBar(_ post: ShouldIBuyPost) -> some View {
         HStack(spacing: .s8) {
-            self.voteButtons(post.voteType)
+            self.voteButtons(post)
             self.commentButton(post.commentCount)
         }
         .padding(.horizontal, .s16)
@@ -256,35 +256,19 @@ public struct ShouldIBuyDetailView: View {
         )
     }
 
-    /// 투표 종류에 맞는 임시 투표 버튼 두 개. 득표 상태와 상관없이 투표 전 모양 하나이고, 누를 수 없다.
-    /// 디자인 시스템 투표 버튼이 생기면 바꾼다.
-    private func voteButtons(_ vote: ShouldIBuyPost.VoteType) -> some View {
-        HStack(spacing: .s8) {
-            switch vote {
-            case .single:
-                self.voteButton("사", icon: .like, minimumWidth: Constants.iconVoteButtonMinWidth)
-                self.voteButton("사지마", icon: .dislike, minimumWidth: Constants.iconVoteButtonMinWidth)
-            case .choice:
-                self.voteButton("A", icon: nil, minimumWidth: Constants.letterVoteButtonMinWidth)
-                self.voteButton("B", icon: nil, minimumWidth: Constants.letterVoteButtonMinWidth)
+    /// 투표 종류에 맞는 투표 버튼 두 개. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
+    /// 댓글 버튼 자리를 뺀 나머지 너비를 쓴다.
+    private func voteButtons(_ post: ShouldIBuyPost) -> some View {
+        VoteButtonGroup(
+            kind: VoteButtonGroup.Kind(post.voteType),
+            leftCount: post.voteStatus.firstCount,
+            rightCount: post.voteStatus.secondCount,
+            selection: post.voteStatus.myChoice.map(VoteButtonGroup.Side.init)
+        ) { side in
+            Task {
+                await self.viewModel.voteButtonTapped(VoteStatus.Choice(side))
             }
         }
-    }
-
-    /// 투표 전 모양의 임시 투표 버튼 하나. 회색 알약이다.
-    private func voteButton(_ title: LocalizedStringKey, icon: Icon?, minimumWidth: CGFloat) -> some View {
-        HStack(spacing: .s4) {
-            if let icon {
-                IconView(icon, size: .s24)
-            }
-            Text(title)
-        }
-        .typography(.body3, weight: .semibold)
-        .foregroundStyle(.textIconPrimaryBk)
-        .lineLimit(1)
-        .frame(minWidth: minimumWidth, maxWidth: .infinity)
-        .frame(height: Constants.voteButtonHeight)
-        .background(Color.bgSecondary, in: .capsule)
     }
 
     /// 댓글 아이콘과 댓글 수. 누를 수 있다.
@@ -367,11 +351,7 @@ private extension ShouldIBuyDetailView {
         /// 투표 버튼과 댓글 버튼의 높이.
         static let voteButtonHeight = 48.0
 
-        /// 엄지 아이콘 투표 버튼(사 / 사지마)의 최소 너비.
-        static let iconVoteButtonMinWidth = 80.0
 
-        /// 알파벳 투표 버튼(A / B)의 최소 너비.
-        static let letterVoteButtonMinWidth = 68.0
 
         /// 댓글 버튼의 최소 너비.
         static let commentButtonMinWidth = 80.0
@@ -432,6 +412,13 @@ private struct RemoteImageView: View {
 // MARK: - Preview
 
 #if DEBUG
+
+    /// 프리뷰에서 투표를 받아도 아무것도 하지 않는 stub.
+    private struct PreviewVoteUseCase: VoteUseCase {
+
+        /// 아무것도 하지 않는다.
+        func execute(postID: String, choice: VoteTally.Choice, currentChoice: VoteTally.Choice?) async throws {}
+    }
 
     /// 프리뷰에서 받아 둔 글을 그대로 돌려주는 stub.
     private struct PreviewObservePostUseCase: ObservePostUseCase {
@@ -494,7 +481,8 @@ private struct RemoteImageView: View {
         NavigationStack {
             ShouldIBuyDetailView(viewModel: ShouldIBuyDetailViewModel(
                 postID: PreviewPost.single.id,
-                observePostUseCase: PreviewObservePostUseCase(post: PreviewPost.single)
+                observePostUseCase: PreviewObservePostUseCase(post: PreviewPost.single),
+                voteUseCase: PreviewVoteUseCase()
             ))
         }
     }
@@ -503,7 +491,8 @@ private struct RemoteImageView: View {
         NavigationStack {
             ShouldIBuyDetailView(viewModel: ShouldIBuyDetailViewModel(
                 postID: PreviewPost.choice.id,
-                observePostUseCase: PreviewObservePostUseCase(post: PreviewPost.choice)
+                observePostUseCase: PreviewObservePostUseCase(post: PreviewPost.choice),
+                voteUseCase: PreviewVoteUseCase()
             ))
         }
     }
