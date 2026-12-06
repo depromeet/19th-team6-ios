@@ -142,17 +142,20 @@ struct HomeCalendarCard: View {
 
     /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.
     /// 높이는 수입 줄이 있는 주에 맞춰 고정해, 주마다 아래 버튼이 움직이지 않게 한다.
+    /// 스크롤 영역은 위아래로 넓혀 선택 링이 잘리지 않게 하고, 넓힌 만큼 바깥 간격에서 되돌린다.
     private var weekPager: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(self.viewModel.pageableWeekStarts, id: \.self) { weekStart in
                     self.weekRow(MonthGrid.week(containing: weekStart, calendar: self.viewModel.calendar))
                         .frame(height: Constant.Layout.collapsedWeekHeight, alignment: .top)
+                        .padding(.vertical, Constant.Layout.selectionRingOverflow)
                         .containerRelativeFrame(.horizontal)
                 }
             }
             .scrollTargetLayout()
         }
+        .padding(.vertical, -Constant.Layout.selectionRingOverflow)
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: self.$scrolledWeekStart)
@@ -228,7 +231,8 @@ private enum Constant {
 
         static let expandedChevronRotation: Double = 180
         static let blankCellHeight: CGFloat = 1
-        static let collapsedWeekHeight: CGFloat = 72
+        static let collapsedWeekHeight: CGFloat = 66
+        static let selectionRingOverflow: CGFloat = 4
     }
 
     enum Animation {
