@@ -7,14 +7,11 @@ public protocol ShouldIBuyPostRepository: Sendable {
     func fetchVotingPosts() async throws -> [ShouldIBuyPost]
 
     /// 투표하지 않은 글에 투표한다.
-    /// - Returns: 투표가 반영된 투표 현황.
     func vote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus
 
     /// 내 투표를 다른 선택지로 바꾼다.
-    /// - Returns: 바꾸기가 반영된 투표 현황.
     func changeVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus
 
-    /// 글 하나에 한 내 투표를 취소한다.
-    /// - Returns: 취소가 반영된 투표 현황.
-    func cancelVote(postID: ShouldIBuyPost.ID) async throws -> VoteStatus
+    /// 내 투표가 취소하려는 선택지와 같을 때만 취소한다.
+    func cancelVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus
 }

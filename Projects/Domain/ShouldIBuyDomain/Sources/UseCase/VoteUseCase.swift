@@ -10,7 +10,6 @@ public protocol VoteUseCase: Sendable {
     ///   - postID: 투표할 글의 식별자.
     ///   - choice: 누른 선택지.
     ///   - currentChoice: 누른 순간 화면이 가진 최신 내 투표. 투표 전이면 `nil`.
-    /// - Returns: 반영된 투표 현황.
     func execute(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice, currentChoice: VoteStatus.Choice?) async throws
         -> VoteStatus
 }
@@ -43,7 +42,7 @@ extension VoteUseCaseImpl: VoteUseCase {
         case nil:
             try await self.repository.vote(postID: postID, choice: choice)
         case .some(choice):
-            try await self.repository.cancelVote(postID: postID)
+            try await self.repository.cancelVote(postID: postID, choice: choice)
         case .some:
             try await self.repository.changeVote(postID: postID, choice: choice)
         }

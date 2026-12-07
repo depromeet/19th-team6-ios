@@ -90,12 +90,12 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
         return newStatus
     }
 
-    /// 내 선택 쪽에서 표를 빼고 내 선택을 지운다. 투표 전이면 그대로 돌려준다.
+    /// 내 선택 쪽에서 표를 빼고 내 선택을 지운다. 내 선택이 취소하려는 선택지와 다르면 그대로 돌려준다.
     /// 서버의 집계를 흉내 낸 것이다. 실제 서버는 다른 사람의 표까지 반영한 투표 현황을 돌려준다.
-    public func cancelVote(postID: ShouldIBuyPost.ID) async throws -> VoteStatus {
+    public func cancelVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus {
         let index = try self.index(of: postID)
         let status = self.posts[index].voteStatus
-        guard status.myChoice != nil else { return status }
+        guard status.myChoice == choice else { return status }
 
         let newStatus = self.moveMyVote(in: status, to: nil)
         self.posts[index].voteStatus = newStatus
