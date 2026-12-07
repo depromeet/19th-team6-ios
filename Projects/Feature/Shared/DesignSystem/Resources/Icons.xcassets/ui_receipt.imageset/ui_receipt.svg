@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/ui/receipt">
+<path id="Vector" d="M5 6.5C5 4.567 6.567 3 8.5 3H15.5C17.433 3 19 4.567 19 6.5V20.2C18.0667 21.1333 17.1333 21.1333 16.2 20.2C15.2667 19.2667 14.3333 19.2667 13.4 20.2C12.4667 21.1333 11.5333 21.1333 10.6 20.2C9.66667 19.2667 8.73333 19.2667 7.8 20.2C6.86667 21.1333 5.93333 21.1333 5 20.2V6.5Z" stroke-width="1.8" stroke-linecap="round" stroke="#121212"/>
+<path id="Vector_2" d="M8.75 8H15.25" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+<path id="Vector_3" d="M8.75 11.5H15.25" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+<path id="Vector_4" d="M8.75 15H12.25" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+</g>
+</svg>

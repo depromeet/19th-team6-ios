@@ -1,0 +1,31 @@
+import Foundation
+
+// MARK: - Transaction
+
+/// 지출 또는 수입 한 건. 금액은 항상 양수로 들고, 지출인지 수입인지는 가리키는 카테고리가 정한다.
+public struct Transaction: Identifiable, Sendable {
+
+    /// 내역을 구분하는 값.
+    public let id: UUID
+
+    /// 이 내역이 속한 카테고리.
+    public var categoryID: TransactionCategory.ID
+
+    /// 금액(원). 0보다 크다.
+    public var amount: Int
+
+    /// 사용자가 입력한 내용.
+    public var content: String
+
+    /// 내역이 속한 날짜. 시각은 쓰지 않고 날짜만 의미가 있다.
+    public var date: Date
+
+    /// 내역 한 건을 만든다.
+    public init(id: UUID = UUID(), categoryID: TransactionCategory.ID, amount: Int, content: String, date: Date) {
+        self.id = id
+        self.categoryID = categoryID
+        self.amount = amount
+        self.content = content
+        self.date = date
+    }
+}

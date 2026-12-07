@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/ui/salkka">
+<path id="box" d="M3.5 14.6C3.5 12.8667 4.36667 12 6.1 12H17.9C19.6333 12 20.5 12.8667 20.5 14.6V17.9C20.5 19.6333 19.6333 20.5 17.9 20.5H6.1C4.36667 20.5 3.5 19.6333 3.5 17.9V14.6Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+<path id="paper" d="M7 12V5.6C7 4.4 7.6 3.8 8.8 3.8L15.2 3.8C16.4 3.8 17 4.4 17 5.6V12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+<path id="check" d="M10.1 8L11.5 9.4L14 6.9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+<path id="label" d="M9.5 16.3H14.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#121212"/>
+</g>
+</svg>

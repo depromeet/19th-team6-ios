@@ -2,14 +2,32 @@ import ProjectDescription
 
 // MARK: - Module
 
-/// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`에 Tuist 프로젝트가 하나씩 있습니다.
+/// 앱을 이루는 모듈입니다. 모듈마다 `Projects/<계층>/<모듈 이름>/`(계층이 없으면 `Projects/<모듈 이름>/`)에 Tuist 프로젝트가 하나씩 있습니다.
 public enum Module: String {
 
-    case greetingDomain = "GreetingDomain"
+    /// 가계부 화면(홈, 캘린더, 내역추가·수정 등)을 담는 기능 모듈.
+    case ledgerFeature = "LedgerFeature"
 
-    case homeFeature = "HomeFeature"
+    /// 지출·수입 내역과 카테고리의 모델과 규약.
+    case transactionDomain = "TransactionDomain"
 
-    case greetingData = "GreetingData"
+    /// 이달·하루 목표와 달성 판정의 모델과 규약. 내역 합계를 쓰므로 TransactionDomain에 의존한다.
+    case budgetDomain = "BudgetDomain"
+
+    /// TransactionDomain 규약의 구현.
+    case transactionDataProvider = "TransactionDataProvider"
+
+    /// BudgetDomain 규약의 구현.
+    case budgetDataProvider = "BudgetDataProvider"
+
+    /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
+    case designSystem = "DesignSystem"
+
+    /// 여러 기능 모듈이 같이 쓰는 화면용 로직(금액 형식 등). 색·글꼴·컴포넌트는 DesignSystem, 도메인 개념은 Domain에 둔다.
+    case featureUtils = "FeatureUtils"
+
+    /// 여러 모듈이 같이 쓰는 Foundation·Swift 표준 타입의 익스텐션. 그 밖의 것(도메인 개념, UI, 우리 모듈 타입의 익스텐션)은 넣지 않는다.
+    case foundationExtension = "FoundationExtension"
 
     /// 구매 고민 투표 데이터와 등록 규약 모듈입니다.
     case shouldIBuyDomain = "ShouldIBuyDomain"
@@ -20,20 +38,30 @@ public enum Module: String {
     /// 구매 고민 투표 저장 모듈입니다.
     case shouldIBuyData = "ShouldIBuyData"
 
-    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 폴더 이름입니다.
-    var layer: String {
+    /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
+    var layer: String? {
         switch self {
-        case .greetingDomain, .shouldIBuyDomain:
+        case .transactionDomain, .budgetDomain, .shouldIBuyDomain:
             "Domain"
-        case .homeFeature, .shouldIBuyFeature:
+        case .ledgerFeature, .shouldIBuyFeature:
             "Feature"
-        case .greetingData, .shouldIBuyData:
+        case .transactionDataProvider, .budgetDataProvider:
+            "DataProvider"
+        case .designSystem, .featureUtils:
+            "Feature/Shared"
+        case .foundationExtension:
+            nil
+        case .shouldIBuyData:
             "Data"
         }
     }
 
+    /// 모듈 프로젝트 폴더의 경로입니다.
     var path: Path {
-        .relativeToRoot("Projects/\(self.layer)/\(rawValue)")
+        guard let layer = self.layer else {
+            return .relativeToRoot("Projects/\(rawValue)")
+        }
+        return .relativeToRoot("Projects/\(layer)/\(rawValue)")
     }
 }
 

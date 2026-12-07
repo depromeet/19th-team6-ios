@@ -1,52 +1,123 @@
 import SwiftUI
 
-import ShouldIBuyData
-import ShouldIBuyDomain
-import ShouldIBuyFeature
+import BudgetDataProvider
+import BudgetDomain
+import DesignSystem
+import LedgerFeature
+import TransactionDataProvider
+import TransactionDomain
 
 // MARK: - ContentView
 
-/// 앱 루트에서 기능 화면과 의존성을 조립합니다.
-struct ContentView {
+/// 앱의 루트 화면. 탭을 나누고, 기능 화면을 조립해 필요한 구현을 넣어 준다.
+struct ContentView: View {
 
-    /// 살까말까 등록 유스케이스입니다.
-    private let createShouldIBuySubmission: any CreateShouldIBuySubmissionUseCase
+    /// 지금 보이는 탭.
+    @State private var selectedTab: AppTab = .ledger
 
-    /// 그룹 기능 연동 전 공개범위를 확인할 수 있는 샘플 그룹입니다.
-    private let shouldIBuyGroups = [
-        ShouldIBuy.Group(id: "savings", name: "우리의 절약방", members: "서연, 태훈, 윤재"),
-        ShouldIBuy.Group(
-            id: "independent",
-            name: "자취생 모임",
-            members: "태훈, 지환, 대훈 외 2명"
-        ),
-        ShouldIBuy.Group(id: "dpm", name: "디프만", members: "주열, 휘주, 서연 외 4명")
-    ]
+    /// Mock 저장소를 한 벌만 만들어 넣은 가계부 홈 상태. 다른 가계부 화면이 생기면 같은 저장소를 넣는다.
+    @State private var ledgerHomeViewModel: LedgerHomeViewModel = {
+        let transactionRepository = MockTransactionRepository()
+        let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
+        let budgetRepository = MockBudgetRepository()
 
-    /// 앱에서 조립한 등록 유스케이스을 전달받습니다.
-    init(createShouldIBuySubmission: any CreateShouldIBuySubmissionUseCase) {
-        self.createShouldIBuySubmission = createShouldIBuySubmission
+        let fetchMonthlyDailySummaries = FetchMonthlyDailySummariesUseCaseImpl(
+            transactionRepository: transactionRepository,
+            categoryRepository: categoryRepository
+        )
+
+        return LedgerHomeViewModel(
+            fetchMonthlyAchievement: FetchMonthlyAchievementUseCaseImpl(
+                fetchMonthlyDailySummaries: fetchMonthlyDailySummaries,
+                budgetRepository: budgetRepository
+            ),
+            fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
+                transactionRepository: transactionRepository,
+                categoryRepository: categoryRepository
+            )
+        )
+    }()
+
+    var body: some View {
+        TabView(selection: self.$selectedTab) {
+            Tab(value: AppTab.ledger) {
+                LedgerHomeView(viewModel: self.ledgerHomeViewModel)
+            } label: {
+                self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
+            }
+
+            Tab(value: AppTab.share) {
+                Text("공유")
+            } label: {
+                self.tabLabel("공유", icon: self.selectedTab == .share ? .peopleFill : .people)
+            }
+
+            Tab(value: AppTab.my) {
+                Text("마이")
+            } label: {
+                self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
+            }
+
+            Tab(value: AppTab.addTransaction, role: self.addTransactionRole) {
+                Color.clear
+            } label: {
+                Label {
+                    Text("내역 추가")
+                } icon: {
+                    Image(icon: .plus, size: .s28, color: .brand500)
+                }
+            }
+        }
+        .tint(.textIconPrimaryBk)
+        // `+`는 탭을 바꾸지 않는다. 눌리면 이전 탭으로 되돌리고 내역 추가만 띄운다.
+        .onChange(of: self.selectedTab) { previousTab, tab in
+            guard tab == .addTransaction else {
+                return
+            }
+
+            self.selectedTab = previousTab
+
+            // TODO: 내역 추가 화면이 생기면 여기서 띄우기
+        }
+    }
+
+    /// 탭 칸의 라벨. 선택된 탭은 채움 아이콘을 넘긴다.
+    private func tabLabel(_ title: String, icon: Icon) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(icon: icon, size: .s24)
+        }
+    }
+
+    /// `+` 탭의 역할. iOS 27부터는 `.prominent`가 탭바 오른쪽에 떨어진 버튼으로 그린다.
+    private var addTransactionRole: TabRole {
+        if #available(iOS 27.0, *) {
+            return .prominent
+        }
+
+        return .search
     }
 }
 
-// MARK: - View
+// MARK: - AppTab
 
-extension ContentView: View {
+/// 탭바의 칸.
+private enum AppTab: Hashable {
 
-    /// 앱을 실행하면 투표 작성 화면을 엽니다.
-    var body: some View {
-        NavigationStack {
-            ShouldIBuyComposeView(
-                createSubmission: self.createShouldIBuySubmission,
-                groups: self.shouldIBuyGroups,
-                authorName: "홍길동",
-                authorImageName: "ShouldIBuySampleAuthor",
-                groupImageNames: [
-                    "savings": "ShouldIBuyGroupSavings",
-                    "independent": "ShouldIBuyGroupIndependent",
-                    "dpm": "ShouldIBuyGroupDPM"
-                ]
-            )
-        }
-    }
+    /// 가계부.
+    case ledger
+
+    /// 공유.
+    case share
+
+    /// 마이.
+    case my
+
+    /// 탭바 오른쪽 `+`. 실제 탭 이동이 아니라, 내역 추가를 띄우는 버튼으로 작동시킴.
+    case addTransaction
+}
+
+#Preview {
+    ContentView()
 }
