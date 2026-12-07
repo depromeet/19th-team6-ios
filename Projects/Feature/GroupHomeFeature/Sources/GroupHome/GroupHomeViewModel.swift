@@ -10,7 +10,7 @@ import ShouldIBuyDomain
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 토글에서 선택한 탭. 바꿀 때는 `tabButtonTapped`를 거친다.
+    /// 토글에서 선택한 탭.
     private(set) var selectedTab = GroupHomeTab.shouldIBuy
 
     /// 보고 있는 살까말까 글의 식별자. 카드를 넘기면 스크롤 뷰가 바꾼다. 탭을 바꿔도 유지한다. 글이 없으면 `nil`.
@@ -65,15 +65,15 @@ public final class GroupHomeViewModel {
         self.currentPostID = result.posts.first?.id
     }
 
-    /// 탭 버튼을 눌렀을 때 선택을 바꾼다.
-    func tabButtonTapped(_ tab: GroupHomeTab) {
+    /// 탭을 고른다.
+    func selectTab(_ tab: GroupHomeTab) {
         self.selectedTab = tab
     }
 
-    /// 투표 버튼(사 / 사지마, A / B)을 눌렀을 때.
-    /// 투표인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 응답을 기다리는 글의 탭은 무시한다. 응답을 받은 뒤 투표 현황을 바꾸고, 실패하면 아무것도 바꾸지 않는다.
-    func voteButtonTapped(_ choice: VoteStatus.Choice, postID: ShouldIBuyPost.ID) async {
+    /// 투표 선택지(사 / 사지마, A / B)를 고른다.
+    /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
+    /// 응답을 기다리는 글의 선택은 무시한다. 응답을 받은 뒤 투표 현황을 바꾸고, 실패하면 아무것도 바꾸지 않는다.
+    func selectVoteOption(_ choice: VoteStatus.Choice, postID: ShouldIBuyPost.ID) async {
         guard let post = self.posts.first(where: { $0.id == postID }),
               self.votingPostIDs.insert(postID).inserted else { return }
         defer { self.votingPostIDs.remove(postID) }
@@ -90,8 +90,8 @@ public final class GroupHomeViewModel {
         self.posts[index].voteStatus = status
     }
 
-    /// 살까말까 올리기 버튼을 눌렀을 때. 업로드 화면이 생기면 연결한다.
-    func uploadButtonTapped() {}
+    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
+    func startWritingPost() {}
 }
 
 // MARK: - 페이저 표시 값

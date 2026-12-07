@@ -129,7 +129,7 @@ public struct GroupHomeView: View {
         SegmentedControl(
             selection: Binding(
                 get: { self.viewModel.selectedTab },
-                set: { self.viewModel.tabButtonTapped($0) }
+                set: { self.viewModel.selectTab($0) }
             ),
             options: GroupHomeTab.allCases,
             size: .small

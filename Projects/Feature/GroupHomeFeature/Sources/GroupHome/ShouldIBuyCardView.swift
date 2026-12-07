@@ -237,7 +237,7 @@ struct ShouldIBuyCardView: View {
         let count = choice == .first ? post.voteStatus.firstCount : post.voteStatus.secondCount
         return Button {
             Task {
-                await self.viewModel.voteButtonTapped(choice, postID: post.id)
+                await self.viewModel.selectVoteOption(choice, postID: post.id)
             }
         } label: {
             HStack(spacing: .s4) {
@@ -332,7 +332,7 @@ struct ShouldIBuyCardView: View {
 
     /// 살까말까 올리기 버튼. DS에 없는 버튼 모양이라 직접 만든다.
     private var uploadButton: some View {
-        Button(action: self.viewModel.uploadButtonTapped) {
+        Button(action: self.viewModel.startWritingPost) {
             Text("살까말까 올리기")
                 .typography(.caption1, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryWt)
