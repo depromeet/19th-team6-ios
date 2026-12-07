@@ -35,7 +35,7 @@ public struct GroupHomeView: View {
         }
         .background(.bgPrimary)
         .task {
-            await self.viewModel.load()
+            await self.viewModel.loadIfNeeded()
         }
     }
 

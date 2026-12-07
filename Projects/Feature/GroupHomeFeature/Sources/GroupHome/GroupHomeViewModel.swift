@@ -25,6 +25,9 @@ public final class GroupHomeViewModel {
     /// 투표나 취소 응답을 기다리는 글의 식별자. 이 글의 투표 버튼 탭은 응답이 올 때까지 무시한다.
     private var votingPostIDs: Set<ShouldIBuyPost.ID> = []
 
+    /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
+    @ObservationIgnored private var hasLoaded = false
+
     /// 내 그룹을 가져오는 UseCase.
     private let fetchMyGroupsUseCase: any FetchMyGroupsUseCase
 
@@ -45,8 +48,12 @@ public final class GroupHomeViewModel {
         self.voteUseCase = voteUseCase
     }
 
-    /// 그룹과 투표 중인 글을 동시에 가져온다.
-    func load() async {
+    /// 아직 안 불러왔으면 그룹과 투표 중인 글을 동시에 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
+    func loadIfNeeded() async {
+        // TODO: 서버 도입 후 불러오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
+        guard !self.hasLoaded else { return }
+        self.hasLoaded = true
+
         async let fetchedGroups = self.fetchMyGroupsUseCase.execute()
         async let fetchedPosts = self.fetchVotingPostsUseCase.execute()
 
