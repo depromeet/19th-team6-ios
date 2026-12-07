@@ -53,9 +53,9 @@ enum DemoScenario: CaseIterable {
         let groupRepository = InMemoryGroupRepository()
         let postRepository = InMemoryShouldIBuyPostRepository(posts: self.posts)
         return GroupHomeViewModel(
-            fetchMyGroupsUseCase: FetchMyGroupsUseCaseImpl(repository: groupRepository),
-            fetchVotingPostsUseCase: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            voteUseCase: VoteUseCaseImpl(repository: postRepository)
+            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
+            fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
+            vote: VoteUseCaseImpl(repository: postRepository)
         )
     }
 }

@@ -29,23 +29,23 @@ public final class GroupHomeViewModel {
     @ObservationIgnored private var hasLoaded = false
 
     /// 내 그룹을 가져오는 UseCase.
-    private let fetchMyGroupsUseCase: any FetchMyGroupsUseCase
+    private let fetchMyGroups: any FetchMyGroupsUseCase
 
     /// 투표 중인 글을 가져오는 UseCase.
-    private let fetchVotingPostsUseCase: any FetchVotingPostsUseCase
+    private let fetchVotingPosts: any FetchVotingPostsUseCase
 
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
-    private let voteUseCase: any VoteUseCase
+    private let vote: any VoteUseCase
 
     /// UseCase를 받아 만든다.
     public init(
-        fetchMyGroupsUseCase: any FetchMyGroupsUseCase,
-        fetchVotingPostsUseCase: any FetchVotingPostsUseCase,
-        voteUseCase: any VoteUseCase
+        fetchMyGroups: any FetchMyGroupsUseCase,
+        fetchVotingPosts: any FetchVotingPostsUseCase,
+        vote: any VoteUseCase
     ) {
-        self.fetchMyGroupsUseCase = fetchMyGroupsUseCase
-        self.fetchVotingPostsUseCase = fetchVotingPostsUseCase
-        self.voteUseCase = voteUseCase
+        self.fetchMyGroups = fetchMyGroups
+        self.fetchVotingPosts = fetchVotingPosts
+        self.vote = vote
     }
 
     /// 아직 안 불러왔으면 그룹과 투표 중인 글을 동시에 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
@@ -54,8 +54,8 @@ public final class GroupHomeViewModel {
         guard !self.hasLoaded else { return }
         self.hasLoaded = true
 
-        async let fetchedGroups = self.fetchMyGroupsUseCase.execute()
-        async let fetchedPosts = self.fetchVotingPostsUseCase.execute()
+        async let fetchedGroups = self.fetchMyGroups.execute()
+        async let fetchedPosts = self.fetchVotingPosts.execute()
 
         // TODO: 서버 도입 후 그룹과 글의 실패를 나눠 처리하기 (공통 에러 처리 논의 필요)
         guard let result = try? await (groups: fetchedGroups, posts: fetchedPosts) else { return }
@@ -80,7 +80,7 @@ public final class GroupHomeViewModel {
 
         // TODO: 서버 도입 후 낙관적 업데이트 적용하기 (먼저 반영하고 실패하면 되돌리기)
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기
-        guard let status = try? await self.voteUseCase.execute(
+        guard let status = try? await self.vote.execute(
             postID: postID,
             choice: choice,
             currentChoice: post.voteStatus.myChoice
