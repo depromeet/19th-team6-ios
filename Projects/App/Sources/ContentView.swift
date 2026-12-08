@@ -27,8 +27,8 @@ struct ContentView {
     /// 한 번의 작성 화면 진입 동안 사용하는 뷰 모델입니다.
     @State private var shouldIBuyComposeViewModel: ShouldIBuyComposeViewModel?
 
-    /// 앱을 실행하는 동안 작성한 투표를 보관합니다.
-    @State private var shouldIBuyPollRepository = InMemoryShouldIBuyPollRepository()
+    /// 그룹 홈의 글 조회·투표와 투표 등록이 같이 쓰는 저장소.
+    private let postRepository: InMemoryShouldIBuyPostRepository
 
     /// Mock 저장소를 한 벌만 만들어 넣은 가계부 홈 상태. 다른 가계부 화면이 생기면 같은 저장소를 넣는다.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel = {
@@ -53,17 +53,22 @@ struct ContentView {
         )
     }()
 
-    /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
-    @State private var groupHomeViewModel: GroupHomeViewModel = {
-        let postRepository = InMemoryShouldIBuyPostRepository()
+    /// 메모리 저장소를 넣은 그룹 홈 상태.
+    @State private var groupHomeViewModel: GroupHomeViewModel
 
-        return GroupHomeViewModel(
+    /// 글 저장소 하나를 만들어 그룹 홈에 넣는다.
+    init() {
+        let postRepository = InMemoryShouldIBuyPostRepository()
+        self.postRepository = postRepository
+        self._groupHomeViewModel = State(initialValue: GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
             fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
             vote: VoteUseCaseImpl(repository: postRepository)
-        )
-    }()
+        ))
+    }
 }
+
+// MARK: - View
 
 extension ContentView: View {
 
@@ -143,7 +148,7 @@ extension ContentView: View {
     /// 투표 작성 세션을 새로 만들고 앱 저장소와 연결합니다.
     private func openShouldIBuyCompose() {
         let registerShouldIBuyPoll = RegisterShouldIBuyPollUseCaseImpl(
-            shouldIBuyPollRepository: self.shouldIBuyPollRepository
+            shouldIBuyPollRepository: self.postRepository
         )
         self.shouldIBuyComposeViewModel = ShouldIBuyComposeViewModel(registerShouldIBuyPoll: registerShouldIBuyPoll)
         self.isPollComposePresented = true

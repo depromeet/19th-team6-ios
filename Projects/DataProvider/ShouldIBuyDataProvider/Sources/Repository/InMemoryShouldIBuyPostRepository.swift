@@ -25,6 +25,27 @@ public actor InMemoryShouldIBuyPostRepository {
         self.posts = posts
     }
 
+    /// 등록한 투표의 상품 구성을 글의 투표 종류로 바꾼다.
+    private func makeVoteType(from products: ShouldIBuyPollProducts) throws -> ShouldIBuyPost.VoteType {
+        switch products {
+        case let .singleProduct(product):
+            try .single(self.makeProduct(from: product))
+        case let .productComparison(productA, productB):
+            try .choice(optionA: self.makeProduct(from: productA), optionB: self.makeProduct(from: productB))
+        }
+    }
+
+    /// 등록한 상품을 글의 상품으로 바꾼다. 사진은 임시 파일로 저장해 그 주소를 쓴다.
+    private func makeProduct(from product: ShouldIBuyProduct) throws -> ShouldIBuyPost.Product {
+        var imageURL: URL?
+        if let photoData = product.photoData {
+            let fileURL = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            try photoData.write(to: fileURL)
+            imageURL = fileURL
+        }
+        return ShouldIBuyPost.Product(imageURL: imageURL, price: product.priceInWon ?? 0)
+    }
+
     /// 글의 위치를 찾는다. 없으면 오류를 던진다.
     private func index(of postID: ShouldIBuyPost.ID) throws -> Int {
         guard let index = self.posts.firstIndex(where: { $0.id == postID }) else {
@@ -100,6 +121,32 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
         let newStatus = self.moveMyVote(in: status, to: nil)
         self.posts[index].voteStatus = newStatus
         return newStatus
+    }
+}
+
+// MARK: - ShouldIBuyPollRepository
+
+extension InMemoryShouldIBuyPostRepository: ShouldIBuyPollRepository {
+
+    /// 등록한 투표를 공개 그룹마다 글 하나로 바꿔 맨 앞에 넣는다.
+    /// 커뮤니티는 아직 보여 줄 화면이 없어 건너뛴다.
+    public func save(_ shouldIBuyPoll: ShouldIBuyPoll) async throws {
+        let voteType = try self.makeVoteType(from: shouldIBuyPoll.pollProducts)
+        let newPosts = shouldIBuyPoll.pollAudiences.compactMap { audience -> ShouldIBuyPost? in
+            guard case let .group(groupID) = audience else { return nil }
+            return ShouldIBuyPost(
+                id: UUID().uuidString,
+                author: ShouldIBuyPost.Author(id: "me", nickname: "홍길동", profileImageURL: nil),
+                groupID: groupID,
+                groupName: "",
+                commentCount: 0,
+                voteType: voteType,
+                title: shouldIBuyPoll.pollTitle,
+                content: shouldIBuyPoll.pollDescription,
+                voteStatus: VoteStatus(firstCount: 0, secondCount: 0)
+            )
+        }
+        self.posts.insert(contentsOf: newPosts, at: 0)
     }
 }
 
