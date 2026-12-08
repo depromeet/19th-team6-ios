@@ -1,8 +1,10 @@
 import SwiftUI
 
 @main
-struct MoongChiApp: App {
+struct MoongChiApp {
+}
 
+extension MoongChiApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
