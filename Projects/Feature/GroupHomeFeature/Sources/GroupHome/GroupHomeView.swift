@@ -11,11 +11,11 @@ import ShouldIBuyFeature
 public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
-    @Bindable private var viewModel: GroupHomeViewModel
+    private let viewModel: GroupHomeViewModel
 
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: GroupHomeViewModel) {
-        self._viewModel = Bindable(viewModel)
+        self.viewModel = viewModel
     }
 
     /// 뷰 본문.
@@ -23,13 +23,25 @@ public struct GroupHomeView: View {
         NavigationStack {
             self.scrollContent
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                .navigationDestination(item: self.$viewModel.destination) { destination in
+                .navigationDestination(item: self.destination) { destination in
                     switch destination {
                     case let .shouldIBuyDetail(detailViewModel):
                         ShouldIBuyDetailView(viewModel: detailViewModel)
                     }
                 }
         }
+    }
+
+    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
+    private var destination: Binding<GroupHomeViewModel.Destination?> {
+        Binding(
+            get: { self.viewModel.destination },
+            set: { destination in
+                if destination == nil {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
     }
 
     /// 그룹 홈의 내용. 제목, 그룹 목록, 살까말까 섹션을 세로로 쌓는다.
