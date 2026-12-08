@@ -2,8 +2,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-import ShouldIBuyDomain
-
 // MARK: - ShouldIBuyComposeView
 
 /// 단품 및 비교 투표를 작성하고 등록하는 화면입니다.
@@ -11,29 +9,26 @@ import ShouldIBuyDomain
 public struct ShouldIBuyComposeView {
 
     /// 작성 화면에서 여는 보조 화면입니다.
-    private enum Sheet: String, Identifiable {
+    fileprivate enum Sheet: String {
 
         /// 단품 상품의 링크 입력입니다.
-        case singleLink
+        case singleProductLink
 
         /// 비교 상품 A의 링크 입력입니다.
-        case firstLink
+        case productALink
 
         /// 비교 상품 B의 링크 입력입니다.
-        case secondLink
+        case productBLink
 
         /// 게시 대상을 고릅니다.
         case audience
 
         /// 투표 기간을 고릅니다.
         case deadline
-
-        /// 시트 식별자입니다.
-        var id: String { self.rawValue }
     }
 
     /// 사진 확대 화면에 표시할 사진입니다.
-    private struct PhotoPreview: Identifiable {
+    fileprivate struct PhotoPreview {
 
         /// 확대 화면의 식별자입니다.
         let id = UUID()
@@ -49,7 +44,7 @@ public struct ShouldIBuyComposeView {
     @State private var viewModel: ShouldIBuyComposeViewModel
 
     /// 사용자가 게시할 수 있는 그룹입니다.
-    private let groups: [ShouldIBuy.Group]
+    private let groups: [ShouldIBuyAudienceGroup]
 
     /// 작성자 이름입니다.
     private let authorName: String
@@ -86,13 +81,15 @@ public struct ShouldIBuyComposeView {
 
     /// 시스템 내비게이션에 표시할 작성 화면을 만듭니다.
     public init(
-        createSubmission: any CreateShouldIBuySubmissionUseCase,
-        groups: [ShouldIBuy.Group],
+        viewModel: ShouldIBuyComposeViewModel,
+        groups: [ShouldIBuyAudienceGroup],
         authorName: String,
         authorImageName: String? = nil,
         groupImageNames: [String: String] = [:]
     ) {
-        self._viewModel = State(initialValue: ShouldIBuyComposeViewModel(createSubmission: createSubmission))
+        self
+            ._viewModel =
+            State(initialValue: viewModel)
         self.groups = groups
         self.authorName = authorName
         self.authorImageName = authorImageName
@@ -108,7 +105,7 @@ extension ShouldIBuyComposeView: View {
     public var body: some View {
         ScrollView {
             self.receipt
-                .id(self.viewModel.draftID)
+                .id(self.viewModel.pollDraftID)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
         }
@@ -129,21 +126,21 @@ extension ShouldIBuyComposeView: View {
                     Image("ShouldIBuyBack")
                 }
                 .accessibilityLabel("뒤로")
-                .disabled(self.viewModel.isPublishing || self.viewModel.pendingKind != nil)
-                .accessibilityHidden(self.viewModel.pendingKind != nil)
+                .disabled(self.viewModel.isRegisteringPoll || self.viewModel.pendingPollFormat != nil)
+                .accessibilityHidden(self.viewModel.pendingPollFormat != nil)
             }
         }
         .safeAreaInset(edge: .bottom) {
-            self.publishBar
+            self.pollRegistrationBar
         }
-        .allowsHitTesting(self.viewModel.pendingKind == nil)
-        .accessibilityHidden(self.viewModel.pendingKind != nil)
+        .allowsHitTesting(self.viewModel.pendingPollFormat == nil)
+        .accessibilityHidden(self.viewModel.pendingPollFormat != nil)
         .overlay {
-            if let pendingKind = self.viewModel.pendingKind {
-                self.kindChangePopup(for: pendingKind)
+            if let pendingPollFormat = self.viewModel.pendingPollFormat {
+                self.pollFormatChangePopup(for: pendingPollFormat)
             }
         }
-        .interactiveDismissDisabled(self.viewModel.isPublishing || self.viewModel.pendingKind != nil)
+        .interactiveDismissDisabled(self.viewModel.isRegisteringPoll || self.viewModel.pendingPollFormat != nil)
         .sheet(item: self.$sheet) { sheet in
             self.sheetContent(sheet)
                 .tint(self.actionColor)
@@ -165,7 +162,7 @@ extension ShouldIBuyComposeView: View {
     private var receipt: some View {
         VStack(spacing: 0) {
             VStack(spacing: 16) {
-                self.kindPicker
+                self.pollFormatPicker
                 self.authorRow
             }
             .padding(16)
@@ -177,7 +174,7 @@ extension ShouldIBuyComposeView: View {
             self.productFields
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
-            if self.viewModel.draft.kind == .comparison {
+            if self.viewModel.pollDraft.pollFormat == .productComparison {
                 self.perforation
                     .padding(.top, 8)
             } else {
@@ -190,22 +187,23 @@ extension ShouldIBuyComposeView: View {
         .background(Color(uiColor: .systemBackground), in: ReceiptPaperShape())
         .compositingGroup()
         .shadow(color: .black.opacity(0.09), radius: 6, y: 4)
-        .disabled(self.viewModel.isPublishing)
+        .disabled(self.viewModel.isRegisteringPoll)
     }
 
     /// 단품과 비교 형식을 선택하는 토글입니다.
-    private var kindPicker: some View {
+    private var pollFormatPicker: some View {
         HStack(spacing: 0) {
-            ForEach(ShouldIBuy.Kind.allCases, id: \.self) { kind in
+            ForEach(ShouldIBuyPollFormat.allCases, id: \.self) { pollFormat in
                 Button {
-                    self.kindButtonDidTap(kind)
+                    self.pollFormatButtonDidTap(pollFormat)
                 } label: {
-                    Text(self.kindTitle(kind))
+                    Text(pollFormat.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(self.viewModel.draft.kind == kind ? Color.primary : Color.secondary)
+                        .foregroundStyle(self.viewModel.pollDraft.pollFormat == pollFormat ? Color.primary : Color
+                            .secondary)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background {
-                            if self.viewModel.draft.kind == kind {
+                            if self.viewModel.pollDraft.pollFormat == pollFormat {
                                 Capsule()
                                     .fill(Color(uiColor: .systemBackground))
                                     .shadow(color: .black.opacity(0.07), radius: 2, y: 1)
@@ -213,34 +211,24 @@ extension ShouldIBuyComposeView: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(self.viewModel.draft.kind == kind ? .isSelected : [])
+                .accessibilityAddTraits(self.viewModel.pollDraft.pollFormat == pollFormat ? .isSelected : [])
             }
         }
         .padding(4)
         .background(.quaternary, in: Capsule())
     }
 
-    /// 작성 유형을 표시하는 이름입니다.
-    private func kindTitle(_ kind: ShouldIBuy.Kind) -> String {
-        switch kind {
-        case .single:
-            "살까 말까"
-        case .comparison:
-            "뭐 살까"
-        }
-    }
-
     /// 선택한 유형을 뷰 모델에 전달하고 입력 포커스를 해제합니다.
-    private func kindButtonDidTap(_ kind: ShouldIBuy.Kind) {
-        guard self.viewModel.draft.kind != kind else { return }
+    private func pollFormatButtonDidTap(_ pollFormat: ShouldIBuyPollFormat) {
+        guard self.viewModel.pollDraft.pollFormat != pollFormat else { return }
         self.isTitleFocused = false
         self.isBodyFocused = false
         self.focusedPriceField = nil
-        self.viewModel.kindButtonDidTap(kind)
+        self.viewModel.pollFormatButtonDidTap(pollFormat)
     }
 
     /// 현재 작성 화면을 어둡게 하고 가운데에 유형 전환 경고를 표시합니다.
-    private func kindChangePopup(for kind: ShouldIBuy.Kind) -> some View {
+    private func pollFormatChangePopup(for pollFormat: ShouldIBuyPollFormat) -> some View {
         ZStack {
             Color.black.opacity(0.5)
                 .ignoresSafeArea()
@@ -248,7 +236,7 @@ extension ShouldIBuyComposeView: View {
 
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("'\(self.kindTitle(kind))'로 바꿀까요?")
+                    Text("'\(pollFormat.title)'로 바꿀까요?")
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Text("지금까지 쓴 내용이 모두 지워져요")
@@ -257,13 +245,13 @@ extension ShouldIBuyComposeView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Button(action: self.viewModel.cancelKindChangeButtonDidTap) {
+                    Button(action: self.viewModel.cancelPollFormatChangeButtonDidTap) {
                         Text("취소")
                             .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
                     }
-                    Button(action: self.viewModel.confirmKindChangeButtonDidTap) {
+                    Button(action: self.viewModel.confirmPollFormatChangeButtonDidTap) {
                         Text("바꾸기")
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 56)
@@ -278,7 +266,7 @@ extension ShouldIBuyComposeView: View {
             .frame(maxWidth: 402)
             .padding(.horizontal, 32)
             .accessibilityAddTraits(.isModal)
-            .accessibilityAction(.escape, self.viewModel.cancelKindChangeButtonDidTap)
+            .accessibilityAction(.escape, self.viewModel.cancelPollFormatChangeButtonDidTap)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -301,8 +289,8 @@ extension ShouldIBuyComposeView: View {
                 self.sheet = .deadline
             } label: {
                 HStack(spacing: 4) {
-                    if let duration = self.viewModel.draft.duration {
-                        Text("\(self.durationLabel(duration)) 뒤 마감")
+                    if let deadlineOption = self.viewModel.pollDraft.selectedDeadlineOption {
+                        Text("\(deadlineOption.label) 뒤 마감")
                         Image("ShouldIBuyChevron")
                     } else {
                         Text("투표 마감시간 설정")
@@ -318,12 +306,12 @@ extension ShouldIBuyComposeView: View {
     /// 제목, 본문, 글자 수와 단품 사진을 입력합니다.
     private var descriptionFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("제목을 입력해주세요", text: self.$viewModel.draft.title, axis: .vertical)
+            TextField("제목을 입력해주세요", text: self.$viewModel.pollDraft.pollTitle, axis: .vertical)
                 .font(.title3.weight(.semibold))
                 .accessibilityLabel("투표 제목")
                 .focused(self.$isTitleFocused)
             ZStack(alignment: .topLeading) {
-                if self.viewModel.draft.body.isEmpty {
+                if self.viewModel.pollDraft.pollDescription.isEmpty {
                     Text("고민되는 내용을 입력해주세요")
                         .foregroundStyle(.tertiary)
                         .padding(.top, 7)
@@ -331,7 +319,7 @@ extension ShouldIBuyComposeView: View {
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
                 }
-                TextEditor(text: self.$viewModel.bodyText)
+                TextEditor(text: self.$viewModel.pollDescriptionText)
                     .scrollContentBackground(.hidden)
                     .background(.clear)
                     .frame(minHeight: 92)
@@ -340,14 +328,21 @@ extension ShouldIBuyComposeView: View {
             }
             .font(.subheadline)
             HStack(alignment: .bottom) {
-                if self.viewModel.draft.kind == .single {
-                    self.photoField(item: self.$viewModel.draft.singleItem, label: nil, key: "single", height: 72)
-                        .frame(width: 72)
+                if self.viewModel.pollDraft.pollFormat == .singleProduct {
+                    self.photoField(
+                        photo: self.$viewModel.pollDraft.singleProductInput.photoData,
+                        label: nil,
+                        photoSlot: .singleProduct,
+                        height: 72
+                    )
+                    .frame(width: 72)
                 }
                 Spacer()
-                Text("\(self.viewModel.draft.body.count.formatted())/\(ShouldIBuy.bodyLimit.formatted())자")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "\(self.viewModel.pollDraft.pollDescription.count.formatted())/\(ShouldIBuyComposePolicy.pollDescriptionLimit.formatted())자"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
     }
@@ -355,16 +350,30 @@ extension ShouldIBuyComposeView: View {
     /// 상품 입력과 공개범위 설정을 표시합니다.
     private var productFields: some View {
         VStack(alignment: .leading, spacing: 12) {
-            switch self.viewModel.draft.kind {
-            case .single:
-                self.priceField(self.$viewModel.draft.singleItem, label: "상품 가격")
+            switch self.viewModel.pollDraft.pollFormat {
+            case .singleProduct:
+                self.priceField(self.$viewModel.pollDraft.singleProductInput.priceInWon, label: "상품 가격")
                 Divider()
-                self.linkButton(url: self.viewModel.draft.singleItem.url, sheet: .singleLink, prompt: "링크를 넣어주세요 (선택)")
-                    .padding(.bottom, 12)
-            case .comparison:
+                self.linkButton(
+                    productURL: self.viewModel.pollDraft.singleProductInput.productURL,
+                    sheet: .singleProductLink,
+                    prompt: "링크를 넣어주세요 (선택)"
+                )
+                .padding(.bottom, 12)
+            case .productComparison:
                 HStack(alignment: .top, spacing: 8) {
-                    self.comparisonItem(self.$viewModel.draft.firstItem, label: "A", sheet: .firstLink)
-                    self.comparisonItem(self.$viewModel.draft.secondItem, label: "B", sheet: .secondLink)
+                    self.comparisonProductFields(
+                        self.$viewModel.pollDraft.productAInput,
+                        label: "A",
+                        photoSlot: .productA,
+                        sheet: .productALink
+                    )
+                    self.comparisonProductFields(
+                        self.$viewModel.pollDraft.productBInput,
+                        label: "B",
+                        photoSlot: .productB,
+                        sheet: .productBLink
+                    )
                 }
             }
         }
@@ -392,11 +401,16 @@ extension ShouldIBuyComposeView: View {
     }
 
     /// 비교 투표에서 사진, 가격, 링크를 편집하는 상품 칸입니다.
-    private func comparisonItem(_ item: Binding<ShouldIBuy.Item>, label: String, sheet: Sheet) -> some View {
+    private func comparisonProductFields(
+        _ productInput: Binding<ShouldIBuyProductInput>,
+        label: String,
+        photoSlot: ShouldIBuyProductPhotoSlot,
+        sheet: Sheet
+    ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            self.photoField(item: item, label: label, key: sheet.rawValue, height: 104)
-            self.priceField(item, label: "상품 \(label) 가격")
-            self.linkButton(url: item.wrappedValue.url, sheet: sheet, prompt: "링크 추가")
+            self.photoField(photo: productInput.photoData, label: label, photoSlot: photoSlot, height: 104)
+            self.priceField(productInput.priceInWon, label: "상품 \(label) 가격")
+            self.linkButton(productURL: productInput.wrappedValue.productURL, sheet: sheet, prompt: "링크 추가")
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(.quaternary, in: Capsule())
@@ -405,13 +419,13 @@ extension ShouldIBuyComposeView: View {
     }
 
     /// 원 단위 가격을 표시하고 숫자로 편집합니다.
-    private func priceField(_ item: Binding<ShouldIBuy.Item>, label: String) -> some View {
+    private func priceField(_ productPrice: Binding<Int?>, label: String) -> some View {
         let locale = Locale(identifier: "ko_KR")
         let currency = IntegerFormatStyle<Int>.Currency(code: "KRW").locale(locale)
         let amount = IntegerFormatStyle<Int>.number.locale(locale).grouping(.automatic)
         let text = Binding(
             get: {
-                guard let price = item.wrappedValue.price else { return "" }
+                guard let price = productPrice.wrappedValue else { return "" }
                 if self.focusedPriceField == label {
                     return price.formatted(.number.grouping(.never))
                 }
@@ -419,63 +433,64 @@ extension ShouldIBuyComposeView: View {
             },
             set: { input in
                 if input.isEmpty {
-                    item.wrappedValue.price = nil
+                    productPrice.wrappedValue = nil
                 } else if let price = try? currency.parseStrategy.parse(input), price >= 0 {
-                    item.wrappedValue.price = price
+                    productPrice.wrappedValue = price
                 }
             }
         )
         return TextField("\(0.formatted(amount))원", text: text)
             .keyboardType(.numberPad)
-            .font(self.viewModel.draft.kind == .single ? .title2.weight(.bold) : .subheadline.weight(.semibold))
+            .font(self.viewModel.pollDraft.pollFormat == .singleProduct ? .title2.weight(.bold) : .subheadline
+                .weight(.semibold))
             .accessibilityLabel(label)
             .focused(self.$focusedPriceField, equals: label)
     }
 
     /// 선택한 사진을 확대하거나 사진 선택 화면을 엽니다.
     private func photoField(
-        item: Binding<ShouldIBuy.Item>,
+        photo: Binding<Data?>,
         label: String?,
-        key: String,
+        photoSlot: ShouldIBuyProductPhotoSlot,
         height: CGFloat
     ) -> some View {
-        let draftID = self.viewModel.draftID
-        let currentItem = Binding(
-            get: { item.wrappedValue },
+        let pollDraftID = self.viewModel.pollDraftID
+        let currentPhoto = Binding(
+            get: { photo.wrappedValue },
             set: { value in
-                guard self.viewModel.draftID == draftID else { return }
-                item.wrappedValue = value
+                guard self.viewModel.pollDraftID == pollDraftID else { return }
+                photo.wrappedValue = value
             }
         )
-        return ShouldIBuyPhotoField(item: currentItem, label: label, height: height) { isLoading in
-            self.viewModel.photoLoadingDidChange(isLoading, key: key, draftID: draftID)
+        return ShouldIBuyPhotoField(photo: currentPhoto, label: label, height: height) { isLoading in
+            self.viewModel.photoLoadingDidChange(isLoading, photoSlot: photoSlot, pollDraftID: pollDraftID)
         } onPreview: { image in
             self.presentPhotoPreview(image, label: label)
         } onFailure: {
-            self.viewModel.photoLoadingDidFail(draftID: draftID)
+            self.viewModel.photoLoadingDidFail(pollDraftID: pollDraftID)
         }
     }
 
     /// 링크 입력 시트를 여는 버튼입니다.
-    private func linkButton(url: URL?, sheet: Sheet, prompt: String) -> some View {
+    private func linkButton(productURL: URL?, sheet: Sheet, prompt: String) -> some View {
         Button {
             self.sheet = sheet
         } label: {
             HStack(spacing: 6) {
                 Image("ShouldIBuyLink")
-                Text(url?.absoluteString ?? prompt)
+                Text(productURL?.absoluteString ?? prompt)
                     .lineLimit(1)
             }
             .font(.subheadline)
-            .foregroundStyle(url == nil ? Color.secondary : Color.primary)
+            .foregroundStyle(productURL == nil ? Color.secondary : Color.primary)
         }
         .buttonStyle(.plain)
     }
 
     /// 공개범위 버튼에 표시할 선택 요약입니다.
     private var audienceLabel: String {
-        let names = self.groups.filter { self.viewModel.draft.groupIDs.contains($0.id) }.map(\.name)
-            + (self.viewModel.draft.isCommunitySelected ? ["커뮤니티"] : [])
+        let names = self.groups.filter { self.viewModel.pollDraft.selectedGroupIDs.contains($0.id) }.map(\.name)
+            + (self.viewModel.pollDraft.sharesToCommunity ? ["커뮤니티"] : [])
         guard let first = names.first else { return "공개범위 선택" }
         return names.count == 1 ? first : "\(first) 외 \((names.count - 1).formatted())개"
     }
@@ -515,11 +530,11 @@ extension ShouldIBuyComposeView: View {
     }
 
     /// 투표를 등록하는 하단 영역입니다.
-    private var publishBar: some View {
-        let canPublish = self.viewModel.canPublish
-        return Button(action: self.publishButtonDidTap) {
+    private var pollRegistrationBar: some View {
+        let canRegisterPoll = self.viewModel.canRegisterPoll
+        return Button(action: self.registerPollButtonDidTap) {
             Group {
-                if self.viewModel.isPublishing {
+                if self.viewModel.isRegisteringPoll {
                     ProgressView().tint(.white)
                 } else {
                     Text("투표 올리기").font(.headline)
@@ -527,53 +542,41 @@ extension ShouldIBuyComposeView: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(canPublish ? self.actionColor : Color(uiColor: .systemGray3), in: Capsule())
+            .background(canRegisterPoll ? self.actionColor : Color(uiColor: .systemGray3), in: Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(!canPublish)
+        .disabled(!canRegisterPoll)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(self.pageColor)
     }
 
     /// 등록 버튼의 입력을 비동기 뷰 모델 액션에 연결합니다.
-    private func publishButtonDidTap() {
+    private func registerPollButtonDidTap() {
         Task {
-            await self.viewModel.publishButtonDidTap()
-        }
-    }
-
-    /// 선택한 시간에 맞는 기간 표시 문구를 제공합니다.
-    private func durationLabel(_ duration: ShouldIBuy.Duration) -> String {
-        switch duration {
-        case .week:
-            "일주일"
-        case .threeDays:
-            "\(3.formatted())일"
-        case .day, .twelveHours, .sixHours, .threeHours:
-            "\(duration.rawValue.formatted())시간"
+            await self.viewModel.registerPollButtonDidTap()
         }
     }
 
     /// 작성 폼 위에 띄울 시트입니다.
     @ViewBuilder private func sheetContent(_ sheet: Sheet) -> some View {
         switch sheet {
-        case .singleLink:
-            ShouldIBuyLinkSheet(url: self.$viewModel.draft.singleItem.url)
-        case .firstLink:
-            ShouldIBuyLinkSheet(url: self.$viewModel.draft.firstItem.url)
-        case .secondLink:
-            ShouldIBuyLinkSheet(url: self.$viewModel.draft.secondItem.url)
+        case .singleProductLink:
+            ShouldIBuyProductLinkSheet(productURL: self.$viewModel.pollDraft.singleProductInput.productURL)
+        case .productALink:
+            ShouldIBuyProductLinkSheet(productURL: self.$viewModel.pollDraft.productAInput.productURL)
+        case .productBLink:
+            ShouldIBuyProductLinkSheet(productURL: self.$viewModel.pollDraft.productBInput.productURL)
         case .audience:
             ShouldIBuyAudienceSheet(
                 groups: self.groups,
                 groupImageNames: self.groupImageNames,
-                groupIDs: self.$viewModel.draft.groupIDs,
-                isCommunitySelected: self.$viewModel.draft.isCommunitySelected
+                selectedGroupIDs: self.$viewModel.pollDraft.selectedGroupIDs,
+                sharesToCommunity: self.$viewModel.pollDraft.sharesToCommunity
             )
             .presentationDetents([.height(500), .large])
         case .deadline:
-            ShouldIBuyDeadlineSheet(duration: self.$viewModel.draft.duration, label: self.durationLabel)
+            ShouldIBuyDeadlineSheet(deadlineOption: self.$viewModel.pollDraft.selectedDeadlineOption)
                 .presentationDetents([.height(390), .large])
         }
     }
@@ -584,7 +587,10 @@ extension ShouldIBuyComposeView: View {
             self.preview = PhotoPreview(photos: [(nil, image)], initialIndex: 0)
             return
         }
-        let candidates = [("A", self.viewModel.draft.firstItem.photo), ("B", self.viewModel.draft.secondItem.photo)]
+        let candidates = [
+            ("A", self.viewModel.pollDraft.productAInput.photoData),
+            ("B", self.viewModel.pollDraft.productBInput.photoData)
+        ]
         let photos: [(label: String?, image: UIImage)] = candidates.compactMap { candidate in
             guard let data = candidate.1, let photo = UIImage(data: data) else { return nil }
             return (candidate.0, photo)
@@ -657,3 +663,15 @@ extension ReceiptPaperShape: Shape {
         }
     }
 }
+
+// MARK: - ShouldIBuyComposeView.Sheet + Identifiable
+
+extension ShouldIBuyComposeView.Sheet: Identifiable {
+
+    /// 시트 식별자입니다.
+    var id: String { self.rawValue }
+}
+
+// MARK: - ShouldIBuyComposeView.PhotoPreview + Identifiable
+
+extension ShouldIBuyComposeView.PhotoPreview: Identifiable {}

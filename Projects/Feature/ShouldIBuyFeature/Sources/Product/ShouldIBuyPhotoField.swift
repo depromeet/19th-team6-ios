@@ -4,16 +4,14 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-import ShouldIBuyDomain
-
 // MARK: - ShouldIBuyPhotoField
 
 /// 선택한 상품 사진을 표시하고 변경합니다.
 @MainActor
 struct ShouldIBuyPhotoField {
 
-    /// 사진이 바뀌면 갱신할 상품입니다.
-    @Binding var item: ShouldIBuy.Item
+    /// 선택한 사진 데이터입니다.
+    @Binding var photo: Data?
 
     /// 비교 항목에 붙는 A 또는 B 표시입니다.
     let label: String?
@@ -38,14 +36,14 @@ struct ShouldIBuyPhotoField {
 
     /// 상품과 선택 결과를 연결합니다.
     init(
-        item: Binding<ShouldIBuy.Item>,
+        photo: Binding<Data?>,
         label: String?,
         height: CGFloat,
         onLoading: @escaping (Bool) -> Void,
         onPreview: @escaping (UIImage) -> Void,
         onFailure: @escaping () -> Void
     ) {
-        self._item = item
+        self._photo = photo
         self.label = label
         self.height = height
         self.onLoading = onLoading
@@ -65,7 +63,7 @@ extension ShouldIBuyPhotoField: View {
             .overlay {
                 if self.isLoading {
                     ProgressView()
-                } else if let data = self.item.photo, let image = UIImage(data: data) {
+                } else if let data = self.photo, let image = UIImage(data: data) {
                     Button {
                         self.onPreview(image)
                     } label: {
@@ -103,7 +101,7 @@ extension ShouldIBuyPhotoField: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if self.item.photo != nil && !self.isLoading {
+                if self.photo != nil && !self.isLoading {
                     Button(action: self.removePhotoButtonDidTap) {
                         Image("ShouldIBuyRemovePhoto")
                             .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
@@ -122,7 +120,7 @@ extension ShouldIBuyPhotoField: View {
     /// 사진을 제거하고 같은 사진을 다시 선택할 수 있게 합니다.
     private func removePhotoButtonDidTap() {
         self.selection = nil
-        self.item.photo = nil
+        self.photo = nil
     }
 
     /// 고른 사진을 저장용 크기로 읽습니다.
@@ -134,11 +132,12 @@ extension ShouldIBuyPhotoField: View {
             self.onLoading(false)
         }
         do {
-            guard let data = try await selection.loadTransferable(type: Data.self) else {
+            let selectedData = try await selection.loadTransferable(type: Data.self)
+            try Task.checkCancellation()
+            guard let data = selectedData else {
                 self.onFailure()
                 return
             }
-            try Task.checkCancellation()
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                       kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -150,66 +149,12 @@ extension ShouldIBuyPhotoField: View {
                 self.onFailure()
                 return
             }
-            self.item.photo = photo
+            try Task.checkCancellation()
+            self.photo = photo
         } catch is CancellationError {
             return
         } catch {
-            self.onFailure()
-        }
-    }
-}
-
-// MARK: - ShouldIBuyPhotoPreview
-
-/// 첨부 사진을 확대하고 비교 사진 사이를 이동합니다.
-@MainActor
-struct ShouldIBuyPhotoPreview {
-
-    /// 확대할 사진과 비교 항목 이름입니다.
-    let photos: [(label: String?, image: UIImage)]
-
-    /// 확대를 닫습니다.
-    let onClose: () -> Void
-
-    /// 현재 보고 있는 사진의 위치입니다.
-    @State private var selection: Int
-
-    /// 고른 사진부터 확대를 시작합니다.
-    init(photos: [(label: String?, image: UIImage)], initialIndex: Int, onClose: @escaping () -> Void) {
-        self.photos = photos
-        self.onClose = onClose
-        self._selection = State(initialValue: initialIndex)
-    }
-}
-
-// MARK: - View
-
-extension ShouldIBuyPhotoPreview: View {
-
-    /// 전체 화면 사진과 비교 사진 전환을 제공합니다.
-    var body: some View {
-        NavigationStack {
-            TabView(selection: self.$selection) {
-                ForEach(self.photos.indices, id: \.self) { index in
-                    let photo = self.photos[index]
-                    Image(uiImage: photo.image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityLabel(photo.label.map { "상품 \($0) 사진" } ?? "상품 사진")
-                        .tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: self.photos.count > 1 ? .always : .never))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(action: self.onClose) {
-                        Image("ShouldIBuyClose")
-                    }
-                    .accessibilityLabel("닫기")
-                }
-            }
+            if !Task.isCancelled { self.onFailure() }
         }
     }
 }
