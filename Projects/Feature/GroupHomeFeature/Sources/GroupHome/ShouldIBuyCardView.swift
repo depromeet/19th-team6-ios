@@ -133,16 +133,11 @@ struct ShouldIBuyCardView: View {
             .accessibilityHidden(true)
     }
 
-    /// 투표 종류에 맞는 투표 버튼 두 개. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
+    /// 투표 버튼.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        VoteButtonGroup(
-            kind: VoteButtonGroup.Kind(post.voteType),
-            leftCount: post.voteStatus.firstCount,
-            rightCount: post.voteStatus.secondCount,
-            selection: post.voteStatus.myChoice.map(VoteButtonGroup.Side.init)
-        ) { side in
+        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus) { choice in
             Task {
-                await self.viewModel.selectVoteOption(VoteStatus.Choice(side), postID: post.id)
+                await self.viewModel.selectVoteOption(choice, postID: post.id)
             }
         }
     }
