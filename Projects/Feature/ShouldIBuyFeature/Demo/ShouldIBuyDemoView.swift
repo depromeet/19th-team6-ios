@@ -31,6 +31,9 @@ private struct ShouldIBuyDemoDetailPage: View {
     /// 보여 줄 글 구성의 ViewModel.
     @State private var viewModel: ShouldIBuyDetailViewModel
 
+    /// 목록으로 돌아가는 동작.
+    @Environment(\.dismiss) private var dismiss
+
     /// 구성에 맞는 ViewModel을 만든다.
     /// 글은 메모리 저장소의 샘플을 쓴다.
     init(scenario: DemoScenario) {
@@ -45,6 +48,9 @@ private struct ShouldIBuyDemoDetailPage: View {
     /// 뷰 본문.
     var body: some View {
         ShouldIBuyDetailView(viewModel: self.viewModel)
+            .onAppear {
+                self.viewModel.onClose = { self.dismiss() }
+            }
     }
 }
 

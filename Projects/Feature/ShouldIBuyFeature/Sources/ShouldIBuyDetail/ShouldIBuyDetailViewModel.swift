@@ -14,6 +14,9 @@ public final class ShouldIBuyDetailViewModel {
     /// 단품, A/B 에 따라 화면이 달라진다.
     private(set) var displayType: DisplayType?
 
+    /// 화면을 닫는 동작. 이 화면으로 이동시킨 쪽이 넣는다.
+    @ObservationIgnored public var onClose: (() -> Void)?
+
     /// 글 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
@@ -70,6 +73,11 @@ public final class ShouldIBuyDetailViewModel {
     func selectVoteOption(_ choice: VoteStatus.Choice) async {
         guard let post = self.displayType?.post else { return }
         try? await self.vote.execute(postID: self.postID, choice: choice, currentChoice: post.voteStatus.myChoice)
+    }
+
+    /// 화면을 닫는다.
+    func close() {
+        self.onClose?()
     }
 
     /// 상품 링크를 연다. 링크로 이동하는 화면이 생기면 연결한다.

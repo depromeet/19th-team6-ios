@@ -87,7 +87,11 @@ public final class GroupHomeViewModel {
 
     /// 글 식별자로 상세 ViewModel을 만들어 상세로 이동한다. 카드에서 들어올 때와 딥링크로 들어올 때 모두 이 메서드를 거친다.
     func showShouldIBuyDetail(postID: ShouldIBuyPost.ID) {
-        self.destination = .shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(postID))
+        let viewModel = self.makeShouldIBuyDetailViewModel(postID)
+        viewModel.onClose = { [weak self] in
+            self?.destination = nil
+        }
+        self.destination = .shouldIBuyDetail(viewModel)
     }
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
