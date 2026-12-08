@@ -82,38 +82,65 @@ struct SelectionPage: View {
 
 // MARK: - VotePage
 
-/// 투표 버튼 두 개. 종류 2개와 상태별 모양, 눌러 보는 예시.
+/// 투표 버튼.
 struct VotePage: View {
 
     var body: some View {
         DemoPage {
-            DemoSection(title: "눌러 보기 (투표 · 취소 · 바꿔 투표)") {
-                InteractiveVoteButton(kind: .buyOrNot)
-                InteractiveVoteButton(kind: .choice)
+            DemoSection(title: "눌러 보기") {
+                InteractiveVoteButton(sample: .buyOrNot)
+                InteractiveVoteButton(sample: .choice)
             }
-            ForEach(VoteButtonGroup.Kind.allCases, id: \.self) { kind in
-                DemoSection(title: "\(kind == .buyOrNot ? "사 / 사지마" : "A / B") 상태별") {
-                    VoteButtonGroup(kind: kind, leftCount: 0, rightCount: 0, selection: nil) { _ in }
-                    VoteButtonGroup(kind: kind, leftCount: 3, rightCount: 1, selection: .left) { _ in }
-                    VoteButtonGroup(kind: kind, leftCount: 1, rightCount: 3, selection: .right) { _ in }
-                    VoteButtonGroup(kind: kind, leftCount: 5, rightCount: 0, selection: .left) { _ in }
-                    VoteButtonGroup(kind: kind, leftCount: 0, rightCount: 5, selection: .right) { _ in }
+            ForEach(VoteSample.allCases, id: \.self) { sample in
+                DemoSection(title: "\(sample == .buyOrNot ? "사 / 사지마" : "A / B") 상태별") {
+                    sample.makeButtonGroup(leftCount: 0, rightCount: 0, selection: nil)
+                    sample.makeButtonGroup(leftCount: 3, rightCount: 1, selection: .left)
+                    sample.makeButtonGroup(leftCount: 1, rightCount: 3, selection: .right)
+                    sample.makeButtonGroup(leftCount: 5, rightCount: 0, selection: .left)
+                    sample.makeButtonGroup(leftCount: 0, rightCount: 5, selection: .right)
                 }
             }
         }
     }
 }
 
+// MARK: - VoteSample
+
+/// 투표 버튼에 넣어 보는 내용 예시.
+private enum VoteSample: CaseIterable {
+
+    /// 사 / 사지마.
+    case buyOrNot
+
+    /// A / B.
+    case choice
+
+    /// 예시 문구로 투표 버튼을 만든다.
+    func makeButtonGroup(
+        leftCount: Int,
+        rightCount: Int,
+        selection: VoteButtonGroup.Side?,
+        action: @escaping (VoteButtonGroup.Side) -> Void = { _ in }
+    ) -> VoteButtonGroup {
+        let isBuyOrNot = self == .buyOrNot
+        return VoteButtonGroup(
+            left: .init(title: isBuyOrNot ? "사" : "A", icon: isBuyOrNot ? .like : nil, count: leftCount),
+            right: .init(title: isBuyOrNot ? "사지마" : "B", icon: isBuyOrNot ? .dislike : nil, count: rightCount),
+            selection: selection,
+            action: action
+        )
+    }
+}
+
 // MARK: - InteractiveVoteButton
 
-/// 눌러 보는 투표 버튼 하나. 종류마다 내 선택을 따로 가진다.
-/// 투표 정책(투표 · 취소 · 바꿔 투표)은 데모 앱에서 직접 흉내 낸다.
+/// 눌러 보는 투표 버튼.
 private struct InteractiveVoteButton: View {
 
-    /// 투표 종류.
-    let kind: VoteButtonGroup.Kind
+    /// 버튼 내용 예시.
+    let sample: VoteSample
 
-    /// 내 선택. 투표 전이면 `nil`.
+    /// 내 선택.
     @State private var myChoice: VoteButtonGroup.Side?
 
     /// 내 표를 뺀 왼쪽 득표 수.
@@ -123,13 +150,11 @@ private struct InteractiveVoteButton: View {
     private let othersRight = 1
 
     var body: some View {
-        VoteButtonGroup(
-            kind: self.kind,
+        self.sample.makeButtonGroup(
             leftCount: self.othersLeft + (self.myChoice == .left ? 1 : 0),
             rightCount: self.othersRight + (self.myChoice == .right ? 1 : 0),
             selection: self.myChoice
         ) { side in
-            // 고른 쪽을 다시 누르면 취소, 다른 쪽을 누르면 바꿔 투표한다.
             self.myChoice = self.myChoice == side ? nil : side
         }
     }
