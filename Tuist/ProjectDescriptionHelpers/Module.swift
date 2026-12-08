@@ -36,7 +36,7 @@ public enum Module: String {
     case shouldIBuyFeature = "ShouldIBuyFeature"
 
     /// 구매 고민 투표 저장 모듈입니다.
-    case shouldIBuyData = "ShouldIBuyData"
+    case shouldIBuyDataProvider = "ShouldIBuyDataProvider"
 
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
@@ -45,14 +45,12 @@ public enum Module: String {
             "Domain"
         case .ledgerFeature, .shouldIBuyFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"
         case .foundationExtension:
             nil
-        case .shouldIBuyData:
-            "Data"
         }
     }
 

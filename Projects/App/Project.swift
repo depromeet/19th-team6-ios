@@ -11,7 +11,7 @@ let project = Project.app(
         .module(.transactionDataProvider),
         .module(.budgetDataProvider),
         .module(.shouldIBuyDomain),
-        .module(.shouldIBuyData),
+        .module(.shouldIBuyDataProvider),
         .module(.shouldIBuyFeature)
     ]
 )
