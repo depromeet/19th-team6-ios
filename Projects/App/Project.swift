@@ -12,9 +12,11 @@ let project = Project.app(
         .module(.budgetDataProvider),
         .module(.shouldIBuyDomain),
         .module(.shouldIBuyDataProvider),
-        .module(.shouldIBuyFeature),
+        .module(.shouldIBuyFeature)
         .module(.groupHomeFeature),
         .module(.groupDomain),
-        .module(.groupDataProvider)
+        .module(.shouldIBuyDomain),
+        .module(.groupDataProvider),
+        .module(.shouldIBuyDataProvider)
     ]
 )

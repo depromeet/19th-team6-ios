@@ -44,8 +44,14 @@ public enum Module: String {
     /// 여러 모듈이 같이 쓰는 Foundation·Swift 표준 타입의 익스텐션. 그 밖의 것(도메인 개념, UI, 우리 모듈 타입의 익스텐션)은 넣지 않는다.
     case foundationExtension = "FoundationExtension"
 
+    /// 구매 고민 투표 데이터와 등록 규약 모듈입니다.
+    case shouldIBuyDomain = "ShouldIBuyDomain"
+
     /// 구매 고민 투표 작성 화면 모듈입니다.
     case shouldIBuyFeature = "ShouldIBuyFeature"
+
+    /// 구매 고민 투표 저장 모듈입니다.
+    case shouldIBuyDataProvider = "ShouldIBuyDataProvider"
 
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
