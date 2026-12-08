@@ -17,9 +17,6 @@ enum DemoScenario: Hashable {
     /// 링크와 이미지가 없는 선택지가 있는 A/B 투표.
     case choiceWithoutLink
 
-    /// 본문이 긴 단품 투표.
-    case longContent
-
     /// 메뉴에 보여 줄 이름.
     var title: String {
         switch self {
@@ -31,8 +28,6 @@ enum DemoScenario: Hashable {
             "단품 · 이미 투표함"
         case .choiceWithoutLink:
             "A/B · 링크 · 이미지 없음"
-        case .longContent:
-            "단품 · 긴 본문"
         }
     }
 
@@ -40,15 +35,13 @@ enum DemoScenario: Hashable {
     var postID: ShouldIBuyPost.ID {
         switch self {
         case .single:
-            SampleData.single.id
+            "post-3"
         case .choice:
-            SampleData.choice.id
+            "post-0"
         case .votedSingle:
-            SampleData.votedSingle.id
+            "post-1"
         case .choiceWithoutLink:
-            SampleData.choiceWithoutLink.id
-        case .longContent:
-            SampleData.longContent.id
+            "post-2"
         }
     }
 }

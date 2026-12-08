@@ -6,6 +6,7 @@ import GroupHomeFeature
 import LedgerFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
 
@@ -60,8 +61,12 @@ extension DIContainer {
             FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
         }
 
-        self.register((any FetchVotingPostsUseCase).self) { container in
-            FetchVotingPostsUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+        self.register((any ObserveVotingPostsUseCase).self) { container in
+            ObserveVotingPostsUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+        }
+
+        self.register((any ObservePostUseCase).self) { container in
+            ObservePostUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
         }
 
         self.register((any VoteUseCase).self) { container in
@@ -81,8 +86,15 @@ extension DIContainer {
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
                 fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
-                fetchVotingPosts: container.resolve((any FetchVotingPostsUseCase).self),
-                vote: container.resolve((any VoteUseCase).self)
+                observeVotingPosts: container.resolve((any ObserveVotingPostsUseCase).self),
+                vote: container.resolve((any VoteUseCase).self),
+                makeShouldIBuyDetailViewModel: { postID in
+                    ShouldIBuyDetailViewModel(
+                        postID: postID,
+                        observePost: container.resolve((any ObservePostUseCase).self),
+                        vote: container.resolve((any VoteUseCase).self)
+                    )
+                }
             )
         }
     }

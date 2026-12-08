@@ -5,11 +5,12 @@ import GroupDomain
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - DemoScenario
 
 /// 데모 목록에서 고를 수 있는 살까말까 데이터 구성.
-enum DemoScenario: CaseIterable {
+enum DemoScenario: CaseIterable, Hashable {
 
     /// 여덟 개. page control의 5칸 모양을 확인한다.
     case eight
@@ -48,32 +49,35 @@ enum DemoScenario: CaseIterable {
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
+    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 홈과 상세의 UseCase는 모두 같은 글 저장소를 쓴다. 상세 ViewModel을 만드는 클로저도 여기서 만들어 넘긴다.
+    @MainActor
     func makeViewModel() -> GroupHomeViewModel {
-        self.makeContext().viewModel
-    }
-
-    /// 이 구성의 더미 데이터로 그룹 홈 ViewModel과 상세가 함께 쓸 글 저장소를 만든다.
-    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 글을 구독하는 UseCase와 투표 UseCase는 같은 글 저장소를 쓴다.
-    func makeContext() -> DemoContext {
         let groupRepository = InMemoryGroupRepository()
         let postRepository = InMemoryShouldIBuyPostRepository(posts: self.posts)
-        let viewModel = GroupHomeViewModel(
+
+        let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel = { postID in
+            ShouldIBuyDetailViewModel(
+                postID: postID,
+                observePost: ObservePostUseCaseImpl(repository: postRepository),
+                vote: VoteUseCaseImpl(repository: postRepository)
+            )
+        }
+
+        return GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
             observeVotingPosts: ObserveVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
+            vote: VoteUseCaseImpl(repository: postRepository),
+            makeShouldIBuyDetailViewModel: makeShouldIBuyDetailViewModel
         )
-        return DemoContext(viewModel: viewModel, postRepository: postRepository)
     }
 }
 
-// MARK: - DemoContext
+// MARK: - Identifiable
 
-/// 데모에서 그룹 홈과 상세가 함께 쓰는 ViewModel과 글 저장소.
-struct DemoContext {
+extension DemoScenario: Identifiable {
 
-    /// 그룹 홈 ViewModel.
-    let viewModel: GroupHomeViewModel
-
-    /// 그룹 홈과 상세가 같이 구독하는 글 저장소.
-    let postRepository: any ShouldIBuyPostRepository
+    /// 목록 식별자.
+    var id: Self {
+        self
+    }
 }

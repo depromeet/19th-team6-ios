@@ -32,13 +32,13 @@ private struct ShouldIBuyDemoDetailPage: View {
     @State private var viewModel: ShouldIBuyDetailViewModel
 
     /// 구성에 맞는 ViewModel을 만든다.
-    /// 더미 글은 메모리 저장소에 넣고, 조회 UseCase가 그 저장소에서 글을 가져온다.
+    /// 글은 메모리 저장소의 샘플을 쓴다.
     init(scenario: DemoScenario) {
-        let repository = InMemoryShouldIBuyPostRepository(posts: SampleData.posts)
+        let repository = InMemoryShouldIBuyPostRepository()
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             postID: scenario.postID,
-            observePostUseCase: ObservePostUseCaseImpl(repository: repository),
-            voteUseCase: VoteUseCaseImpl(repository: repository)
+            observePost: ObservePostUseCaseImpl(repository: repository),
+            vote: VoteUseCaseImpl(repository: repository)
         ))
     }
 
