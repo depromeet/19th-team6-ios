@@ -23,17 +23,15 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if let post = self.viewModel.post {
+            if let displayType = self.viewModel.displayType {
                 VStack(alignment: .leading, spacing: 0) {
-                    self.info(post)
+                    self.info(displayType.post)
                         .layoutPriority(1)
-                    if let productContent = self.viewModel.productContent {
-                        self.product(productContent)
-                    }
+                    self.productSection(displayType)
                     Spacer(minLength: 0)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    self.bottomBar(post)
+                    self.bottomBar(displayType.post)
                 }
             } else {
                 Color.clear
@@ -115,38 +113,42 @@ public struct ShouldIBuyDetailView: View {
 
     /// 상품 이미지, 가격, 링크. A/B 투표는 위에 선택 컨트롤이 있다.
     @ViewBuilder
-    private func product(_ content: ShouldIBuyDetailViewModel.ProductContent) -> some View {
-        switch content {
-        case let .single(product):
-            self.mediaFrame {
-                RemoteImageView(url: product.imageURL)
-            }
-            self.productDetail(product)
-        case let .choice(optionA, optionB, viewingOption):
-            SegmentedControl(
-                selection: Binding(get: { viewingOption }, set: { self.viewModel.selectViewingOption($0) }),
-                options: [VoteStatus.Choice.first, .second],
-                size: .large
-            ) { option in
-                switch option {
-                case .first:
-                    "A"
-                case .second:
-                    "B"
+    private func productSection(_ displayType: ShouldIBuyDetailViewModel.DisplayType) -> some View {
+        switch displayType {
+        case let .single(post):
+            if case let .single(product) = post.voteType {
+                self.mediaFrame {
+                    RemoteImageView(url: product.imageURL)
                 }
+                self.productDetail(product)
             }
-            .padding(.horizontal, .s16)
-            .padding(.bottom, .s12)
-            self.mediaFrame {
-                // 전환할 때 다시 불러오지 않도록 두 이미지를 겹쳐 두고 고른 것만 보인다.
-                ZStack {
-                    RemoteImageView(url: optionA.imageURL)
-                        .opacity(viewingOption == .first ? 1 : 0)
-                    RemoteImageView(url: optionB.imageURL)
-                        .opacity(viewingOption == .second ? 1 : 0)
+        case let .choice(post, viewingOption):
+            if case let .choice(optionA, optionB) = post.voteType {
+                SegmentedControl(
+                    selection: Binding(get: { viewingOption }, set: { self.viewModel.selectViewingOption($0) }),
+                    options: [VoteStatus.Choice.first, .second],
+                    size: .large
+                ) { option in
+                    switch option {
+                    case .first:
+                        "A"
+                    case .second:
+                        "B"
+                    }
                 }
+                .padding(.horizontal, .s16)
+                .padding(.bottom, .s12)
+                self.mediaFrame {
+                    // 전환할 때 다시 불러오지 않도록 두 이미지를 겹쳐 두고 고른 것만 보인다.
+                    ZStack {
+                        RemoteImageView(url: optionA.imageURL)
+                            .opacity(viewingOption == .first ? 1 : 0)
+                        RemoteImageView(url: optionB.imageURL)
+                            .opacity(viewingOption == .second ? 1 : 0)
+                    }
+                }
+                self.productDetail(viewingOption == .first ? optionA : optionB)
             }
-            self.productDetail(viewingOption == .first ? optionA : optionB)
         }
     }
 
