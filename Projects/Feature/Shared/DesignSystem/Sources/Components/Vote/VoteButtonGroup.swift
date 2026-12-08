@@ -25,6 +25,7 @@ public struct VoteButtonGroup: View {
         }
     }
 
+    // TODO: 선택지가 늘어날 수 있게 왼쪽 · 오른쪽 고정 구조 개선하기
     /// 버튼 자리.
     public enum Side: CaseIterable, Sendable {
 
@@ -48,7 +49,12 @@ public struct VoteButtonGroup: View {
     private let action: (Side) -> Void
 
     /// 투표 버튼을 만든다.
-    public init(left: Item, right: Item, selection: Side?, action: @escaping (Side) -> Void) {
+    public init(
+        left: Item,
+        right: Item,
+        selection: Side?,
+        action: @escaping (Side) -> Void
+    ) {
         self.left = left
         self.right = right
         self.selection = selection
@@ -81,6 +87,7 @@ public struct VoteButtonGroup: View {
         let hasIcon = self.left.icon != nil || self.right.icon != nil
         let minimumWidth = hasIcon ? Constants.iconMinWidth : Constants.textMinWidth
         let ratioWidth = availableWidth * CGFloat(self.left.count) / CGFloat(totalCount)
+        // TODO: 공간이 좁을 때 오른쪽 버튼 너비가 음수가 되지 않게 처리하기
         let maximumWidth = max(availableWidth - minimumWidth, minimumWidth)
         let leftWidth = min(max(ratioWidth, minimumWidth), maximumWidth)
         return (leftWidth, availableWidth - leftWidth)
