@@ -53,10 +53,11 @@ Secrets.xcconfig
 *.swp
 
 # AI tools
-.claude/
+.claude/*
 .agents/
 .cursor/
 .codex/
 .gemini/
 CLAUDE.md
+!.claude/CLAUDE.md
 CLAUDE.local.md
