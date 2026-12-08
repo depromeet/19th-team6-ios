@@ -23,6 +23,7 @@ public struct ShouldIBuyPoll {
     /// 투표가 공개되는 대상입니다.
     public let pollAudiences: [ShouldIBuyPollAudience]
 
+    // 이런 검증은 유즈케이스에서 해도 될듯?
     /// 투표 등록 규칙을 검증하고 등록 시각을 기준으로 마감을 계산합니다.
     init(
         pollTitle: String,
