@@ -22,7 +22,7 @@ public struct ShouldIBuyProduct {
     }
 
     // 이거 여기에 존재해야 할지는 모르겠음 Feature, UseCase에서 검증해도 될 듯
-    
+
     /// 상품 링크에 허용되는 주소인지 검증합니다.
     public static func isSupportedProductURL(_ productURL: URL) -> Bool {
         guard let scheme = productURL.scheme?.lowercased(),
@@ -43,6 +43,7 @@ public struct ShouldIBuyProduct {
 }
 
 // MARK: - Sendable
+
 // 구현할 것이 없다면, 이것은 바로 채택해도 됨.
 
 extension ShouldIBuyProduct: Sendable {}
