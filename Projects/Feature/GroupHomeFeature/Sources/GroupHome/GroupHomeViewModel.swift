@@ -23,7 +23,7 @@ public final class GroupHomeViewModel {
     private(set) var posts: [ShouldIBuyPost] = []
 
     /// 이동 상태는 이 값 하나로만 나타낸다.
-    var destination: Destination?
+    private(set) var destination: Destination?
 
     /// 글 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -43,18 +43,22 @@ public final class GroupHomeViewModel {
     /// 글 식별자로 상세 ViewModel을 만드는 클로저. 상세에 필요한 UseCase는 이 클로저를 만든 쪽이 안다.
     private let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel
 
-    /// UseCase와 상세 ViewModel을 만드는 클로저를 받아 만들고, 글 목록 구독과 그룹 불러오기를 시작한다.
+    /// UseCase와 상세 ViewModel을 만드는 클로저를 받아 만들고, 글 목록 구독을 시작한다. `destination`을 넣으면 그 화면으로 이동한 채 시작한다.
     public init(
         fetchMyGroups: any FetchMyGroupsUseCase,
         observeVotingPosts: any ObserveVotingPostsUseCase,
         vote: any VoteUseCase,
-        makeShouldIBuyDetailViewModel: @escaping @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel
+        makeShouldIBuyDetailViewModel: @escaping @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel,
+        destination: Destination? = nil
     ) {
         self.fetchMyGroups = fetchMyGroups
         self.observeVotingPosts = observeVotingPosts
         self.vote = vote
         self.makeShouldIBuyDetailViewModel = makeShouldIBuyDetailViewModel
         self.bindPosts()
+        if let destination {
+            self.show(destination)
+        }
     }
 
     /// 글 목록 구독을 시작한다. 목록은 메인 스레드에서 받고, ViewModel이 사라지면 구독도 해제된다.
@@ -85,13 +89,25 @@ public final class GroupHomeViewModel {
         }
     }
 
-    /// 글 식별자로 상세 ViewModel을 만들어 상세로 이동한다. 카드에서 들어올 때와 딥링크로 들어올 때 모두 이 메서드를 거친다.
+    /// 글 식별자로 상세 ViewModel을 만들어 상세로 이동한다.
     func showShouldIBuyDetail(postID: ShouldIBuyPost.ID) {
-        let viewModel = self.makeShouldIBuyDetailViewModel(postID)
-        viewModel.onClose = { [weak self] in
-            self?.destination = nil
+        self.show(.shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(postID)))
+    }
+
+    /// 이동한 화면을 닫는다.
+    func closeDestination() {
+        self.destination = nil
+    }
+
+    /// 이동 대상의 닫기 동작을 연결하고 이동한다.
+    private func show(_ destination: Destination) {
+        switch destination {
+        case let .shouldIBuyDetail(viewModel):
+            viewModel.onClose = { [weak self] in
+                self?.closeDestination()
+            }
         }
-        self.destination = .shouldIBuyDetail(viewModel)
+        self.destination = destination
     }
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
@@ -112,13 +128,13 @@ extension GroupHomeViewModel {
 
     /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
     /// 이동 대상이 그 화면의 ViewModel을 들고 있다. 같은 ViewModel 인스턴스끼리만 같은 대상으로 본다.
-    enum Destination: Hashable {
+    public enum Destination: Hashable {
 
         /// 살까말까 상세와 그 ViewModel.
         case shouldIBuyDetail(ShouldIBuyDetailViewModel)
 
         /// 같은 case이고 ViewModel 인스턴스가 같으면 같은 대상이다.
-        static func == (lhs: Destination, rhs: Destination) -> Bool {
+        public static func == (lhs: Destination, rhs: Destination) -> Bool {
             switch (lhs, rhs) {
             case let (.shouldIBuyDetail(lhsViewModel), .shouldIBuyDetail(rhsViewModel)):
                 lhsViewModel === rhsViewModel
@@ -126,7 +142,7 @@ extension GroupHomeViewModel {
         }
 
         /// ViewModel 인스턴스를 기준으로 해시한다.
-        func hash(into hasher: inout Hasher) {
+        public func hash(into hasher: inout Hasher) {
             switch self {
             case let .shouldIBuyDetail(viewModel):
                 hasher.combine(ObjectIdentifier(viewModel))
