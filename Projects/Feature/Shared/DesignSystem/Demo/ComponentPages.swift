@@ -80,8 +80,116 @@ struct SelectionPage: View {
     }
 }
 
+// MARK: - VotePage
+
+/// 투표 버튼.
+struct VotePage: View {
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "눌러 보기") {
+                InteractiveVoteButton(sample: .buyOrNot)
+                InteractiveVoteButton(sample: .choice)
+            }
+            ForEach(VoteSample.allCases, id: \.self) { sample in
+                DemoSection(title: "\(sample == .buyOrNot ? "사 / 사지마" : "A / B") 상태별") {
+                    sample.makeButtonGroup(leftCount: 0, rightCount: 0, selection: nil)
+                    sample.makeButtonGroup(leftCount: 3, rightCount: 1, selection: .left)
+                    sample.makeButtonGroup(leftCount: 1, rightCount: 3, selection: .right)
+                    sample.makeButtonGroup(leftCount: 5, rightCount: 0, selection: .left)
+                    sample.makeButtonGroup(leftCount: 0, rightCount: 5, selection: .right)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - VoteSample
+
+/// 투표 버튼에 넣어 보는 내용 예시.
+private enum VoteSample: CaseIterable {
+
+    /// 사 / 사지마.
+    case buyOrNot
+
+    /// A / B.
+    case choice
+
+    /// 예시 문구로 투표 버튼을 만든다.
+    func makeButtonGroup(
+        leftCount: Int,
+        rightCount: Int,
+        selection: VoteButtonGroup.Side?,
+        action: @escaping (VoteButtonGroup.Side) -> Void = { _ in }
+    ) -> VoteButtonGroup {
+        let isBuyOrNot = self == .buyOrNot
+        return VoteButtonGroup(
+            left: .init(title: isBuyOrNot ? "사" : "A", icon: isBuyOrNot ? .like : nil, count: leftCount),
+            right: .init(title: isBuyOrNot ? "사지마" : "B", icon: isBuyOrNot ? .dislike : nil, count: rightCount),
+            selection: selection,
+            action: action
+        )
+    }
+}
+
+// MARK: - InteractiveVoteButton
+
+/// 눌러 보는 투표 버튼.
+private struct InteractiveVoteButton: View {
+
+    /// 버튼 내용 예시.
+    let sample: VoteSample
+
+    /// 내 선택.
+    @State private var myChoice: VoteButtonGroup.Side?
+
+    /// 내 표를 뺀 왼쪽 득표 수.
+    private let othersLeft = 2
+
+    /// 내 표를 뺀 오른쪽 득표 수.
+    private let othersRight = 1
+
+    var body: some View {
+        self.sample.makeButtonGroup(
+            leftCount: self.othersLeft + (self.myChoice == .left ? 1 : 0),
+            rightCount: self.othersRight + (self.myChoice == .right ? 1 : 0),
+            selection: self.myChoice
+        ) { side in
+            self.myChoice = self.myChoice == side ? nil : side
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         SelectionPage()
+    }
+}
+
+// MARK: - CharacterPage
+
+/// character_thumbnail. 크기 3종 × 배경 2종.
+struct CharacterPage: View {
+
+    var body: some View {
+        DemoPage {
+            ForEach(CharacterThumbnail.Background.allCases, id: \.self) { background in
+                DemoSection(title: String(describing: background)) {
+                    HStack(alignment: .bottom, spacing: .s16) {
+                        ForEach(CharacterThumbnail.Size.allCases, id: \.self) { size in
+                            CharacterThumbnail(size: size, background: background)
+                        }
+                    }
+                    .padding(.s8)
+                    .background(.bgSecondary)
+                }
+            }
+        }
+    }
+}
+
+#Preview("VotePage") {
+    NavigationStack {
+        VotePage()
     }
 }

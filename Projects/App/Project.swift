@@ -13,5 +13,10 @@ let project = Project.app(
         .module(.shouldIBuyDomain),
         .module(.shouldIBuyDataProvider),
         .module(.shouldIBuyFeature)
+        .module(.groupHomeFeature),
+        .module(.groupDomain),
+        .module(.shouldIBuyDomain),
+        .module(.groupDataProvider),
+        .module(.shouldIBuyDataProvider)
     ]
 )
