@@ -4,6 +4,7 @@ import Observation
 
 import GroupDomain
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - GroupHomeViewModel
 
@@ -12,10 +13,7 @@ import ShouldIBuyDomain
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 토글에서 선택한 탭.
-    private(set) var selectedTab = GroupHomeTab.shouldIBuy
-
-    /// 보고 있는 살까말까 글의 식별자. 카드를 넘기면 스크롤 뷰가 바꾼다. 탭을 바꿔도 유지한다. 글이 없으면 `nil`.
+    /// 보고 있는 살까말까 글의 식별자. 카드를 넘기면 스크롤 뷰가 바꾼다. 글이 없으면 `nil`.
     var currentPostID: ShouldIBuyPost.ID?
 
     /// 상단에 나열할 그룹.
@@ -24,8 +22,8 @@ public final class GroupHomeViewModel {
     /// 투표 중인 살까말까.
     private(set) var posts: [ShouldIBuyPost] = []
 
-    /// 상세로 이동할 글의 식별자. 값이 있으면 그 글의 상세가 push된 상태이고, 상세에서 돌아오면 `nil`이 된다.
-    public var selectedPostID: ShouldIBuyPost.ID?
+    /// 이동 상태는 이 값 하나로만 나타낸다.
+    var destination: Destination?
 
     /// 글 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -42,15 +40,20 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let vote: any VoteUseCase
 
-    /// UseCase를 받아 만들고, 글 목록 구독과 그룹 불러오기를 시작한다.
+    /// 글 식별자로 상세 ViewModel을 만드는 클로저. 상세에 필요한 UseCase는 이 클로저를 만든 쪽이 안다.
+    private let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel
+
+    /// UseCase와 상세 ViewModel을 만드는 클로저를 받아 만들고, 글 목록 구독과 그룹 불러오기를 시작한다.
     public init(
         fetchMyGroups: any FetchMyGroupsUseCase,
         observeVotingPosts: any ObserveVotingPostsUseCase,
-        vote: any VoteUseCase
+        vote: any VoteUseCase,
+        makeShouldIBuyDetailViewModel: @escaping @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel
     ) {
         self.fetchMyGroups = fetchMyGroups
         self.observeVotingPosts = observeVotingPosts
         self.vote = vote
+        self.makeShouldIBuyDetailViewModel = makeShouldIBuyDetailViewModel
         self.bindPosts()
     }
 
@@ -82,14 +85,9 @@ public final class GroupHomeViewModel {
         }
     }
 
-    /// 탭을 고른다.
-    func selectTab(_ tab: GroupHomeTab) {
-        self.selectedTab = tab
-    }
-
-    /// 카드를 눌렀을 때 그 글의 상세로 이동한다.
-    func cardTapped(postID: ShouldIBuyPost.ID) {
-        self.selectedPostID = postID
+    /// 글 식별자로 상세 ViewModel을 만들어 상세로 이동한다. 카드에서 들어올 때와 딥링크로 들어올 때 모두 이 메서드를 거친다.
+    func showShouldIBuyDetail(postID: ShouldIBuyPost.ID) {
+        self.destination = .shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(postID))
     }
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
@@ -102,6 +100,35 @@ public final class GroupHomeViewModel {
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
     func startWritingPost() {}
+}
+
+// MARK: - 이동 대상
+
+extension GroupHomeViewModel {
+
+    /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
+    /// 이동 대상이 그 화면의 ViewModel을 들고 있다. 같은 ViewModel 인스턴스끼리만 같은 대상으로 본다.
+    enum Destination: Hashable {
+
+        /// 살까말까 상세와 그 ViewModel.
+        case shouldIBuyDetail(ShouldIBuyDetailViewModel)
+
+        /// 같은 case이고 ViewModel 인스턴스가 같으면 같은 대상이다.
+        static func == (lhs: Destination, rhs: Destination) -> Bool {
+            switch (lhs, rhs) {
+            case let (.shouldIBuyDetail(lhsViewModel), .shouldIBuyDetail(rhsViewModel)):
+                lhsViewModel === rhsViewModel
+            }
+        }
+
+        /// ViewModel 인스턴스를 기준으로 해시한다.
+        func hash(into hasher: inout Hasher) {
+            switch self {
+            case let .shouldIBuyDetail(viewModel):
+                hasher.combine(ObjectIdentifier(viewModel))
+            }
+        }
+    }
 }
 
 // MARK: - 페이저 표시 값

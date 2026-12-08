@@ -9,6 +9,7 @@ import GroupHomeFeature
 import LedgerFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
 
@@ -43,14 +44,23 @@ struct ContentView: View {
         )
     }()
 
-    /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
+    /// 메모리 저장소를 넣은 그룹 홈 상태. 홈과 상세는 같은 글 저장소를 쓴다.
     @State private var groupHomeViewModel: GroupHomeViewModel = {
         let postRepository = InMemoryShouldIBuyPostRepository()
 
+        let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuyPost.ID) -> ShouldIBuyDetailViewModel = { postID in
+            ShouldIBuyDetailViewModel(
+                postID: postID,
+                observePost: ObservePostUseCaseImpl(repository: postRepository),
+                vote: VoteUseCaseImpl(repository: postRepository)
+            )
+        }
+
         return GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
-            fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
+            observeVotingPosts: ObserveVotingPostsUseCaseImpl(repository: postRepository),
+            vote: VoteUseCaseImpl(repository: postRepository),
+            makeShouldIBuyDetailViewModel: makeShouldIBuyDetailViewModel
         )
     }()
 

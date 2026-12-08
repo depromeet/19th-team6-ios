@@ -60,10 +60,7 @@ struct ShouldIBuyCardView: View {
         // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
         .contentShape(.rect(cornerRadius: Radius.r24))
         .onTapGesture {
-            self.viewModel.cardTapped(postID: post.id)
-        }
-        .accessibilityAction(named: "상세 보기") {
-            self.viewModel.cardTapped(postID: post.id)
+            self.viewModel.showShouldIBuyDetail(postID: post.id)
         }
     }
 

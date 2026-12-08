@@ -1,80 +1,62 @@
 import SwiftUI
 
 import GroupHomeFeature
-import ShouldIBuyDomain
-import ShouldIBuyFeature
 
 // MARK: - GroupHomeDemoView
 
-/// 데모 앱 첫 화면. 살까말까 데이터 구성을 나열하고, 고르면 그 구성의 그룹 홈을 띄운다.
+/// 데모 앱 첫 화면. 살까말까 데이터 구성을 나열하고, 고르면 그 구성의 그룹 홈을 전체 화면으로 띄운다.
+/// 그룹 홈이 자기 `NavigationStack`을 가지므로 push하지 않는다.
 struct GroupHomeDemoView: View {
+
+    /// 지금 띄운 데이터 구성.
+    @State private var scenario: DemoScenario?
 
     /// 뷰 본문.
     var body: some View {
         NavigationStack {
             List {
-                Section("살까말까 수") {
-                    ForEach(DemoScenario.allCases, id: \.self) { scenario in
-                        NavigationLink(scenario.title, value: scenario)
+                Section("살까말까") {
+                    ForEach(DemoScenario.allCases) { scenario in
+                        Button(scenario.title) {
+                            self.scenario = scenario
+                        }
+                        .foregroundStyle(.primary)
                     }
                 }
             }
             .navigationTitle("그룹 홈")
-            .navigationDestination(for: DemoScenario.self) { scenario in
-                ScenarioPage(scenario: scenario)
-                    .navigationTitle(scenario.title)
-                    .navigationBarTitleDisplayMode(.inline)
-            }
+        }
+        .fullScreenCover(item: self.$scenario) { scenario in
+            ScenarioPage(scenario: scenario)
+                .overlay(alignment: .topTrailing) {
+                    Button("닫기", systemImage: "xmark") {
+                        self.scenario = nil
+                    }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .padding(.trailing, 8)
+                }
         }
     }
 }
 
 // MARK: - ScenarioPage
 
-/// 고른 구성의 그룹 홈. 들어올 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
-/// 카드를 누르면 같은 글 저장소를 쓰는 상세를 상태 기반으로 push한다.
+/// 고른 구성의 그룹 홈. 띄울 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
 private struct ScenarioPage: View {
 
-    /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel과 글 저장소.
-    @State private var context: DemoContext
+    /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel.
+    @State private var viewModel: GroupHomeViewModel
 
-    /// 구성을 받아 ViewModel과 글 저장소를 만든다.
+    /// 구성을 받아 ViewModel을 만든다.
     init(scenario: DemoScenario) {
-        self._context = State(initialValue: scenario.makeContext())
+        self._viewModel = State(initialValue: scenario.makeViewModel())
     }
 
     /// 뷰 본문.
     var body: some View {
-        GroupHomeView(viewModel: self.context.viewModel)
-            .navigationDestination(item: Binding(
-                get: { self.context.viewModel.selectedPostID },
-                set: { self.context.viewModel.selectedPostID = $0 }
-            )) { postID in
-                DetailPage(postID: postID, repository: self.context.postRepository)
-            }
-    }
-}
-
-// MARK: - DetailPage
-
-/// 고른 글의 상세. 화면이 열릴 때 ViewModel을 한 번만 만든다.
-private struct DetailPage: View {
-
-    /// 상세 ViewModel.
-    @State private var viewModel: ShouldIBuyDetailViewModel
-
-    /// 글 식별자와 글 저장소로 상세 ViewModel을 만든다.
-    init(postID: ShouldIBuyPost.ID, repository: any ShouldIBuyPostRepository) {
-        self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
-            postID: postID,
-            observePostUseCase: ObservePostUseCaseImpl(repository: repository),
-            voteUseCase: VoteUseCaseImpl(repository: repository)
-        ))
-    }
-
-    /// 뷰 본문.
-    var body: some View {
-        ShouldIBuyDetailView(viewModel: self.viewModel)
+        GroupHomeView(viewModel: self.viewModel)
     }
 }
 

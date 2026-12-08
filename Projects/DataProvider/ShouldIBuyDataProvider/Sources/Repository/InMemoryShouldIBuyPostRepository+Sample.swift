@@ -21,11 +21,13 @@ public extension InMemoryShouldIBuyPostRepository {
             voteType: .choice(
                 optionA: ShouldIBuyPost.Product(
                     imageURL: imageURL(seed: "headphone-white", width: 400, height: 460),
-                    price: 389_000
+                    price: 389_000,
+                    linkURL: URL(string: "https://shop.link/headphone-white")
                 ),
                 optionB: ShouldIBuyPost.Product(
                     imageURL: imageURL(seed: "headphone-black", width: 400, height: 460),
-                    price: 459_000
+                    price: 459_000,
+                    linkURL: URL(string: "https://shop.link/headphone-black")
                 )
             ),
             title: "헤드폰 둘 중에 뭐가 나아?",
@@ -44,10 +46,11 @@ public extension InMemoryShouldIBuyPostRepository {
             commentCount: 2,
             voteType: .single(ShouldIBuyPost.Product(
                 imageURL: imageURL(seed: "headphone", width: 700, height: 400),
-                price: 129_000
+                price: 129_000,
+                linkURL: URL(string: "https://shop.link/headphone-studio")
             )),
             title: "통학용 헤드폰 이거 질러도 돼?",
-            content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 쓰는 게 아직 멀쩡해",
+            content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 쓰는 게 아직 멀쩡해서 고민이야. 통학이 왕복 세 시간이라 노이즈 캔슬링이 필요하긴 한데, 지금 건 오른쪽 소리가 가끔 끊겨.",
             voteStatus: VoteStatus(firstCount: 5, secondCount: 1, myChoice: .first)
         ),
         ShouldIBuyPost(
@@ -57,7 +60,11 @@ public extension InMemoryShouldIBuyPostRepository {
             groupName: "디프만",
             commentCount: 0,
             voteType: .choice(
-                optionA: ShouldIBuyPost.Product(imageURL: nil, price: 159_000),
+                optionA: ShouldIBuyPost.Product(
+                    imageURL: imageURL(seed: "keyboard-a", width: 400, height: 460),
+                    price: 159_000,
+                    linkURL: URL(string: "https://shop.link/keyboard-a")
+                ),
                 optionB: ShouldIBuyPost.Product(imageURL: nil, price: 1_290_000)
             ),
             title: "키보드 둘 중에 뭐가 나아?",
@@ -89,17 +96,20 @@ public extension InMemoryShouldIBuyPostRepository {
                     ? .choice(
                         optionA: ShouldIBuyPost.Product(
                             imageURL: imageURL(seed: "option-a\(number)", width: 400, height: 460),
-                            price: item.5
+                            price: item.5,
+                            linkURL: URL(string: "https://shop.link/option-a\(number)")
                         ),
                         // B는 A보다 3만 원 비싸게 둔다.
                         optionB: ShouldIBuyPost.Product(
                             imageURL: imageURL(seed: "option-b\(number)", width: 400, height: 460),
-                            price: item.5 + 30000
+                            price: item.5 + 30000,
+                            linkURL: URL(string: "https://shop.link/option-b\(number)")
                         )
                     )
                     : .single(ShouldIBuyPost.Product(
                         imageURL: imageURL(seed: "product\(number)", width: 700, height: 400),
-                        price: item.5
+                        price: item.5,
+                        linkURL: URL(string: "https://shop.link/product\(number)")
                     )),
                 title: item.3,
                 content: item.4,
