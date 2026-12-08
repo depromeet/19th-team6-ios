@@ -12,9 +12,6 @@ public struct ShouldIBuyDetailView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: ShouldIBuyDetailViewModel
 
-    /// 이전 화면으로 돌아가는 동작.
-    @Environment(\.dismiss) private var dismiss
-
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: ShouldIBuyDetailViewModel) {
         self.viewModel = viewModel
@@ -66,7 +63,7 @@ public struct ShouldIBuyDetailView: View {
     /// 이전 화면으로 돌아가는 버튼.
     private var backButton: some View {
         IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
-            self.dismiss()
+            self.viewModel.close()
         }
     }
 
