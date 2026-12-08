@@ -11,13 +11,16 @@ import ShouldIBuyDomain
 @Observable
 public final class ShouldIBuyDetailViewModel {
 
-    /// 단품, A/B 에 따라 화면이 달라진다.
-    private(set) var displayType: DisplayType?
+    /// 구독으로 받은 글. 목록에 글이 없으면 `nil`.
+    private(set) var post: ShouldIBuyPost?
 
-    /// 화면을 닫는 동작. 이 화면으로 이동시킨 쪽이 넣는다.
+    /// A/B에서 지금 보는 쪽. A/B가 아니면 `nil`.
+    private(set) var currentOption: VoteStatus.Choice?
+
+    /// 화면을 닫는 동작.
     @ObservationIgnored public var onClose: (() -> Void)?
 
-    /// 글 구독. ViewModel이 사라지면 함께 해제된다.
+    /// Combine 구독.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
     /// 보여 줄 글의 식별자.
@@ -26,7 +29,7 @@ public final class ShouldIBuyDetailViewModel {
     /// 글 하나를 구독하는 UseCase.
     private let observePost: any ObservePostUseCase
 
-    /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase. 그룹 홈과 같은 규칙이다.
+    /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase.
     private let vote: any VoteUseCase
 
     /// 글 식별자와 UseCase를 받아 만들고, 그 글의 구독을 시작한다. 글이 없을 때의 처리는 지금 단계에서 다루지 않는다.
@@ -37,41 +40,35 @@ public final class ShouldIBuyDetailViewModel {
         self.bindPost()
     }
 
-    /// 글 구독을 시작한다. 글은 메인 스레드에서 받고, ViewModel이 사라지면 구독도 해제된다.
+    /// 글 구독을 시작한다.
     private func bindPost() {
         self.observePost.execute(postID: self.postID)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] post in
-                self?.updateDisplayType(post)
+                self?.updatePost(post)
             }
             .store(in: &self.cancellables)
     }
 
-    /// 받은 글의 투표 방식으로 화면 방식을 정한다. 보고 있던 A/B는 유지한다.
-    private func updateDisplayType(_ post: ShouldIBuyPost?) {
-        self.displayType = post.map { post -> DisplayType in
-            switch (post.voteType, self.displayType) {
-            case (.single, _):
-                .single(post)
-            case let (.choice, .choice(_, current)?):
-                .choice(post, viewingOption: current)
-            case (.choice, _):
-                .choice(post, viewingOption: .first)
-            }
+    /// 받은 글을 반영한다. A/B면 보던 쪽을 유지하고, 처음이면 A를 본다.
+    private func updatePost(_ post: ShouldIBuyPost?) {
+        self.post = post
+        if case .choice = post?.voteType {
+            self.currentOption = self.currentOption ?? .first
         }
     }
 
-    /// A/B 중 화면에 보여 줄 상품을 바꾼다. 투표와는 무관하다. 단품 투표에서는 아무것도 하지 않는다.
-    func selectViewingOption(_ option: VoteStatus.Choice) {
-        guard case let .choice(post, _) = self.displayType else { return }
-        self.displayType = .choice(post, viewingOption: option)
+    /// A/B 중 지금 보는 상품을 바꾼다. 투표와는 무관하다. 단품 투표에서는 아무것도 하지 않는다.
+    func changeCurrentOption(_ option: VoteStatus.Choice) {
+        guard self.currentOption != nil else { return }
+        self.currentOption = option
     }
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 취소인지는 UseCase가 정한다. 판단 기준으로 지금 보고 있는 글의 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: VoteStatus.Choice) async {
-        guard let post = self.displayType?.post else { return }
+        guard let post = self.post else { return }
         try? await self.vote.execute(postID: self.postID, choice: choice, currentChoice: post.voteStatus.myChoice)
     }
 
@@ -85,27 +82,4 @@ public final class ShouldIBuyDetailViewModel {
 
     /// 댓글을 보여 준다. 댓글 화면이 생기면 연결한다.
     func showComments() {}
-}
-
-// MARK: - ShouldIBuyDetailViewModel.DisplayType
-
-extension ShouldIBuyDetailViewModel {
-
-    /// 투표 방식에 따른 화면 방식.
-    enum DisplayType {
-
-        /// 단품 글.
-        case single(ShouldIBuyPost)
-
-        /// A/B 글과 화면에 보여 주는 쪽.
-        case choice(ShouldIBuyPost, viewingOption: VoteStatus.Choice)
-
-        /// 보여 줄 글.
-        var post: ShouldIBuyPost {
-            switch self {
-            case let .single(post), let .choice(post, _):
-                post
-            }
-        }
-    }
 }
