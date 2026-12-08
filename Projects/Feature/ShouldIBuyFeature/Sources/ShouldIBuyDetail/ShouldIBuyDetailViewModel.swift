@@ -40,6 +40,8 @@ public final class ShouldIBuyDetailViewModel {
         self.bindPost()
     }
 
+    // TODO: 서버 연동 시 글 하나 요청 추가. 지금은 메모리 저장소라 구독만으로 받는다.
+
     /// 글 구독을 시작한다.
     private func bindPost() {
         self.observePost.execute(postID: self.postID)
