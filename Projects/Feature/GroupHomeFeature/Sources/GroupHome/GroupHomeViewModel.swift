@@ -76,6 +76,8 @@ public final class GroupHomeViewModel {
         guard !self.hasLoaded else { return }
         self.hasLoaded = true
 
+        // TODO: 서버 연동 시 글 목록 요청 추가. 지금은 메모리 저장소라 구독만으로 받는다.
+
         guard let groups = try? await self.fetchMyGroups.execute() else { return }
         self.groups = groups
     }
