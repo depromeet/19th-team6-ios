@@ -20,15 +20,15 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if let displayType = self.viewModel.displayType {
+            if let post = self.viewModel.post {
                 VStack(alignment: .leading, spacing: 0) {
-                    self.info(displayType.post)
+                    self.info(post)
                         .layoutPriority(1)
-                    self.productSection(displayType)
+                    self.productSection(post.voteType)
                     Spacer(minLength: 0)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    self.bottomBar(displayType.post)
+                    self.bottomBar(post)
                 }
             } else {
                 Color.clear
@@ -110,19 +110,17 @@ public struct ShouldIBuyDetailView: View {
 
     /// 상품 이미지, 가격, 링크. A/B 투표는 위에 선택 컨트롤이 있다.
     @ViewBuilder
-    private func productSection(_ displayType: ShouldIBuyDetailViewModel.DisplayType) -> some View {
-        switch displayType {
-        case let .single(post):
-            if case let .single(product) = post.voteType {
-                self.mediaFrame {
-                    RemoteImageView(url: product.imageURL)
-                }
-                self.productDetail(product)
+    private func productSection(_ voteType: ShouldIBuyPost.VoteType) -> some View {
+        switch voteType {
+        case let .single(product):
+            self.mediaFrame {
+                RemoteImageView(url: product.imageURL)
             }
-        case let .choice(post, viewingOption):
-            if case let .choice(optionA, optionB) = post.voteType {
+            self.productDetail(product)
+        case let .choice(optionA, optionB):
+            if let currentOption = self.viewModel.currentOption {
                 SegmentedControl(
-                    selection: Binding(get: { viewingOption }, set: { self.viewModel.selectViewingOption($0) }),
+                    selection: Binding(get: { currentOption }, set: { self.viewModel.changeCurrentOption($0) }),
                     options: [VoteStatus.Choice.first, .second],
                     size: .large
                 ) { option in
@@ -139,12 +137,12 @@ public struct ShouldIBuyDetailView: View {
                     // 전환할 때 다시 불러오지 않도록 두 이미지를 겹쳐 두고 고른 것만 보인다.
                     ZStack {
                         RemoteImageView(url: optionA.imageURL)
-                            .opacity(viewingOption == .first ? 1 : 0)
+                            .opacity(currentOption == .first ? 1 : 0)
                         RemoteImageView(url: optionB.imageURL)
-                            .opacity(viewingOption == .second ? 1 : 0)
+                            .opacity(currentOption == .second ? 1 : 0)
                     }
                 }
-                self.productDetail(viewingOption == .first ? optionA : optionB)
+                self.productDetail(currentOption == .first ? optionA : optionB)
             }
         }
     }
