@@ -52,9 +52,7 @@ struct ContentView {
             )
         )
     }()
-}
 
-extension ContentView: View {
     /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
     @State private var groupHomeViewModel: GroupHomeViewModel = {
         let postRepository = InMemoryShouldIBuyPostRepository()
@@ -65,6 +63,11 @@ extension ContentView: View {
             vote: VoteUseCaseImpl(repository: postRepository)
         )
     }()
+}
+
+extension ContentView: View {
+
+    /// 앱의 탭과 투표 작성 화면으로 이동하는 경로입니다.
     var body: some View {
         NavigationStack {
             self.tabs
