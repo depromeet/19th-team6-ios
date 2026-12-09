@@ -21,51 +21,41 @@ public actor MockTransactionRepository {
         self.transactions = transactions
     }
 
-    /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역.
-    /// `categories`에서 이름으로 카테고리를 찾아 가리킨다.
+    /// 시연 시나리오에 맞춘 샘플 내역.
+    /// - 지난달 1일부터 어제까지: 일(day)로 고른 조합. 일이 4의 배수면 하루 목표를 넘기고, 나머지는 목표 안이다.
+    /// - 오늘: 아메리카노 4,500원 1건.
+    /// - 수입: 이번 달 1일 월급 2,596,000원, 지난달 15일 용돈 300,000원.
     private static func sampleTransactions(
         categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [Transaction] {
         let today = calendar.startOfDay(for: now)
-        let categoryIDByName = Dictionary(categories.map { ($0.name, $0.id) }) { first, _ in first }
+        let categoryIDByName = Dictionary(categories.map { ("\($0.type)-\($0.name)", $0.id) }) { first, _ in first }
 
         guard let thisMonth = calendar.dateInterval(of: .month, for: today),
-              let start = calendar.date(byAdding: .month, value: -1, to: thisMonth.start),
-              let salaryID = categoryIDByName["월급"]
+              let start = calendar.date(byAdding: .month, value: -1, to: thisMonth.start)
         else {
             return []
         }
 
-        let expenses: [(category: String, content: String, amount: Int)] = [
-            ("식비", "학식", 5500), ("카페", "아메리카노", 4500), ("교통", "버스", 1500), ("생활", "편의점", 3200),
-            ("식비", "저녁", 12000), ("교통", "택시", 9800), ("문화", "영화", 15000), ("생활", "생필품", 8900)
-        ]
-
         var result: [Transaction] = []
-        var date = start
-        var index = 0
 
-        while date < today {
-            if calendar.component(.day, from: date) == 1 {
-                result.append(Transaction(categoryID: salaryID, amount: 2_500_000, content: "월급", date: date))
+        func add(_ category: String, _ content: String, _ amount: Int, on date: Date,
+                 type: TransactionType = .expense) {
+            guard let categoryID = categoryIDByName["\(type)-\(category)"] else {
+                return
             }
 
-            for _ in 0 ..< (index % 3 + 1) {
-                let item = expenses[index % expenses.count]
-                index += 1
+            result.append(Transaction(categoryID: categoryID, amount: amount, content: content, date: date))
+        }
 
-                guard let categoryID = categoryIDByName[item.category] else {
-                    continue
-                }
+        var date = start
+        while date < today {
+            let day = calendar.component(.day, from: date)
 
-                result.append(Transaction(
-                    categoryID: categoryID,
-                    amount: item.amount,
-                    content: item.content,
-                    date: date
-                ))
+            for item in Self.expenses(forDay: day) {
+                add(item.category, item.content, item.amount, on: date)
             }
 
             guard let next = calendar.date(byAdding: .day, value: 1, to: date) else {
@@ -75,7 +65,41 @@ public actor MockTransactionRepository {
             date = next
         }
 
+        add("카페", "아메리카노", 4500, on: today)
+
+        if let allowanceDay = calendar.date(byAdding: .day, value: 14, to: start) {
+            add("용돈", "용돈", 300_000, on: allowanceDay, type: .income)
+        }
+
+        add("월급", "월급", 2_596_000, on: thisMonth.start, type: .income)
+
         return result
+    }
+
+    /// 일(day)로 고른 하루 지출 조합. 목표 안인 날은 11,000원 이하, 넘긴 날은 20,000원 이상이다.
+    private static func expenses(forDay day: Int) -> [(category: String, content: String, amount: Int)] {
+        if day % 12 == 4 {
+            return [("식비", "점심", 9000), ("교통", "택시", 12800)]
+        }
+
+        if day % 12 == 8 {
+            return [("문화", "영화", 14000), ("카페", "카페라떼", 5000), ("교통", "지하철", 1550)]
+        }
+
+        if day % 12 == 0 {
+            return [("건강", "약국", 6500), ("식비", "점심", 9000), ("카페", "아메리카노", 4500)]
+        }
+
+        switch day % 8 {
+        case 1, 5:
+            return [("식비", "학식", 5500), ("교통", "지하철", 1550)]
+        case 2, 6:
+            return [("카페", "아메리카노", 4500), ("생활", "편의점", 3000)]
+        case 3:
+            return [("식비", "점심", 9000), ("교통", "지하철", 1550)]
+        default:
+            return [("카페", "카페라떼", 5000), ("생활", "다이소", 5000)]
+        }
     }
 
     /// `from` 카테고리의 내역을 모두 `to` 카테고리로 옮긴다. 카테고리를 지울 때 쓴다.
