@@ -18,6 +18,9 @@ struct DailyTransactionsCard: View {
     /// 그날 지출 합계(원).
     let totalExpense: Int
 
+    /// '방금' 표시를 붙일 내역. 목록 맨 위로 올린다.
+    var justAddedIDs: Set<TransactionDomain.Transaction.ID> = []
+
     var body: some View {
         ReceiptCard {
             self.head(title: "일일 지출 내역", amount: "\(AmountFormat.expense(self.totalExpense))원")
@@ -72,13 +75,19 @@ struct DailyTransactionsCard: View {
         .padding(.vertical, .s32)
     }
 
+    /// 방금 기록한 내역을 앞으로 올린다. 나머지 순서는 그대로 둔다.
+    private func sortedByJustAdded(_ items: [CategorizedTransaction]) -> [CategorizedTransaction] {
+        items.filter { self.justAddedIDs.contains($0.id) } + items.filter { !self.justAddedIDs.contains($0.id) }
+    }
+
     /// 내역 줄들.
     private func rows(_ items: [CategorizedTransaction]) -> some View {
         VStack(spacing: .s12) {
-            ForEach(items) { item in
-                TransactionRow(item: item)
+            ForEach(self.sortedByJustAdded(items)) { item in
+                TransactionRow(item: item, isJustAdded: self.justAddedIDs.contains(item.id))
             }
         }
+        .animation(.easeOut(duration: 0.3), value: self.justAddedIDs)
         .padding(.horizontal, .s16)
         .padding(.vertical, .s8)
     }
@@ -92,6 +101,9 @@ private struct TransactionRow: View {
     /// 그릴 내역.
     let item: CategorizedTransaction
 
+    /// 방금 기록한 내역인지.
+    var isJustAdded = false
+
     var body: some View {
         HStack(spacing: .s12) {
             IconView(CategoryIcon(iconKey: self.item.category?.iconKey), size: .s24)
@@ -102,6 +114,13 @@ private struct TransactionRow: View {
                 .typography(.body3, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)
+
+            if self.isJustAdded {
+                Text("방금")
+                    .typography(.caption2, weight: .semibold)
+                    .foregroundStyle(.brand600)
+                    .transition(.opacity)
+            }
 
             Spacer()
 
