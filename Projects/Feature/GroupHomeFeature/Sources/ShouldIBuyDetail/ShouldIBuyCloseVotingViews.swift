@@ -348,8 +348,8 @@ struct ShouldIBuyDecisionSheet: View {
                 Color.bgSecondary
             }
         }
-            .frame(width: Constants.leadingSize, height: Constants.leadingSize)
-            .clipShape(.rect(cornerRadius: Radius.r8))
+        .frame(width: Constants.leadingSize, height: Constants.leadingSize)
+        .clipShape(.rect(cornerRadius: Radius.r8))
     }
 
     private func radio(isSelected: Bool) -> some View {

@@ -35,6 +35,8 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
     /// 내가 쓴 글인지.
     public let isMine: Bool
 
+    public let deadline: Date?
+
     /// 살까말까 글을 만든다.
     public init(
         id: String,
@@ -46,7 +48,8 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
         title: String,
         content: String,
         voteStatus: VoteStatus,
-        isMine: Bool = false
+        isMine: Bool = false,
+        deadline: Date? = nil
     ) {
         self.id = id
         self.author = author
@@ -58,6 +61,7 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
         self.content = content
         self.voteStatus = voteStatus
         self.isMine = isMine
+        self.deadline = deadline
     }
 }
 
@@ -86,6 +90,8 @@ public extension ShouldIBuyPost {
         /// 상품 이미지 주소. 없으면 기본 이미지를 보여 준다.
         public let imageURL: URL?
 
+        public let imageData: Data?
+
         /// 상품 가격(원).
         public let price: Int
 
@@ -93,10 +99,21 @@ public extension ShouldIBuyPost {
         public let link: String?
 
         /// 물건을 만든다.
-        public init(imageURL: URL?, price: Int, link: String? = nil) {
+        public init(imageURL: URL?, price: Int, link: String? = nil, imageData: Data? = nil) {
             self.imageURL = imageURL
+            self.imageData = imageData
             self.price = price
             self.link = link
+        }
+
+        public static func webURL(for link: String) -> URL? {
+            guard !link.isEmpty, link.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else { return nil }
+            let address = link.contains("://") ? link : "https://\(link)"
+            guard let components = URLComponents(string: address),
+                  let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+                  let host = components.host, host.contains("."),
+                  components.user == nil, components.password == nil else { return nil }
+            return components.url
         }
     }
 }
