@@ -1,4 +1,5 @@
 import Observation
+import SwiftUI
 
 import GroupDomain
 import ShouldIBuyDomain
@@ -28,6 +29,15 @@ public final class GroupHomeViewModel {
     /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
     @ObservationIgnored private var hasLoaded = false
 
+    /// 상세로 연 글의 식별자. `nil`이면 상세가 닫혀 있다.
+    var detailPostID: ShouldIBuyPost.ID?
+
+    /// 상세 화면의 토스트 문구.
+    var detailToastMessage: String?
+
+    /// 글마다 댓글을 들고 있는 저장소.
+    let commentStore = ShouldIBuyCommentStore()
+
     /// 내 그룹을 가져오는 UseCase.
     private let fetchMyGroups: any FetchMyGroupsUseCase
 
@@ -37,15 +47,20 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let vote: any VoteUseCase
 
+    /// 내 글의 투표를 마감하는 UseCase. 없으면 마감해도 저장소에는 남는다.
+    private let closeVoting: (any CloseVotingUseCase)?
+
     /// UseCase를 받아 만든다.
     public init(
         fetchMyGroups: any FetchMyGroupsUseCase,
         fetchVotingPosts: any FetchVotingPostsUseCase,
-        vote: any VoteUseCase
+        vote: any VoteUseCase,
+        closeVoting: (any CloseVotingUseCase)? = nil
     ) {
         self.fetchMyGroups = fetchMyGroups
         self.fetchVotingPosts = fetchVotingPosts
         self.vote = vote
+        self.closeVoting = closeVoting
     }
 
     /// 아직 안 불러왔으면 그룹과 투표 중인 글을 동시에 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
@@ -88,6 +103,43 @@ public final class GroupHomeViewModel {
               let index = self.posts.firstIndex(where: { $0.id == postID }) else { return }
 
         self.posts[index].voteStatus = status
+
+        if let from = post.voteStatus.myChoice, let to = status.myChoice, from != to {
+            self.commentStore.addVoteChange(from: from, to: to, post: self.posts[index])
+        }
+    }
+
+    /// 살까말까 상세를 연다.
+    func openDetail(postID: ShouldIBuyPost.ID) {
+        self.detailPostID = postID
+    }
+
+    /// 상세로 연 글. 목록에 없으면 `nil`.
+    var detailPost: ShouldIBuyPost? {
+        self.posts.first { $0.id == self.detailPostID }
+    }
+
+    /// 아직 없는 기능을 눌렀을 때 상세에 토스트를 띄운다.
+    func showComingSoon() {
+        self.detailToastMessage = "준비 중이에요"
+    }
+
+    /// 상세로 연 내 글의 투표를 마감한다. 상세를 먼저 닫고, 닫히는 동안 그룹 홈 목록에서 뺀다.
+    func closeVotingOfDetailPost() async {
+        guard let postID = self.detailPostID else { return }
+        try? await self.closeVoting?.execute(postID: postID)
+        // 상세가 빈 화면으로 바뀌지 않게, 목록에서 빼기 전에 상세부터 닫는다.
+        self.detailPostID = nil
+        try? await Task.sleep(for: .milliseconds(350))
+        guard let index = self.posts.firstIndex(where: { $0.id == postID }) else { return }
+        withAnimation {
+            self.posts.remove(at: index)
+            if self.currentPostID == postID {
+                self.currentPostID = self.posts.isEmpty
+                    ? nil
+                    : self.posts[min(index, self.posts.count - 1)].id
+            }
+        }
     }
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.

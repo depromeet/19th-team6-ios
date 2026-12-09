@@ -14,4 +14,7 @@ public protocol ShouldIBuyPostRepository: Sendable {
 
     /// 내 투표가 취소하려는 선택지와 같을 때만 취소한다.
     func cancelVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) async throws -> VoteStatus
+
+    /// 내 글의 투표를 마감한다. 마감한 글은 투표 중인 글 목록에서 빠진다.
+    func closeVoting(postID: ShouldIBuyPost.ID) async throws
 }

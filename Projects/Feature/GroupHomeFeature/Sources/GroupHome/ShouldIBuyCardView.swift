@@ -57,6 +57,10 @@ struct ShouldIBuyCardView: View {
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
         .background(self.cardBackground, in: .rect(cornerRadius: Radius.r24))
+        .contentShape(.rect(cornerRadius: Radius.r24))
+        .onTapGesture {
+            self.viewModel.openDetail(postID: post.id)
+        }
     }
 
     /// 옅은 그림자가 있는 카드 바탕색.
@@ -135,7 +139,7 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 버튼.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus) { choice in
+        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus, isMine: post.isMine) { choice in
             Task {
                 await self.viewModel.selectVoteOption(choice, postID: post.id)
             }
@@ -149,9 +153,19 @@ struct ShouldIBuyCardView: View {
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
             VStack(alignment: .leading, spacing: 0) {
-                Text(post.author.nickname)
-                    .typography(.body3, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
+                HStack(spacing: .s6) {
+                    Text(post.author.nickname)
+                        .typography(.body3, weight: .semibold)
+                        .foregroundStyle(.textIconPrimaryBk)
+                    if post.isMine {
+                        Text("내 고민")
+                            .typography(.caption3, weight: .semibold)
+                            .foregroundStyle(.brand600)
+                            .padding(.horizontal, .s6)
+                            .padding(.vertical, .s2)
+                            .background(.brand50, in: .rect(cornerRadius: Radius.r8))
+                    }
+                }
                 Text(post.groupName)
                     .typography(.caption1)
                     .foregroundStyle(.textIconSecondary)
@@ -160,7 +174,7 @@ struct ShouldIBuyCardView: View {
             Spacer(minLength: 0)
             HStack(spacing: .s2) {
                 IconView(.chat, size: .s18)
-                Text(post.commentCount, format: .number)
+                Text(self.viewModel.commentStore.count(for: post), format: .number)
                     .typography(.caption1, weight: .semibold)
             }
             .foregroundStyle(.textIconSecondary)

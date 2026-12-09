@@ -67,7 +67,8 @@ struct ContentView: View {
         return GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
             fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
+            vote: VoteUseCaseImpl(repository: postRepository),
+            closeVoting: CloseVotingUseCaseImpl(repository: postRepository)
         )
     }()
 

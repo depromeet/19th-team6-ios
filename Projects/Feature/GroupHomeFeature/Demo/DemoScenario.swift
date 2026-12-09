@@ -55,7 +55,8 @@ enum DemoScenario: CaseIterable {
         return GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
             fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
+            vote: VoteUseCaseImpl(repository: postRepository),
+            closeVoting: CloseVotingUseCaseImpl(repository: postRepository)
         )
     }
 }
