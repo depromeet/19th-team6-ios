@@ -55,7 +55,8 @@ struct ContentView: View {
             fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository,
                 categoryRepository: categoryRepository
-            )
+            ),
+            budgetRepository: budgetRepository
         )
     }()
 

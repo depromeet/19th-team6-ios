@@ -29,7 +29,8 @@ struct LedgerFeatureDemoApp: App {
             fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository,
                 categoryRepository: categoryRepository
-            )
+            ),
+            budgetRepository: budgetRepository
         )
     }()
 
