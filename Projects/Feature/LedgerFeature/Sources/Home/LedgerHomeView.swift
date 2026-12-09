@@ -24,7 +24,8 @@ public struct LedgerHomeView: View {
                 DailyTransactionsCard(
                     expenses: self.viewModel.expenses,
                     incomes: self.viewModel.incomes,
-                    totalExpense: self.viewModel.dailyExpense
+                    totalExpense: self.viewModel.dailyExpense,
+                    justAddedIDs: self.viewModel.justAddedIDs
                 )
             }
             .padding(.horizontal, .s16)

@@ -20,10 +20,26 @@ struct ContentView: View {
     /// 지금 보이는 탭.
     @State private var selectedTab: AppTab = .ledger
 
+    /// 가계부 화면들이 같이 쓰는 내역 저장소. 앱 전체에 한 벌만 둔다.
+    private static let transactionRepository = MockTransactionRepository()
+
+    /// 가계부 화면들이 같이 쓰는 카테고리 저장소.
+    private static let categoryRepository =
+        MockTransactionCategoryRepository(transactionRepository: transactionRepository)
+
+    /// 내역추가 화면을 띄웠는지.
+    @State private var isShowingAddTransaction = false
+
+    /// 내역추가에서 방금 기록한 내역. 화면이 닫히면 홈에 넘긴다.
+    @State private var addedTransactionIDs: [TransactionDomain.Transaction.ID] = []
+
+    /// 앱 아래에 띄울 토스트 글자.
+    @State private var toastMessage: String?
+
     /// Mock 저장소를 한 벌만 만들어 넣은 가계부 홈 상태. 다른 가계부 화면이 생기면 같은 저장소를 넣는다.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel = {
-        let transactionRepository = MockTransactionRepository()
-        let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
+        let transactionRepository = Self.transactionRepository
+        let categoryRepository = Self.categoryRepository
         let budgetRepository = MockBudgetRepository()
 
         let fetchMonthlyDailySummaries = FetchMonthlyDailySummariesUseCaseImpl(
@@ -93,8 +109,36 @@ struct ContentView: View {
 
             self.selectedTab = previousTab
 
-            // TODO: 내역 추가 화면이 생기면 여기서 띄우기
+            switch previousTab {
+            case .ledger:
+                self.isShowingAddTransaction = true
+            case .share, .my, .addTransaction:
+                // TODO: 공유 탭이면 살까말까 작성 띄우기
+                self.toastMessage = "준비 중이에요"
+            }
         }
+        .fullScreenCover(isPresented: self.$isShowingAddTransaction, onDismiss: {
+            let ids = self.addedTransactionIDs
+            guard !ids.isEmpty else {
+                return
+            }
+
+            self.addedTransactionIDs = []
+            self.toastMessage = ids.count == 1 ? "내역을 기록했어요" : "\(ids.count)개 내역을 기록했어요"
+            Task {
+                await self.ledgerHomeViewModel.didAddTransactions(ids: ids)
+            }
+        }) {
+            AddTransactionView(
+                viewModel: AddTransactionViewModel(
+                    transactionRepository: Self.transactionRepository,
+                    categoryRepository: Self.categoryRepository
+                )
+            ) { ids in
+                self.addedTransactionIDs = ids
+            }
+        }
+        .dsToast(self.$toastMessage, bottomPadding: 96)
     }
 
     /// 탭 칸의 라벨. 선택된 탭은 채움 아이콘을 넘긴다.

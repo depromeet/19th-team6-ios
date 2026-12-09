@@ -64,6 +64,9 @@ public final class LedgerHomeViewModel {
     /// 하루의 내역을 가져오는 곳.
     @ObservationIgnored private let fetchDailyTransactions: any FetchDailyTransactionsUseCase
 
+    /// 내역추가에서 방금 기록한 내역. '방금' 표시를 붙이고 10초 뒤 비운다.
+    private(set) var justAddedIDs: Set<Transaction.ID> = []
+
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
@@ -343,5 +346,26 @@ extension LedgerHomeViewModel {
         }
 
         self.transactions = fetched
+    }
+}
+
+// MARK: - 내역추가 결과
+
+public extension LedgerHomeViewModel {
+
+    /// 내역추가 화면이 닫힌 뒤 부른다. 오늘로 옮겨 다시 불러오고, 방금 기록한 줄에 10초 동안 '방금'을 붙인다.
+    func didAddTransactions(ids: [Transaction.ID], now: Date = Date()) async {
+        self.updateToday(now: now)
+        self.justAddedIDs = Set(ids)
+        self.selectedDate = self.today
+        await self.reloadForSelectedDate()
+
+        let addedIDs = self.justAddedIDs
+        try? await Task.sleep(for: .seconds(10))
+        guard self.justAddedIDs == addedIDs else {
+            return
+        }
+
+        self.justAddedIDs = []
     }
 }
