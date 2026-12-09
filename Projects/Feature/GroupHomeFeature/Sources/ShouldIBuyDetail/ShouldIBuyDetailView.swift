@@ -157,10 +157,10 @@ struct ShouldIBuyDetailView: View {
                     self.isCommentLockedToMedium ? [.medium] : [.medium, .large],
                     selection: self.$commentDetent
                 )
-                    .presentationDragIndicator(.visible)
-                    // 목록을 끌면 시트가 커지지 않고 스크롤한다. 크기는 위쪽(손잡이·제목)을 끌어 바꾼다.
-                    .presentationContentInteraction(.scrolls)
-                    .presentationCornerRadius(Radius.r24.rawValue)
+                .presentationDragIndicator(.visible)
+                // 목록을 끌면 시트가 커지지 않고 스크롤한다. 크기는 위쪽(손잡이·제목)을 끌어 바꾼다.
+                .presentationContentInteraction(.scrolls)
+                .presentationCornerRadius(Radius.r24.rawValue)
             }
         }
     }
@@ -249,22 +249,26 @@ struct ShouldIBuyDetailView: View {
 
     private func product(_ product: ShouldIBuyPost.Product, contentMode: ContentMode) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            self.productImage(url: product.imageURL, contentMode: contentMode)
+            self.productImage(product, contentMode: contentMode)
                 .frame(height: Constants.imageHeight)
             Text("\(AmountFormat.number(product.price))원")
                 .typography(.title3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .frame(minHeight: Constants.priceHeight)
-            if let link = product.link {
-                self.linkBox(link)
+            if let link = product.link, let url = ShouldIBuyPost.Product.webURL(for: link) {
+                self.linkBox(link, destination: url)
             }
         }
     }
 
-    private func productImage(url: URL?, contentMode: ContentMode) -> some View {
+    private func productImage(_ product: ShouldIBuyPost.Product, contentMode: ContentMode) -> some View {
         let shape = RoundedRectangle(cornerRadius: GroupHomeUnlistedValue.productImageRadius)
         return Group {
-            if let url {
+            if let data = product.imageData, let image = UIImage(data: data) {
+                Color.bgPrimary.overlay {
+                    Image(uiImage: image).resizable().scaledToFit()
+                }
+            } else if let url = product.imageURL {
                 // 사진 영역 크기는 고정하고, 사진은 잘리지 않게 맞춘다. 남는 여백은 사진 가장자리 색으로 채운다.
                 FittedProductImage(url: url)
             } else {
@@ -284,10 +288,8 @@ struct ShouldIBuyDetailView: View {
         }
     }
 
-    private func linkBox(_ link: String) -> some View {
-        Button {
-            self.viewModel.showComingSoon()
-        } label: {
+    private func linkBox(_ link: String, destination: URL) -> some View {
+        Link(destination: destination) {
             HStack(spacing: .s8) {
                 IconView(.link, size: .s20)
                     .foregroundStyle(.textIconTertiary)
@@ -435,7 +437,7 @@ private extension ToolbarContent {
     }
 }
 
-// MARK: - 밀어서 뒤로 가기
+// MARK: - UINavigationController + @retroactive UIGestureRecognizerDelegate
 
 /// 뒤로 버튼을 숨겨도 화면 왼쪽 끝을 밀어 뒤로 갈 수 있게 한다.
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {

@@ -63,7 +63,7 @@ public extension InMemoryShouldIBuyPostRepository {
             groupID: "group-1",
             groupName: "자취생 모임",
             commentCount: 0,
-            voteType: .single(ShouldIBuyPost.Product(imageURL: nil, price: 89_000)),
+            voteType: .single(ShouldIBuyPost.Product(imageURL: nil, price: 89000)),
             title: "에어프라이어 살까?",
             content: "자취하면서 배달을 너무 많이 시켜서 요리 좀 해 보려고",
             voteStatus: VoteStatus(firstCount: 1, secondCount: 0)
@@ -88,7 +88,7 @@ public extension InMemoryShouldIBuyPostRepository {
             content: "이번 달 목표 지키면 나한테 주는 선물로 사고 싶어",
             voteStatus: VoteStatus(firstCount: 4, secondCount: 2),
             isMine: true
-        ),
+        )
     ]
 }
 

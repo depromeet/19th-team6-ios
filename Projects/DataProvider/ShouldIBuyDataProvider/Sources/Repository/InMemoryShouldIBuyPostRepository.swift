@@ -25,6 +25,10 @@ public actor InMemoryShouldIBuyPostRepository {
         self.posts = posts
     }
 
+    public func prepend(_ posts: [ShouldIBuyPost]) {
+        self.posts.insert(contentsOf: posts, at: 0)
+    }
+
     /// 글의 위치를 찾는다. 없으면 오류를 던진다.
     private func index(of postID: ShouldIBuyPost.ID) throws -> Int {
         guard let index = self.posts.firstIndex(where: { $0.id == postID }) else {
