@@ -11,6 +11,15 @@ public struct LedgerHomeView: View {
     /// 홈 상태.
     @State private var viewModel: LedgerHomeViewModel
 
+    /// 목표 금액 시트를 띄웠는지.
+    @State private var isShowingGoalSheet = false
+
+    /// 목표 금액 시트의 내용 높이.
+    @State private var goalSheetHeight: CGFloat = 0
+
+    /// 홈 아래에 띄울 토스트 글자.
+    @State private var toastMessage: String?
+
     /// 홈 화면을 만든다.
     public init(viewModel: LedgerHomeViewModel) {
         self._viewModel = State(initialValue: viewModel)
@@ -18,20 +27,50 @@ public struct LedgerHomeView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: .s12) {
-                HomeCalendarCard(viewModel: self.viewModel)
+            VStack(spacing: 0) {
+                LedgerSummaryHeader(viewModel: self.viewModel) {
+                    self.isShowingGoalSheet = true
+                } onTapUnavailable: {
+                    self.toastMessage = "준비 중이에요"
+                }
 
-                DailyTransactionsCard(
-                    expenses: self.viewModel.expenses,
-                    incomes: self.viewModel.incomes,
-                    totalExpense: self.viewModel.dailyExpense,
-                    justAddedIDs: self.viewModel.justAddedIDs
-                )
+                VStack(spacing: .s12) {
+                    HomeCalendarCard(viewModel: self.viewModel)
+
+                    DailyTransactionsCard(
+                        expenses: self.viewModel.expenses,
+                        incomes: self.viewModel.incomes,
+                        totalExpense: self.viewModel.dailyExpense,
+                        justAddedIDs: self.viewModel.justAddedIDs
+                    )
+                }
+                .padding(.horizontal, .s16)
+                .padding(.vertical, .s16)
             }
-            .padding(.horizontal, .s16)
-            .padding(.vertical, .s12)
         }
         .background(Color.bgPrimary.ignoresSafeArea())
+        .sheet(isPresented: self.$isShowingGoalSheet) {
+            GoalSettingSheet(
+                currentAmount: self.viewModel.currentBudget?.amount ?? 0,
+                month: self.viewModel.currentMonth,
+                numberOfDays: self.viewModel.currentMonthDays
+            ) { amount in
+                let month = self.viewModel.currentMonth
+                Task {
+                    await self.viewModel.changeMonthlyGoal(to: amount)
+                    self.toastMessage = "\(month)월 목표를 \(amount.formatted())원으로 바꿨어요"
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                self.goalSheetHeight = height
+            }
+            .presentationDetents([.height(max(self.goalSheetHeight, 300))])
+            .presentationCornerRadius(24)
+            .presentationBackground(.bgWt)
+        }
+        .dsToast(self.$toastMessage)
         .task {
             await self.viewModel.loadIfNeeded()
         }

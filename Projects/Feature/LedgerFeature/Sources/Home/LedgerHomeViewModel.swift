@@ -67,15 +67,34 @@ public final class LedgerHomeViewModel {
     /// 내역추가에서 방금 기록한 내역. '방금' 표시를 붙이고 10초 뒤 비운다.
     private(set) var justAddedIDs: Set<Transaction.ID> = []
 
+    // MARK: 상단 요약
+
+    /// 상단 요약이 오늘 기준인지 이달 기준인지.
+    var summaryPeriod: SummaryPeriod = .today
+
+    /// 이번 달 목표. 불러오기 전이거나 정하지 않았으면 `nil`.
+    private(set) var currentBudget: MonthlyBudget?
+
+    /// 오늘 지출 합계(원).
+    private(set) var todayExpense = 0
+
+    /// 이번 달 1일부터 오늘까지 지출 합계(원).
+    private(set) var monthExpense = 0
+
+    /// 목표를 저장하는 곳.
+    @ObservationIgnored private let budgetRepository: (any BudgetRepository)?
+
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
         fetchDailyTransactions: any FetchDailyTransactionsUseCase,
+        budgetRepository: (any BudgetRepository)? = nil,
         calendar: Calendar = .current,
         now: Date = Date()
     ) {
         self.fetchMonthlyAchievement = fetchMonthlyAchievement
         self.fetchDailyTransactions = fetchDailyTransactions
+        self.budgetRepository = budgetRepository
         self.calendar = calendar
 
         let today = calendar.startOfDay(for: now)
@@ -143,7 +162,8 @@ extension LedgerHomeViewModel {
 
         async let achievements: Void = self.fetchAchievements(aroundWeekContaining: date)
         async let transactions: Void = self.fetchTransactions(on: date)
-        _ = await (achievements, transactions)
+        async let summary: Void = self.fetchSummary()
+        _ = await (achievements, transactions, summary)
     }
 }
 
@@ -367,5 +387,97 @@ public extension LedgerHomeViewModel {
         }
 
         self.justAddedIDs = []
+    }
+}
+
+// MARK: - SummaryPeriod
+
+/// 상단 요약의 기준 기간.
+enum SummaryPeriod: Hashable, CaseIterable, Sendable {
+
+    case today
+    case month
+
+    var title: String {
+        switch self {
+        case .today: "오늘"
+        case .month: "이달"
+        }
+    }
+}
+
+extension LedgerHomeViewModel {
+
+    /// 지금 기간의 목표 금액. 목표가 없으면 `nil`.
+    var summaryGoal: Int? {
+        guard let budget = self.currentBudget else {
+            return nil
+        }
+
+        switch self.summaryPeriod {
+        case .today: return budget.dailyGoal(calendar: self.calendar)
+        case .month: return budget.amount
+        }
+    }
+
+    /// 지금 기간에 쓴 금액.
+    var summarySpent: Int {
+        switch self.summaryPeriod {
+        case .today: self.todayExpense
+        case .month: self.monthExpense
+        }
+    }
+
+    /// 목표에서 쓴 금액을 뺀 값. 음수면 넘긴 금액이다.
+    var summaryRemaining: Int {
+        (self.summaryGoal ?? 0) - self.summarySpent
+    }
+
+    /// 목표를 넘겼는지.
+    var isOverGoal: Bool {
+        self.summaryRemaining < 0
+    }
+
+    /// 남은 비율(0~100, 반올림). 남은 금액이 조금이라도 있으면 1 이상이다.
+    var remainingPercent: Int {
+        guard let goal = self.summaryGoal, goal > 0, self.summaryRemaining > 0 else {
+            return 0
+        }
+
+        let percent = Int((Double(self.summaryRemaining) / Double(goal) * 100).rounded())
+        return min(max(percent, 1), 100)
+    }
+
+    /// 이번 달 일수.
+    var currentMonthDays: Int {
+        self.calendar.range(of: .day, in: .month, for: self.today)?.count ?? 30
+    }
+
+    /// 이번 달 목표와 지출을 불러온다. 선택 날짜와 상관없이 오늘이 기준이다.
+    private func fetchSummary() async {
+        guard let result = try? await self.fetchMonthlyAchievement.execute(
+            year: self.currentYear,
+            month: self.currentMonth
+        ) else {
+            return
+        }
+
+        self.currentBudget = result.budget
+        self.todayExpense = result.days
+            .first { self.calendar.isDate($0.summary.date, inSameDayAs: self.today) }?
+            .summary.expense ?? 0
+        self.monthExpense = result.days
+            .filter { $0.summary.date <= self.today }
+            .reduce(0) { $0 + $1.summary.expense }
+    }
+
+    /// 이번 달 목표를 바꾸고 캘린더와 요약을 다시 불러온다.
+    func changeMonthlyGoal(to amount: Int) async {
+        let budget = MonthlyBudget(year: self.currentYear, month: self.currentMonth, amount: amount)
+        try? await self.budgetRepository?.save(budget)
+
+        async let todayWeek: Void = self.fetchAchievements(aroundWeekContaining: self.today)
+        async let selected: Void = self.reloadForSelectedDate()
+        _ = await (todayWeek, selected)
     }
 }
