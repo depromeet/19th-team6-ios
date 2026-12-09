@@ -10,7 +10,7 @@ public extension InMemoryGroupRepository {
     static let sampleGroups: [GroupSummary] = [
         ("우리의 절약방", "group-savings"),
         ("자취생 모임", "group-living-alone"),
-        ("디프만", "group-depromeet"),
+        ("디프만", "group-depromeet")
     ]
         .enumerated()
         .map { index, item in

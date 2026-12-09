@@ -76,7 +76,7 @@ struct ShouldIBuyCardView: View {
     private func productImages(_ voteType: ShouldIBuyPost.VoteType) -> some View {
         switch voteType {
         case let .single(product):
-            self.productImage(url: product.imageURL, contentMode: .fit)
+            self.productImage(product, contentMode: .fit)
         case let .choice(optionA, optionB):
             HStack(alignment: .top, spacing: .s8) {
                 self.choiceOption(optionA, badge: "A")
@@ -88,7 +88,7 @@ struct ShouldIBuyCardView: View {
     /// A/B 선택지 하나. 이미지 아래에 그 물건의 가격을 보여 준다.
     private func choiceOption(_ product: ShouldIBuyPost.Product, badge: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: .s8) {
-            self.productImage(url: product.imageURL, contentMode: .fill)
+            self.productImage(product, contentMode: .fill)
                 .frame(height: Constants.choiceImageHeight)
                 .overlay(alignment: .topLeading) {
                     self.optionBadge(badge)
@@ -107,10 +107,14 @@ struct ShouldIBuyCardView: View {
 
     /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장. 이미지가 없으면 가운데에 캐릭터를 보여 준다.
     @ViewBuilder
-    private func productImage(url: URL?, contentMode: ContentMode) -> some View {
+    private func productImage(_ product: ShouldIBuyPost.Product, contentMode: ContentMode) -> some View {
         let shape = RoundedRectangle(cornerRadius: GroupHomeUnlistedValue.productImageRadius)
         Group {
-            if let url {
+            if let data = product.imageData, let image = UIImage(data: data) {
+                Color.bgPrimary.overlay {
+                    Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+                }
+            } else if let url = product.imageURL {
                 RemoteImageView(url: url, contentMode: contentMode)
             } else {
                 Color.bgPrimary
@@ -193,8 +197,17 @@ struct ShouldIBuyCardView: View {
                 .typography(.caption1)
                 .foregroundStyle(.textIconSecondary)
             if case let .single(product) = post.voteType {
-                self.priceText(product.price)
-                    .padding(.top, .s4)
+                HStack {
+                    self.priceText(product.price)
+                    Spacer()
+                    if let deadline = post.deadline {
+                        let hours = Int(ceil(deadline.timeIntervalSinceNow / 3600))
+                        Text(hours > 0 ? "\(hours)시간 남음" : "투표 마감")
+                            .typography(.caption1)
+                            .foregroundStyle(.textIconSecondary)
+                    }
+                }
+                .padding(.top, .s4)
             }
         }
         .lineLimit(1)

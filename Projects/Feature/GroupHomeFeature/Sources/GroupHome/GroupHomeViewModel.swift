@@ -18,7 +18,9 @@ public final class GroupHomeViewModel {
     var currentPostID: ShouldIBuyPost.ID?
 
     /// 상단에 나열할 그룹.
-    private(set) var groups: [GroupSummary] = []
+    public private(set) var groups: [GroupSummary] = []
+
+    public var isShowingCompose = false
 
     /// 투표 중인 살까말까.
     private(set) var posts: [ShouldIBuyPost] = []
@@ -142,8 +144,16 @@ public final class GroupHomeViewModel {
         }
     }
 
-    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
-    func startWritingPost() {}
+    public func startWritingPost() {
+        self.isShowingCompose = true
+    }
+
+    public func didPublishPost(id: ShouldIBuyPost.ID) async {
+        guard let posts = try? await self.fetchVotingPosts.execute() else { return }
+        self.posts = posts
+        self.selectedTab = .shouldIBuy
+        self.currentPostID = id
+    }
 }
 
 // MARK: - 페이저 표시 값
