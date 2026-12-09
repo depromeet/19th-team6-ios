@@ -101,6 +101,12 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
         self.posts[index].voteStatus = newStatus
         return newStatus
     }
+
+    /// 투표를 마감한다. 투표 중인 글 목록에서 뺀다.
+    public func closeVoting(postID: ShouldIBuyPost.ID) async throws {
+        let index = try self.index(of: postID)
+        self.posts.remove(at: index)
+    }
 }
 
 // MARK: - InMemoryShouldIBuyPostRepositoryError

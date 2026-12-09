@@ -48,3 +48,36 @@ extension VoteUseCaseImpl: VoteUseCase {
         }
     }
 }
+
+// MARK: - CloseVotingUseCase
+
+/// 내 살까말까의 투표를 마감하는 규약.
+public protocol CloseVotingUseCase: Sendable {
+
+    /// 투표를 마감한다.
+    func execute(postID: ShouldIBuyPost.ID) async throws
+}
+
+// MARK: - CloseVotingUseCaseImpl
+
+/// 저장소에 투표 마감을 맡기는 구현.
+public struct CloseVotingUseCaseImpl {
+
+    /// 살까말까 글 저장소.
+    private let repository: any ShouldIBuyPostRepository
+
+    /// 저장소를 받아 만든다.
+    public init(repository: any ShouldIBuyPostRepository) {
+        self.repository = repository
+    }
+}
+
+// MARK: - CloseVotingUseCase
+
+extension CloseVotingUseCaseImpl: CloseVotingUseCase {
+
+    /// 저장소에서 투표를 마감한다.
+    public func execute(postID: ShouldIBuyPost.ID) async throws {
+        try await self.repository.closeVoting(postID: postID)
+    }
+}

@@ -19,6 +19,25 @@ public struct GroupHomeView: View {
 
     /// 뷰 본문.
     public var body: some View {
+        NavigationStack {
+            self.home
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(item: self.detailPostID) { _ in
+                    ShouldIBuyDetailView(viewModel: self.viewModel)
+                }
+        }
+    }
+
+    /// 상세로 연 글의 식별자 바인딩.
+    private var detailPostID: Binding<ShouldIBuyPost.ID?> {
+        Binding(
+            get: { self.viewModel.detailPostID },
+            set: { self.viewModel.detailPostID = $0 }
+        )
+    }
+
+    /// 그룹 홈 본문.
+    private var home: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("그룹")
@@ -87,14 +106,13 @@ public struct GroupHomeView: View {
         )
     }
 
-    /// 섹션 제목과 토글.
+    /// 섹션 제목. 시연 범위 밖이라 살까말까 / 소비랭킹 토글은 뺐다.
     private var sectionHeader: some View {
         HStack(spacing: .s4) {
             self.sectionTitle
                 .lineLimit(1)
                 .minimumScaleFactor(Constants.sectionTitleMinimumScale)
             Spacer(minLength: 0)
-            self.tabToggle
         }
     }
 

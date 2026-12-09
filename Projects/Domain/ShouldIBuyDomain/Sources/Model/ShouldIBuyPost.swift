@@ -32,6 +32,9 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
     /// 선택지별 득표 수와 내 선택. 투표하거나 취소하면 바뀐다.
     public var voteStatus: VoteStatus
 
+    /// 내가 쓴 글인지.
+    public let isMine: Bool
+
     /// 살까말까 글을 만든다.
     public init(
         id: String,
@@ -42,7 +45,8 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
         voteType: VoteType,
         title: String,
         content: String,
-        voteStatus: VoteStatus
+        voteStatus: VoteStatus,
+        isMine: Bool = false
     ) {
         self.id = id
         self.author = author
@@ -53,6 +57,7 @@ public struct ShouldIBuyPost: Identifiable, Sendable {
         self.title = title
         self.content = content
         self.voteStatus = voteStatus
+        self.isMine = isMine
     }
 }
 
@@ -84,10 +89,14 @@ public extension ShouldIBuyPost {
         /// 상품 가격(원).
         public let price: Int
 
+        /// 상품 링크. 없으면 `nil`.
+        public let link: String?
+
         /// 물건을 만든다.
-        public init(imageURL: URL?, price: Int) {
+        public init(imageURL: URL?, price: Int, link: String? = nil) {
             self.imageURL = imageURL
             self.price = price
+            self.link = link
         }
     }
 }
