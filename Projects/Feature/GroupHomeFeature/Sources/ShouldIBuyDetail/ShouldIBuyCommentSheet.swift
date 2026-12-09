@@ -310,7 +310,7 @@ private extension ShouldIBuyCommentSheet {
             "태훈": Color(red: 91 / 255, green: 127 / 255, blue: 184 / 255),
             "윤재": Color(red: 184 / 255, green: 74 / 255, blue: 74 / 255),
             "채연": Color(red: 141 / 255, green: 111 / 255, blue: 209 / 255),
-            "나": Color(red: 38 / 255, green: 121 / 255, blue: 104 / 255),
+            "나": Color(red: 38 / 255, green: 121 / 255, blue: 104 / 255)
         ]
     }
 }

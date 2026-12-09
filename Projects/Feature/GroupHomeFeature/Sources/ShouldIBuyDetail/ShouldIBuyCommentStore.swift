@@ -117,23 +117,23 @@ private extension ShouldIBuyCommentStore {
         ("비공개", .first, .privateFromOtherGroup, 25, true),
         ("채연", .second, .text("다음 달에 더 싸질 수도 있어"), 12, false),
         ("채연", .first, .text("근데 할인 이번 주까지면 사는 게 맞는 듯ㅋㅋ"), 5, false),
-        ("윤재", .first, .text("나 이거 써봤는데 진짜 좋아"), 3, false),
+        ("윤재", .first, .text("나 이거 써봤는데 진짜 좋아"), 3, false)
     ]
 
     /// 시연 시나리오 글마다 따로 둔 댓글. 개수는 글의 댓글 수와 같다.
     static let seedLinesByPostID: [ShouldIBuyPost.ID: [SeedLine]] = [
         "post-headphone": [
             ("태훈", .first, .text("통학 길면 노캔 헤드폰은 필수지"), 150, false),
-            ("윤재", .second, .text("지금 거 멀쩡하면 좀 더 버텨 봐"), 80, false),
+            ("윤재", .second, .text("지금 거 멀쩡하면 좀 더 버텨 봐"), 80, false)
         ],
         "post-headphone-ab": [
-            ("서연", .second, .text("B가 노캔이 훨씬 좋대"), 300, false),
+            ("서연", .second, .text("B가 노캔이 훨씬 좋대"), 300, false)
         ],
         "post-switch": [
             ("서연", .second, .text("게임기 사면 주말에 밖에 안 나가잖아"), 110, false),
             ("비공개", .first, .privateFromOtherGroup, 90, true),
-            ("태훈", .first, .text("당장 사서 나랑 포켓몬 ㄱ"), 60, false),
-        ],
+            ("태훈", .first, .text("당장 사서 나랑 포켓몬 ㄱ"), 60, false)
+        ]
     ]
 
     /// 댓글 수만큼 시드를 만든다. 시스템 줄은 세지 않는다.

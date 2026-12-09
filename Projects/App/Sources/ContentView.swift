@@ -60,9 +60,13 @@ struct ContentView: View {
         )
     }()
 
+    private static let postRepository = InMemoryShouldIBuyPostRepository()
+
+    @State private var publishedPostID: ShouldIBuyPost.ID?
+
     /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
     @State private var groupHomeViewModel: GroupHomeViewModel = {
-        let postRepository = InMemoryShouldIBuyPostRepository()
+        let postRepository = Self.postRepository
 
         return GroupHomeViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
@@ -96,7 +100,7 @@ struct ContentView: View {
                 Color.clear
             } label: {
                 Label {
-                    Text("내역 추가")
+                    Text(self.selectedTab == .share ? "살까말까 작성" : "내역 추가")
                 } icon: {
                     Image(icon: .plus, size: .s28, color: .brand500)
                 }
@@ -114,8 +118,9 @@ struct ContentView: View {
             switch previousTab {
             case .ledger:
                 self.isShowingAddTransaction = true
-            case .share, .my, .addTransaction:
-                // TODO: 공유 탭이면 살까말까 작성 띄우기
+            case .share:
+                self.groupHomeViewModel.startWritingPost()
+            case .my, .addTransaction:
                 self.toastMessage = "준비 중이에요"
             }
         }
@@ -140,6 +145,19 @@ struct ContentView: View {
                 self.addedTransactionIDs = ids
             }
         }
+        .fullScreenCover(isPresented: self.$groupHomeViewModel.isShowingCompose, onDismiss: {
+            guard let postID = self.publishedPostID else { return }
+            self.publishedPostID = nil
+            Task {
+                await self.groupHomeViewModel.didPublishPost(id: postID)
+                self.toastMessage = "살까말까를 올렸어요"
+            }
+        }) {
+            ShouldIBuyComposeView(groups: self.groupHomeViewModel.groups) { posts in
+                await Self.postRepository.prepend(posts)
+                self.publishedPostID = posts.first?.id
+            }
+        }
         .dsToast(self.$toastMessage, bottomPadding: 96)
     }
 
@@ -154,11 +172,7 @@ struct ContentView: View {
 
     /// `+` 탭의 역할. iOS 27부터는 `.prominent`가 탭바 오른쪽에 떨어진 버튼으로 그린다.
     private var addTransactionRole: TabRole {
-        if #available(iOS 27.0, *) {
-            return .prominent
-        }
-
-        return .search
+        .search
     }
 }
 
