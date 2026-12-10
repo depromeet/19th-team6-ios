@@ -62,6 +62,9 @@ struct ContentView: View {
 
     private static let postRepository = InMemoryShouldIBuyPostRepository()
 
+    /// 채팅방 대화 저장소. 앱 전체에 한 벌만 둔다.
+    @State private var chatStore = ChatStore()
+
     @State private var publishedPostID: ShouldIBuyPost.ID?
 
     /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
@@ -87,7 +90,9 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.group) {
-                GroupHomeView(viewModel: self.groupHomeViewModel)
+                GroupHomeView(viewModel: self.groupHomeViewModel) { group in
+                    AnyView(ChatRoomView(group: group, environment: self.chatRoomEnvironment))
+                }
             } label: {
                 self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
             }
@@ -140,6 +145,18 @@ struct ContentView: View {
             }
         }
         .dsToast(self.$toastMessage, bottomPadding: 96)
+    }
+
+    /// 채팅방 화면들에 넣을 저장소 묶음.
+    private var chatRoomEnvironment: ChatRoomEnvironment {
+        let groupHomeViewModel = self.groupHomeViewModel
+        return ChatRoomEnvironment(
+            chatStore: self.chatStore,
+            postRepository: Self.postRepository,
+            transactionRepository: Self.transactionRepository,
+            categoryRepository: Self.categoryRepository,
+            reloadGroupHome: { await groupHomeViewModel.reloadPosts() }
+        )
     }
 
     /// 탭 칸의 이름과 아이콘을 표시한다.

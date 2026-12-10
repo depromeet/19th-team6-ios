@@ -12,9 +12,19 @@ public struct GroupHomeView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
+    /// 방을 눌렀을 때 밀어 넣을 채팅방 화면. 앱이 만들어 넣는다.
+    private let groupDestination: (GroupSummary) -> AnyView
+
+    /// 방 목록에서 연 방의 식별자.
+    @State private var openedGroupID: GroupSummary.ID?
+
     /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel) {
+    public init(
+        viewModel: GroupHomeViewModel,
+        groupDestination: @escaping (GroupSummary) -> AnyView = { _ in AnyView(EmptyView()) }
+    ) {
         self.viewModel = viewModel
+        self.groupDestination = groupDestination
     }
 
     /// 뷰 본문.
@@ -24,6 +34,11 @@ public struct GroupHomeView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(item: self.detailPostID) { _ in
                     ShouldIBuyDetailView(viewModel: self.viewModel)
+                }
+                .navigationDestination(item: self.$openedGroupID) { groupID in
+                    if let group = self.viewModel.groups.first(where: { $0.id == groupID }) {
+                        self.groupDestination(group)
+                    }
                 }
         }
     }
@@ -72,7 +87,12 @@ public struct GroupHomeView: View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: .s12) {
                 ForEach(self.viewModel.groups) { group in
-                    self.groupItem(group)
+                    Button {
+                        self.openedGroupID = group.id
+                    } label: {
+                        self.groupItem(group)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
