@@ -37,8 +37,6 @@ struct ChatRoomView: View {
     /// 저장소들.
     let environment: ChatRoomEnvironment
 
-    @Environment(\.dismiss) private var dismiss
-
     /// 채팅방을 연 시각. 미리 넣은 메시지 시각을 여기서 뺀다.
     @State private var openedAt = Date()
 
@@ -78,46 +76,30 @@ struct ChatRoomView: View {
             }
         }
         .background(.bgPrimary)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: .s4) {
-                    Button {
-                        self.dismiss()
-                    } label: {
-                        IconView(.chevronLeft, size: .s24)
-                            .foregroundStyle(.textIconPrimaryBk)
-                    }
-                    .padding(.trailing, .s4)
-                    Text(self.group.name)
-                        .typography(.body2, weight: .semibold)
-                        .foregroundStyle(.textIconPrimaryBk)
-                    Text(ChatSeed.memberCount(roomID: self.group.id), format: .number)
-                        .typography(.body2, weight: .semibold)
-                        .foregroundStyle(.textIconTertiary)
-                }
-                .fixedSize()
+        .plainHeader {
+            HStack(spacing: .s4) {
+                Text(self.group.name)
+                    .foregroundStyle(.textIconPrimaryBk)
+                Text(ChatSeed.memberCount(roomID: self.group.id), format: .number)
+                    .foregroundStyle(.textIconTertiary)
             }
-            .plainChatToolbarBackground()
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    self.isShowingShouldIBuyList = true
-                } label: {
-                    Image(icon: .salkka, size: .s24)
-                }
-                Button {
-                    self.isShowingDailySpending = true
-                } label: {
-                    Image(icon: .receipt, size: .s24)
-                }
-                Button {
-                    self.toastMessage = "준비 중이에요"
-                } label: {
-                    Image(icon: .setting, size: .s24)
-                }
+            .typography(.body2, weight: .semibold)
+        } actions: {
+            PlainHeaderButton {
+                self.isShowingShouldIBuyList = true
+            } label: {
+                Image(icon: .salkka, size: .s24)
             }
-            .plainChatToolbarBackground()
+            PlainHeaderButton {
+                self.isShowingDailySpending = true
+            } label: {
+                Image(icon: .receipt, size: .s24)
+            }
+            PlainHeaderButton {
+                self.toastMessage = "준비 중이에요"
+            } label: {
+                Image(icon: .setting, size: .s24)
+            }
         }
         .navigationDestination(isPresented: self.$isShowingShouldIBuyList) {
             ChatShouldIBuyListView(group: self.group, environment: self.environment)
@@ -162,32 +144,33 @@ struct ChatRoomView: View {
                 }
                 .padding(.horizontal, .s16)
                 .padding(.vertical, .s12)
+                // 여백까지 포함한 맨 아래 표시. 새 메시지가 붙으면 여기로 내린다.
+                Color.clear
+                    .frame(height: 1)
+                    .id(Self.bottomID)
             }
-            .defaultScrollAnchor(.bottom)
+            // 처음 열 때와 사진이 늦게 불려 높이가 바뀔 때도 맨 아래에 붙어 있게 한다.
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollDismissesKeyboard(.interactively)
             .onTapGesture {
                 self.isInputFocused = false
                 withAnimation { self.isShowingAttachMenu = false }
             }
-            .onAppear {
-                guard let lastID = self.messages.last?.id else { return }
-                proxy.scrollTo(lastID, anchor: .bottom)
+            .onChange(of: self.messages.count) {
+                // 새 메시지가 자리를 잡은 뒤에 내려야 맨 아래 여백까지 보인다.
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(100))
-                    proxy.scrollTo(lastID, anchor: .bottom)
-                }
-            }
-            .onChange(of: self.messages.count) {
-                guard let lastID = self.messages.last?.id else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(50))
                     withAnimation {
-                        proxy.scrollTo(lastID, anchor: .bottom)
+                        proxy.scrollTo(Self.bottomID, anchor: .bottom)
                     }
                 }
             }
         }
     }
+
+    /// 대화 맨 아래 표시의 id.
+    private static let bottomID = "chat-bottom"
 
     /// 앞 메시지와 날짜가 다른지.
     private func startsNewDay(at index: Int) -> Bool {
@@ -261,7 +244,7 @@ struct ChatRoomView: View {
             .padding(.leading, .s16)
             .padding(.trailing, .s4)
             .frame(minHeight: 44)
-            .background(.bgSecondary, in: .capsule)
+            .background(.bgPrimary, in: .capsule)
         }
         .padding(.horizontal, .s16)
         .padding(.vertical, .s12)

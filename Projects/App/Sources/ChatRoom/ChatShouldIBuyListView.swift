@@ -115,9 +115,9 @@ struct ChatShouldIBuyListView: View {
                 .buttonStyle(.plain)
             }
         }
-        .background(.bgWt)
+        .background(.bgPrimary)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.borderSubtle).frame(height: 1)
+            Rectangle().fill(Color.borderDefault).frame(height: 1)
         }
     }
 
@@ -221,7 +221,7 @@ struct ChatShouldIBuyListView: View {
             HStack(spacing: .s6) {
                 Text(name)
                     .typography(.caption1, weight: .medium)
-                    .foregroundStyle(.textIconPrimaryBk)
+                    .foregroundStyle(.textIconSecondary)
                 if let tag {
                     tag
                 }
@@ -238,10 +238,10 @@ struct ChatShouldIBuyListView: View {
     private var myTag: some View {
         Text("내 고민")
             .typography(.caption2, weight: .semibold)
-            .foregroundStyle(.brand600)
+            .foregroundStyle(.brand700)
             .padding(.horizontal, .s6)
             .padding(.vertical, .s2)
-            .background(.brand50, in: .capsule)
+            .background(.brand100, in: .capsule)
     }
 
     /// 상품 사진. 없으면 그리지 않는다.
@@ -398,6 +398,7 @@ struct ChatShouldIBuyListView: View {
         .lineLimit(1)
         .foregroundStyle(.textIconPrimaryWt)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .background(isMine ? Color.textIconTertiary : .bgDisabled, in: .capsule)
+        // 피그마는 마감된 글의 두 칸을 같은 색으로 두고, 내가 고른 쪽은 이름으로만 구분한다.
+        .background(.bgDisabled, in: .capsule)
     }
 }

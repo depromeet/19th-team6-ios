@@ -48,21 +48,21 @@ enum ChatBadge {
         }
     }
 
-    /// 글자 색.
+    /// 글자 색. 파랑·빨강은 DS에 공개 토큰이 없어 피그마 값(blue600 #4668C4, red600 #C44646)을 직접 쓴다.
     var foreground: Color {
         switch self {
-        case .voting: Color(red: 0.24, green: 0.38, blue: 0.85)
-        case .bought, .boughtB: .brand600
-        case .notBought: Color(red: 0.86, green: 0.24, blue: 0.24)
+        case .voting: Color(red: 0x46 / 255, green: 0x68 / 255, blue: 0xC4 / 255)
+        case .bought, .boughtB: .brand700
+        case .notBought: Color(red: 0xC4 / 255, green: 0x46 / 255, blue: 0x46 / 255)
         }
     }
 
-    /// 배경 색.
+    /// 배경 색. 파랑·빨강은 피그마 값(blue50 #ECF0FD, red50 #FDECEC)을 직접 쓴다.
     var background: Color {
         switch self {
-        case .voting: Color(red: 0.91, green: 0.94, blue: 1.0)
-        case .bought, .boughtB: .brand50
-        case .notBought: Color(red: 1.0, green: 0.92, blue: 0.92)
+        case .voting: Color(red: 0xEC / 255, green: 0xF0 / 255, blue: 0xFD / 255)
+        case .bought, .boughtB: .brand100
+        case .notBought: Color(red: 0xFD / 255, green: 0xEC / 255, blue: 0xEC / 255)
         }
     }
 }
