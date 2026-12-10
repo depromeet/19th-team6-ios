@@ -490,10 +490,12 @@ private struct SpendingShareCardView: View {
                         .frame(width: 40, height: 40)
                         .background(.bgSecondary, in: .circle)
                     VStack(alignment: .leading, spacing: .s2) {
+                        // 내용은 잘리지 않게 다 보이되, 너무 긴 글은 이 폭에서 말줄임한다.
                         Text(item.content)
                             .typography(.body3, weight: .medium)
                             .foregroundStyle(.textIconPrimaryBk)
                             .lineLimit(1)
+                            .frame(maxWidth: 120, alignment: .leading)
                         Text(item.date.formatted(.dateTime.month().day().locale(Locale(identifier: "ko_KR"))))
                             .typography(.caption2)
                             .foregroundStyle(.textIconTertiary)
@@ -504,10 +506,16 @@ private struct SpendingShareCardView: View {
                         .foregroundStyle(.textIconPrimaryBk)
                         .fixedSize()
                 }
+                // 가장 넓은 줄에 폭을 맞춰 금액이 오른쪽 끝에 정렬되게 한다.
+                .frame(maxWidth: .infinity)
             }
+
+            // 카드 최소 폭(240 - 좌우 여백 32).
+            Color.clear.frame(width: 208, height: 0)
         }
+        // 내용 폭만큼 카드를 키운다. 최소 240, 내용이 길면 더 넓어진다.
+        .fixedSize(horizontal: true, vertical: false)
         .padding(.s16)
-        .frame(width: 240)
         .background(.bgWt, in: .rect(cornerRadius: 20))
     }
 }
