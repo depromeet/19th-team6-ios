@@ -51,6 +51,9 @@ enum CatalogItem: String, CaseIterable {
     /// 모션.
     case motion
 
+    /// 글래스.
+    case glass
+
     /// 버튼 묶음.
     case button
 
@@ -64,7 +67,7 @@ enum CatalogItem: String, CaseIterable {
     case vote
 
     /// Foundation 항목들.
-    static let foundations: [CatalogItem] = [.color, .typography, .spacing, .icon, .motion]
+    static let foundations: [CatalogItem] = [.color, .typography, .spacing, .icon, .motion, .glass]
 
     /// Components 항목들.
     static let components: [CatalogItem] = [.button, .selection, .character, .vote]
@@ -82,6 +85,8 @@ enum CatalogItem: String, CaseIterable {
             "아이콘"
         case .motion:
             "모션"
+        case .glass:
+            "글래스"
         case .button:
             "버튼"
         case .selection:
@@ -107,6 +112,7 @@ extension CatalogItem {
         case .spacing: SpacingPage()
         case .icon: IconPage()
         case .motion: MotionPage()
+        case .glass: GlassPage()
         case .button: ButtonPage()
         case .selection: SelectionPage()
         case .character: CharacterPage()
