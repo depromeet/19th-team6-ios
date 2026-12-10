@@ -148,6 +148,15 @@ public final class GroupHomeViewModel {
         self.isShowingCompose = true
     }
 
+    /// 저장소에서 글을 다시 읽는다. 보던 글은 남아 있으면 그대로 둔다.
+    public func reloadPosts() async {
+        guard let posts = try? await self.fetchVotingPosts.execute() else { return }
+        self.posts = posts
+        if !posts.contains(where: { $0.id == self.currentPostID }) {
+            self.currentPostID = posts.first?.id
+        }
+    }
+
     public func didPublishPost(id: ShouldIBuyPost.ID) async {
         guard let posts = try? await self.fetchVotingPosts.execute() else { return }
         self.posts = posts
