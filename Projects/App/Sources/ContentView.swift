@@ -79,51 +79,32 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: self.$selectedTab) {
             Tab(value: AppTab.ledger) {
-                LedgerHomeView(viewModel: self.ledgerHomeViewModel)
+                LedgerHomeView(viewModel: self.ledgerHomeViewModel) {
+                    self.isShowingAddTransaction = true
+                }
             } label: {
                 self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
             }
 
-            Tab(value: AppTab.share) {
+            Tab(value: AppTab.group) {
                 GroupHomeView(viewModel: self.groupHomeViewModel)
             } label: {
-                self.tabLabel("공유", icon: self.selectedTab == .share ? .peopleFill : .people)
+                self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
+            }
+
+            Tab(value: AppTab.community) {
+                CommunityPlaceholderView()
+            } label: {
+                self.tabLabel("커뮤니티", icon: .chat)
             }
 
             Tab(value: AppTab.my) {
-                Text("마이")
+                MyPlaceholderView()
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
-
-            Tab(value: AppTab.addTransaction, role: self.addTransactionRole) {
-                Color.clear
-            } label: {
-                Label {
-                    Text(self.selectedTab == .share ? "살까말까 작성" : "내역 추가")
-                } icon: {
-                    Image(icon: .plus, size: .s28, color: .brand500)
-                }
-            }
         }
         .tint(.textIconPrimaryBk)
-        // `+`는 탭을 바꾸지 않는다. 눌리면 이전 탭으로 되돌리고 내역 추가만 띄운다.
-        .onChange(of: self.selectedTab) { previousTab, tab in
-            guard tab == .addTransaction else {
-                return
-            }
-
-            self.selectedTab = previousTab
-
-            switch previousTab {
-            case .ledger:
-                self.isShowingAddTransaction = true
-            case .share:
-                self.groupHomeViewModel.startWritingPost()
-            case .my, .addTransaction:
-                self.toastMessage = "준비 중이에요"
-            }
-        }
         .fullScreenCover(isPresented: self.$isShowingAddTransaction, onDismiss: {
             let ids = self.addedTransactionIDs
             guard !ids.isEmpty else {
@@ -161,18 +142,13 @@ struct ContentView: View {
         .dsToast(self.$toastMessage, bottomPadding: 96)
     }
 
-    /// 탭 칸의 라벨. 선택된 탭은 채움 아이콘을 넘긴다.
+    /// 탭 칸의 이름과 아이콘을 표시한다.
     private func tabLabel(_ title: String, icon: Icon) -> some View {
         Label {
             Text(title)
         } icon: {
             Image(icon: icon, size: .s24)
         }
-    }
-
-    /// `+` 탭의 역할. iOS 27부터는 `.prominent`가 탭바 오른쪽에 떨어진 버튼으로 그린다.
-    private var addTransactionRole: TabRole {
-        .search
     }
 }
 
@@ -184,14 +160,50 @@ private enum AppTab: Hashable {
     /// 가계부.
     case ledger
 
-    /// 공유.
-    case share
+    /// 그룹.
+    case group
+
+    /// 커뮤니티.
+    case community
 
     /// 마이.
     case my
+}
 
-    /// 탭바 오른쪽 `+`. 실제 탭 이동이 아니라, 내역 추가를 띄우는 버튼으로 작동시킴.
-    case addTransaction
+// MARK: - CommunityPlaceholderView
+
+// TODO: 커뮤니티 화면이 생기면 이 임시 뷰를 교체하기. 지금은 일단 여기 둔다.
+private struct CommunityPlaceholderView: View {
+
+    var body: some View {
+        Text("커뮤니티")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottomTrailing) {
+                GlassAddButton(accessibilityLabel: "커뮤니티 글 작성", tint: Constants.communityPostButtonTint) {
+                    // TODO: 커뮤니티 글 작성 화면이 생기면 여기서 띄우기
+                }
+                .padding([.bottom, .trailing], .s16)
+            }
+    }
+}
+
+// MARK: - MyPlaceholderView
+
+// TODO: 커뮤니티 화면이 생기면 이 임시 뷰를 교체하기. 지금은 일단 여기 둔다.
+private struct MyPlaceholderView: View {
+
+    var body: some View {
+        Text("마이")
+    }
+}
+
+// MARK: - Constants
+
+/// 커뮤니티 임시 화면의 버튼 색.
+private enum Constants {
+
+    // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
+    static let communityPostButtonTint = Color(red: 106 / 255, green: 135 / 255, blue: 202 / 255)
 }
 
 #Preview {

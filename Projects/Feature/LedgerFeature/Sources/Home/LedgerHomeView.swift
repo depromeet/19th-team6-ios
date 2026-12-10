@@ -11,6 +11,8 @@ public struct LedgerHomeView: View {
     /// 홈 상태.
     @State private var viewModel: LedgerHomeViewModel
 
+    private let onAddTransaction: (() -> Void)?
+
     /// 목표 금액 시트를 띄웠는지.
     @State private var isShowingGoalSheet = false
 
@@ -21,8 +23,9 @@ public struct LedgerHomeView: View {
     @State private var toastMessage: String?
 
     /// 홈 화면을 만든다.
-    public init(viewModel: LedgerHomeViewModel) {
+    public init(viewModel: LedgerHomeViewModel, onAddTransaction: (() -> Void)? = nil) {
         self._viewModel = State(initialValue: viewModel)
+        self.onAddTransaction = onAddTransaction
     }
 
     public var body: some View {
@@ -48,7 +51,14 @@ public struct LedgerHomeView: View {
                 .padding(.vertical, .s16)
             }
         }
+        .safeAreaPadding(.bottom, self.onAddTransaction == nil ? 0 : GlassAddButton.diameter + Space.s16.rawValue)
         .background(Color.bgPrimary.ignoresSafeArea())
+        .overlay(alignment: .bottomTrailing) {
+            if let onAddTransaction = self.onAddTransaction {
+                GlassAddButton(accessibilityLabel: "내역 추가", tint: .brand500, action: onAddTransaction)
+                    .padding([.bottom, .trailing], .s16)
+            }
+        }
         .sheet(isPresented: self.$isShowingGoalSheet) {
             GoalSettingSheet(
                 currentAmount: self.viewModel.currentBudget?.amount ?? 0,
