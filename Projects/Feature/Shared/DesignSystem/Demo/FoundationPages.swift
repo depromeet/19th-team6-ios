@@ -231,3 +231,144 @@ struct MotionPage: View {
         MotionPage()
     }
 }
+
+// MARK: - GlassPage
+
+/// 디자이너 확인용 글래스 견본. iOS 26 이상에서는 글래스 종류별로, 미만에서는 대신 쓸 반투명 배경별로 같은 버튼을 보여 준다.
+struct GlassPage: View {
+
+    var body: some View {
+        DemoPage {
+            if #available(iOS 26.0, *) {
+                self.header("iOS \(UIDevice.current.systemVersion) · Liquid Glass")
+                ForEach(GlassSample.liquidGlass) { sample in
+                    DemoSection(title: sample.title) {
+                        self.stage(isClear: sample.isClear, tint: sample.tint, iconColor: sample.iconColor)
+                    }
+                }
+            } else {
+                self.header("iOS \(UIDevice.current.systemVersion) · 글래스 대신 반투명 배경")
+                ForEach(FallbackSample.all) { sample in
+                    DemoSection(title: sample.title) {
+                        self.stage(fallback: sample.style, iconColor: sample.iconColor)
+                    }
+                }
+            }
+        }
+    }
+
+    /// 페이지 맨 위에 지금 OS를 적는다.
+    private func header(_ text: String) -> some View {
+        Text(text)
+            .typography(.body3, weight: .semibold)
+            .foregroundStyle(.textIconPrimaryBk)
+    }
+
+    /// 줄무늬 배경 위에 텍스트 버튼과 `+` 버튼을 나란히 올리고, 두 버튼에 같은 `dsGlass` 값을 준다.
+    private func stage(
+        isClear: Bool = false,
+        tint: Color? = nil,
+        fallback: AnyShapeStyle = AnyShapeStyle(.ultraThinMaterial),
+        iconColor: Color
+    ) -> some View {
+        ZStack {
+            HStack(spacing: 0) {
+                ForEach([Color.brand200, .bgWt, .brand500, .textIconPrimaryBk, .brand100], id: \.self) { color in
+                    color
+                }
+            }
+            HStack(spacing: .s16) {
+                Button {} label: {
+                    Text("텍스트 버튼")
+                        .typography(.body2, weight: .semibold)
+                        .foregroundStyle(.textIconPrimaryBk)
+                        .padding(.horizontal, .s20)
+                        .frame(height: Layout.capsuleHeight)
+                }
+                .dsGlass(isClear: isClear, tint: tint, isInteractive: true, fallbackBackground: fallback)
+                Button {} label: {
+                    IconView(.plus, size: .s28)
+                        .foregroundStyle(iconColor)
+                        .frame(width: Layout.circleSize, height: Layout.circleSize)
+                }
+                .dsGlass(in: .circle, isClear: isClear, tint: tint, isInteractive: true, fallbackBackground: fallback)
+            }
+        }
+        .frame(height: Layout.stageHeight)
+        .clipShape(RoundedRectangle(cornerRadius: .r12))
+    }
+}
+
+// MARK: - GlassSample
+
+/// iOS 26 이상에서 보여 줄 글래스 견본.
+private struct GlassSample: Identifiable {
+
+    /// 견본 이름.
+    let title: String
+
+    /// 투명한 글래스인지.
+    let isClear: Bool
+
+    /// 글래스에 입힐 색.
+    let tint: Color?
+
+    /// `+` 아이콘 색.
+    let iconColor: Color
+
+    var id: String {
+        self.title
+    }
+
+    /// 보여 줄 견본 목록.
+    static let liquidGlass: [GlassSample] = [
+        GlassSample(title: "Regular", isClear: false, tint: nil, iconColor: .brand500),
+        GlassSample(title: "Clear", isClear: true, tint: nil, iconColor: .brand500),
+        GlassSample(title: "Regular + brand500", isClear: false, tint: .brand500, iconColor: .textIconPrimaryWt),
+        GlassSample(title: "Clear + brand500", isClear: true, tint: .brand500, iconColor: .textIconPrimaryWt)
+    ]
+}
+
+// MARK: - FallbackSample
+
+/// iOS 26 미만에서 글래스 대신 보여 줄 배경 견본.
+private struct FallbackSample: Identifiable {
+
+    /// 견본 이름.
+    let title: String
+
+    /// 배경 스타일.
+    let style: AnyShapeStyle
+
+    /// `+` 아이콘 색.
+    let iconColor: Color
+
+    var id: String {
+        self.title
+    }
+
+    /// 보여 줄 견본 목록.
+    static let all: [FallbackSample] = [
+        FallbackSample(title: "Ultra Thin Material", style: AnyShapeStyle(.ultraThinMaterial), iconColor: .brand500),
+        FallbackSample(title: "Thin Material", style: AnyShapeStyle(.thinMaterial), iconColor: .brand500),
+        FallbackSample(title: "Regular Material", style: AnyShapeStyle(.regularMaterial), iconColor: .brand500),
+        FallbackSample(title: "Thick Material", style: AnyShapeStyle(.thickMaterial), iconColor: .brand500),
+        FallbackSample(title: "brand500", style: AnyShapeStyle(.brand500), iconColor: .textIconPrimaryWt)
+    ]
+}
+
+// MARK: - Layout
+
+/// 글래스 데모의 크기.
+private enum Layout {
+
+    static let capsuleHeight: CGFloat = 44
+    static let circleSize: CGFloat = 56
+    static let stageHeight: CGFloat = 120
+}
+
+#Preview("Glass") {
+    NavigationStack {
+        GlassPage()
+    }
+}
