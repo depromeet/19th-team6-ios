@@ -37,6 +37,8 @@ struct ChatRoomView: View {
     /// 저장소들.
     let environment: ChatRoomEnvironment
 
+    @Environment(\.dismiss) private var dismiss
+
     /// 채팅방을 연 시각. 미리 넣은 메시지 시각을 여기서 뺀다.
     @State private var openedAt = Date()
 
@@ -76,11 +78,18 @@ struct ChatRoomView: View {
             }
         }
         .background(.bgPrimary)
-        .toolbarRole(.editor)
-        .toolbar(.hidden, for: .tabBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 HStack(spacing: .s4) {
+                    Button {
+                        self.dismiss()
+                    } label: {
+                        IconView(.chevronLeft, size: .s24)
+                            .foregroundStyle(.textIconPrimaryBk)
+                    }
+                    .padding(.trailing, .s4)
                     Text(self.group.name)
                         .typography(.body2, weight: .semibold)
                         .foregroundStyle(.textIconPrimaryBk)
@@ -90,6 +99,7 @@ struct ChatRoomView: View {
                 }
                 .fixedSize()
             }
+            .plainChatToolbarBackground()
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
                     self.isShowingShouldIBuyList = true
@@ -107,6 +117,7 @@ struct ChatRoomView: View {
                     Image(icon: .setting, size: .s24)
                 }
             }
+            .plainChatToolbarBackground()
         }
         .navigationDestination(isPresented: self.$isShowingShouldIBuyList) {
             ChatShouldIBuyListView(group: self.group, environment: self.environment)

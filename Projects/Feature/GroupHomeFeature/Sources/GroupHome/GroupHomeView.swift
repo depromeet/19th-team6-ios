@@ -32,6 +32,8 @@ public struct GroupHomeView: View {
         NavigationStack {
             self.home
                 .toolbar(.hidden, for: .navigationBar)
+                // 탭바는 루트가 정한다. 밀어 넣은 화면이 스스로 숨기면 뒤로 온 뒤에야 탭바가 늦게 나타난다.
+                .toolbar(self.isShowingPushedScreen ? .hidden : .visible, for: .tabBar)
                 .navigationDestination(item: self.detailPostID) { _ in
                     ShouldIBuyDetailView(viewModel: self.viewModel)
                 }
@@ -41,6 +43,11 @@ public struct GroupHomeView: View {
                     }
                 }
         }
+    }
+
+    /// 상세나 채팅방을 밀어 넣었는지.
+    private var isShowingPushedScreen: Bool {
+        self.viewModel.detailPostID != nil || self.openedGroupID != nil
     }
 
     /// 상세로 연 글의 식별자 바인딩.
@@ -67,6 +74,7 @@ public struct GroupHomeView: View {
                     .padding(.bottom, .s24)
             }
         }
+        .scrollIndicators(.hidden)
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
         .overlay(alignment: .bottomTrailing) {

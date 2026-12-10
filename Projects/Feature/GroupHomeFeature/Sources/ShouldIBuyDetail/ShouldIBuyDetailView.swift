@@ -51,7 +51,6 @@ struct ShouldIBuyDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarRole(.editor)
-        .toolbar(.hidden, for: .tabBar)
         // 시스템 뒤로 버튼은 리퀴드 글래스 배경을 끌 수 없어 직접 그린다. 밀어서 뒤로 가기는 아래 UINavigationController 확장이 살린다.
         .navigationBarBackButtonHidden()
         .toolbar {

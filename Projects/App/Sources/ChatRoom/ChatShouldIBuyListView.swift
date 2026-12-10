@@ -82,10 +82,8 @@ struct ChatShouldIBuyListView: View {
             }
         }
         .background(.bgPrimary)
-        .navigationTitle("살까말까")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarRole(.editor)
-        .toolbar(.hidden, for: .tabBar)
+        .plainNavigationBar(title: "살까말까")
         .task {
             await self.load()
         }
