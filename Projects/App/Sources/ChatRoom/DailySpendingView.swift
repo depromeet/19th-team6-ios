@@ -49,10 +49,8 @@ struct DailySpendingView: View {
             .padding(.s16)
         }
         .background(.bgPrimary)
-        .navigationTitle("일일 소비")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarRole(.editor)
-        .toolbar(.hidden, for: .tabBar)
+        .plainNavigationBar(title: "일일 소비")
         .task {
             await self.load()
         }
