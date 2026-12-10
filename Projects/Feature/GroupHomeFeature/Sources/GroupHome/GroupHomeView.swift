@@ -33,7 +33,16 @@ public struct GroupHomeView: View {
                     .padding(.bottom, .s24)
             }
         }
+        .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
+        .overlay(alignment: .bottomTrailing) {
+            GlassAddButton(
+                accessibilityLabel: "살까말까 글 작성",
+                tint: Constants.writePostButtonTint,
+                action: self.viewModel.startWritingPost
+            )
+            .padding([.bottom, .trailing], .s16)
+        }
         .task {
             await self.viewModel.loadIfNeeded()
         }
@@ -153,7 +162,7 @@ public struct GroupHomeView: View {
 
 private extension GroupHomeView {
 
-    /// 그룹 홈 화면에서 쓰는 수치.
+    /// 그룹 홈 화면의 크기와 색.
     enum Constants {
 
         /// 상단 제목 영역의 높이.
@@ -167,5 +176,8 @@ private extension GroupHomeView {
 
         /// 섹션 제목이 한 줄에 들어가지 않을 때 줄일 수 있는 글자 크기 비율.
         static let sectionTitleMinimumScale = 0.7
+
+        // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
+        static let writePostButtonTint = Color(red: 216 / 255, green: 120 / 255, blue: 94 / 255)
     }
 }
