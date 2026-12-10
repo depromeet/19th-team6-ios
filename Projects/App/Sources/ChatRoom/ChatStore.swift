@@ -278,7 +278,11 @@ enum ChatSeed {
 
     static let me = ChatMember(name: "나", profileImageURL: profileURL("user-me"), isMe: true)
     static let seoyeon = ChatMember(name: "서연", profileImageURL: profileURL("user-seoyeon"))
-    static let taehun = ChatMember(name: "태훈", profileImageURL: nil)
+    /// 태훈 프로필. 피그마(2738:35070) 사진을 App 리소스에 넣었다.
+    static let taehun = ChatMember(
+        name: "태훈",
+        profileImageURL: Bundle.main.url(forResource: "profile-taehun", withExtension: "jpg")
+    )
     static let yunjae = ChatMember(name: "윤재", profileImageURL: profileURL("user-yunjae"))
     static let chaeyeon = ChatMember(name: "채연", profileImageURL: profileURL("user-chaeyeon"))
     static let minsu = ChatMember(name: "민수", profileImageURL: nil)
