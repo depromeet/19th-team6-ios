@@ -2,37 +2,18 @@ import SwiftUI
 
 import DesignSystem
 
-// MARK: - PlainHeader
+// MARK: - 툴바 리퀴드 글래스 끄기
 
-/// 글래스 없는 상단 바. 피그마대로 44pt 버튼을 간격 없이 붙이고 화면 끝에서 4pt 띄운다.
-/// 시스템 툴바는 버튼 간격과 끝 여백을 줄일 수 없어 직접 그린다.
-/// 밀어서 뒤로 가기는 GroupHomeFeature의 `UINavigationController` 확장이 살린다.
-struct PlainHeader<Title: View, Actions: View>: View {
+extension ToolbarContent {
 
-    /// 제목 자리.
-    @ViewBuilder let title: Title
-
-    /// 오른쪽 버튼들.
-    @ViewBuilder let actions: Actions
-
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        HStack(spacing: 0) {
-            PlainHeaderButton {
-                self.dismiss()
-            } label: {
-                IconView(.chevronLeft, size: .s24)
-            }
-            self.title
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            self.actions
+    /// iOS 26의 툴바 버튼 리퀴드 글래스 배경을 끈다. 그 전 버전은 그대로 둔다.
+    @ToolbarContentBuilder
+    func plainChatToolbarBackground() -> some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            self.sharedBackgroundVisibility(.hidden)
+        } else {
+            self
         }
-        .foregroundStyle(.textIconPrimaryBk)
-        .padding(.horizontal, .s4)
-        .frame(height: 54)
-        .background(.bgPrimary)
     }
 }
 
@@ -50,6 +31,7 @@ struct PlainHeaderButton<Label: View>: View {
     var body: some View {
         Button(action: self.action) {
             self.label
+                .foregroundStyle(.textIconPrimaryBk)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
@@ -57,19 +39,59 @@ struct PlainHeaderButton<Label: View>: View {
     }
 }
 
-// MARK: - View + plainHeader
+// MARK: - PlainNavigationBar
+
+/// 시스템 네비게이션 바에 글래스 없는 뒤로 버튼·제목·오른쪽 버튼을 단다.
+/// 시스템 뒤로 버튼은 글래스를 끌 수 없어 직접 그린다. 밀어서 뒤로 가기는 GroupHomeFeature의 `UINavigationController` 확장이 살린다.
+/// 오른쪽 버튼은 `ToolbarItem` 하나에 간격 없이 묶는다. 따로 두면 시스템이 버튼 사이를 벌린다.
+private struct PlainNavigationBar<Title: View, Actions: View>: ViewModifier {
+
+    /// 제목 자리.
+    let title: Title
+
+    /// 오른쪽 버튼들.
+    let actions: Actions
+
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(spacing: .s4) {
+                        Button {
+                            self.dismiss()
+                        } label: {
+                            IconView(.chevronLeft, size: .s24)
+                                .foregroundStyle(.textIconPrimaryBk)
+                        }
+                        .padding(.trailing, .s4)
+                        self.title
+                            .lineLimit(1)
+                    }
+                    .fixedSize()
+                }
+                .plainChatToolbarBackground()
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 0) {
+                        self.actions
+                    }
+                }
+                .plainChatToolbarBackground()
+            }
+    }
+}
 
 extension View {
 
-    /// 시스템 네비게이션 바를 숨기고 직접 그린 상단 바를 단다.
+    /// 글래스 없는 뒤로 버튼, 제목, 간격 없이 붙인 오른쪽 버튼을 단다.
     func plainHeader<Title: View, Actions: View>(
         @ViewBuilder title: () -> Title,
         @ViewBuilder actions: () -> Actions = { EmptyView() }
     ) -> some View {
-        let header = PlainHeader(title: title, actions: actions)
-        return self
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) { header }
+        modifier(PlainNavigationBar(title: title(), actions: actions()))
     }
 
     /// 제목 글자 하나짜리 상단 바.
@@ -77,6 +99,7 @@ extension View {
         self.plainHeader {
             Text(title)
                 .typography(.body2, weight: .semibold)
+                .foregroundStyle(.textIconPrimaryBk)
         }
     }
 }
