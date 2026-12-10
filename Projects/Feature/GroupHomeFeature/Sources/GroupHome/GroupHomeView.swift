@@ -103,6 +103,8 @@ public struct GroupHomeView: View {
                     .buttonStyle(.plain)
                 }
             }
+            // 썸네일 위로 튀어나온 안 읽은 수 뱃지가 잘리지 않게 한다.
+            .padding(.top, .s4)
         }
         .contentMargins(.horizontal, Space.s16.rawValue, for: .scrollContent)
         .scrollIndicators(.hidden)
@@ -114,6 +116,14 @@ public struct GroupHomeView: View {
             RemoteImageView(url: group.thumbnailURL, placeholderIcon: .people)
                 .frame(width: Constants.thumbnailSize, height: Constants.thumbnailSize)
                 .clipShape(.rect(cornerRadius: Radius.r20))
+                // 피그마: 항목 오른쪽 끝, 썸네일 위로 4pt 올라간 자리.
+                .frame(width: Constants.groupItemWidth, alignment: .center)
+                .overlay(alignment: .topTrailing) {
+                    if group.unreadCount > 0 {
+                        self.unreadBadge(group.unreadCount)
+                            .offset(y: -4)
+                    }
+                }
             Text(group.name)
                 .typography(.caption2, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
@@ -121,6 +131,18 @@ public struct GroupHomeView: View {
         }
         .frame(width: Constants.groupItemWidth)
         .accessibilityElement(children: .combine)
+    }
+
+    /// 안 읽은 메시지 수 뱃지.
+    private func unreadBadge(_ count: Int) -> some View {
+        Text(count, format: .number)
+            .typography(.caption3, weight: .semibold)
+            .foregroundStyle(.textIconPrimaryWt)
+            .padding(.horizontal, .s4)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(.brand600, in: .capsule)
+            .overlay(Capsule().strokeBorder(.borderSubtle, lineWidth: 1))
+            .fixedSize()
     }
 
     /// 제목 줄과 선택한 탭의 내용. 위에서 아래로 옅어지는 배경을 깐다.
