@@ -72,11 +72,11 @@ struct DailySpendingView: View {
                             .frame(width: 6, height: 6)
                         Text("실시간")
                             .typography(.caption2, weight: .semibold)
-                            .foregroundStyle(.brand600)
+                            .foregroundStyle(.brand700)
                     }
                     .padding(.horizontal, .s8)
                     .padding(.vertical, .s4)
-                    .background(.brand50, in: .capsule)
+                    .background(.brand100, in: .capsule)
                 }
             }
             .typography(.body2, weight: .semibold)
