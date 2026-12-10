@@ -72,6 +72,41 @@ private struct IconButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - GlassAddButton
+
+/// 글래스 배경의 원형 추가 버튼.
+public struct GlassAddButton: View {
+
+    /// 스크롤 콘텐츠가 버튼에 가려지지 않도록 여백을 줄 때 쓰는 지름.
+    public static let diameter: CGFloat = 56
+
+    private let accessibilityLabel: String
+    private let tint: Color?
+    private let action: () -> Void
+
+    public init(accessibilityLabel: String, tint: Color? = nil, action: @escaping () -> Void) {
+        self.accessibilityLabel = accessibilityLabel
+        self.tint = tint
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: self.action) {
+            IconView(.plus, size: .s28)
+                .foregroundStyle(.textIconPrimaryWt)
+                .frame(width: Self.diameter, height: Self.diameter)
+                .contentShape(.circle)
+        }
+        .accessibilityLabel(self.accessibilityLabel)
+        .dsGlass(
+            in: .circle,
+            tint: self.tint,
+            isInteractive: true,
+            fallbackBackground: self.tint ?? .brand500
+        )
+    }
+}
+
 #Preview {
     HStack(spacing: .s16) {
         IconButton(.close, accessibilityLabel: "닫기") {}
