@@ -115,6 +115,12 @@ struct ChatRoomView: View {
         .dsToast(self.$toastMessage, bottomPadding: 96)
         .onAppear {
             self.openedAt = Date()
+            self.environment.chatStore.visibleRoomID = self.group.id
+        }
+        .onDisappear {
+            if self.environment.chatStore.visibleRoomID == self.group.id {
+                self.environment.chatStore.visibleRoomID = nil
+            }
         }
     }
 
@@ -259,7 +265,7 @@ struct ChatRoomView: View {
     /// 입력한 글을 보낸다.
     private func send() {
         guard !self.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        self.environment.chatStore.sendText(self.draft, roomID: self.group.id)
+        self.environment.chatStore.sendText(self.draft, roomID: self.group.id, roomName: self.group.name)
         self.draft = ""
     }
 

@@ -205,6 +205,9 @@ final class ChatStore {
     /// 소비를 공유하고 내 채팅을 기다리는 방. 이 방에서 내가 글을 보내면 친구 피드백이 시작된다.
     @ObservationIgnored private var feedbackWaitingRoomID: String?
 
+    /// 지금 화면에 떠 있는 채팅방. 이 방이 아닌 곳에 친구 글이 오면 알림을 띄운다.
+    @ObservationIgnored var visibleRoomID: String?
+
     /// 방의 대화.
     func messages(roomID: String) -> [ChatMessage] {
         self.messagesByRoom[roomID] ?? []
@@ -220,7 +223,7 @@ final class ChatStore {
     }
 
     /// 내 글을 보낸다. 소비 공유 뒤 첫 글이면 7초, 10초 뒤 친구 피드백이 붙는다.
-    func sendText(_ text: String, roomID: String) {
+    func sendText(_ text: String, roomID: String, roomName: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         self.append(ChatMessage(sender: .me, kind: .text(trimmed), time: .at(Date())), roomID: roomID)
@@ -231,15 +234,18 @@ final class ChatStore {
 
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(7))
-            self.receive(from: ChatSeed.taehun, text: "점심은 그래도 선방했네", roomID: roomID)
+            self.receive(from: ChatSeed.taehun, text: "점심은 그래도 선방했네", roomID: roomID, roomName: roomName)
             try? await Task.sleep(for: .seconds(3))
-            self.receive(from: ChatSeed.seoyeon, text: "아메리카노는 회사 커피 마셔라", roomID: roomID)
+            self.receive(from: ChatSeed.seoyeon, text: "아메리카노는 회사 커피 마셔라", roomID: roomID, roomName: roomName)
         }
     }
 
-    /// 친구 글을 붙인다.
-    private func receive(from member: ChatMember, text: String, roomID: String) {
+    /// 친구 글을 붙인다. 그 방을 보고 있지 않으면 알림도 띄운다.
+    private func receive(from member: ChatMember, text: String, roomID: String, roomName: String) {
         self.append(ChatMessage(sender: .friend(member), kind: .text(text), time: .at(Date())), roomID: roomID)
+        if self.visibleRoomID != roomID {
+            LocalNotifications.shared.notify(title: roomName, body: "\(member.name): \(text)", roomID: roomID)
+        }
     }
 
     /// 방 대화 맨 아래에 붙인다.
