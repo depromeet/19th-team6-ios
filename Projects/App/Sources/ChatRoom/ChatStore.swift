@@ -136,6 +136,9 @@ struct ChatMessage: Identifiable {
         /// 글자.
         case text(String)
 
+        /// 다른 메시지에 단 답장. `target`은 "뭉치의 살까말까"처럼 답장 대상, `quote`는 그 내용.
+        case reply(target: String, quote: String, text: String)
+
         /// 살까말까 카드.
         case shouldIBuy(ChatShouldIBuyCard)
 
@@ -234,9 +237,9 @@ final class ChatStore {
 
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(7))
-            self.receive(from: ChatSeed.taehun, text: "점심은 그래도 선방했네", roomID: roomID, roomName: roomName)
+            self.receive(from: ChatSeed.taehun, text: "점심 8천이면 선방했네 ㅇㅈ", roomID: roomID, roomName: roomName)
             try? await Task.sleep(for: .seconds(3))
-            self.receive(from: ChatSeed.seoyeon, text: "아메리카노는 회사 커피 마셔라", roomID: roomID, roomName: roomName)
+            self.receive(from: ChatSeed.seoyeon, text: "근데 아메리카노는 좀… 윤재처럼 회사 커피 마셔", roomID: roomID, roomName: roomName)
         }
     }
 
@@ -329,6 +332,7 @@ enum ChatSeed {
     /// 방별 처음 대화.
     static let messages: [String: [ChatMessage]] = [
         "group-0": [
+            // 어제
             ChatMessage(
                 sender: .friend(seoyeon),
                 kind: .shouldIBuy(ChatShouldIBuyCard(
@@ -341,6 +345,8 @@ enum ChatSeed {
                 )),
                 time: .beforeOpen(26 * hour)
             ),
+            text(yunjae, "18만원이면 한 철 입고 끝나는 거 아님?", minutesBefore: 26 * 60 - 5),
+            text(taehun, "ㄴㄴ 코트는 3년 입음 사", minutesBefore: 26 * 60 - 7),
             ChatMessage(
                 sender: .system,
                 kind: .result(message: "서연님의 살까말까가 끝났어요", title: "겨울 코트 살까?", badge: .bought),
@@ -352,11 +358,15 @@ enum ChatSeed {
                     headline: "서연님이 겨울 코트를 샀어요",
                     firstCount: 3,
                     secondCount: 1,
-                    comment: "사라고 해 준 3명 고마워! 이번 겨울 이걸로 버틴다"
+                    comment: "사라고 한 3명 책임져 ㅋㅋ 근데 따뜻하긴 함"
                 ),
                 time: .beforeOpen(25 * hour - 60)
             ),
-            ChatMessage(sender: .friend(seoyeon), kind: .text("오늘 다들 얼마 썼어?"), time: .beforeOpen(3 * hour)),
+            text(taehun, "인증샷 ㄱㄱ", minutesBefore: 25 * 60 - 3),
+            text(seoyeon, "내일 입고 감", minutesBefore: 25 * 60 - 4),
+
+            // 오늘
+            text(seoyeon, "다들 오늘 얼마 씀? 난 벌써 7천 넘음", minutesBefore: 3 * 60),
             ChatMessage(
                 sender: .friend(seoyeon),
                 kind: .shouldIBuy(ChatShouldIBuyCard(
@@ -369,7 +379,10 @@ enum ChatSeed {
                 )),
                 time: .beforeOpen(3 * hour - 60)
             ),
-            ChatMessage(sender: .friend(yunjae), kind: .text("나 어제 무지출 성공"), time: .beforeOpen(2 * hour)),
+            text(seoyeon, "3시간 안에 정해줘 제발", minutesBefore: 3 * 60 - 2),
+            text(yunjae, "나 어제 무지출함 ㅋㅋ 칭찬해줘", minutesBefore: 2 * 60 + 5),
+            text(taehun, "ㄹㅇ? 뭐 먹고 살았냐", minutesBefore: 2 * 60 + 4),
+            text(yunjae, "집밥이랑 회사 커피", minutesBefore: 2 * 60 + 3),
             ChatMessage(
                 sender: .me,
                 kind: .shouldIBuy(ChatShouldIBuyCard(
@@ -380,9 +393,15 @@ enum ChatSeed {
                     footnote: "2시간 남음",
                     commentCount: 3
                 )),
-                time: .beforeOpen(2 * hour - 60)
+                time: .beforeOpen(2 * hour)
             ),
-            ChatMessage(sender: .friend(taehun), kind: .text("당장 사서 나랑 포켓몬 ㄱ"), time: .beforeOpen(hour)),
+            ChatMessage(
+                sender: .friend(taehun),
+                kind: .reply(target: "뭉치의 살까말까", quote: "닌텐도 스위치 2 살까?", text: "당장 사서 나랑 포켓몬 ㄱ"),
+                time: .beforeOpen(hour)
+            ),
+            text(seoyeon, "태훈이 말 듣지 마 얘 작년에 플스 사고 세 번 켬", minutesBefore: 58),
+            text(taehun, "네 번임", minutesBefore: 57),
             ChatMessage(
                 sender: .me,
                 kind: .shouldIBuy(ChatShouldIBuyCard(
@@ -397,14 +416,22 @@ enum ChatSeed {
             )
         ],
         "group-1": [
-            ChatMessage(sender: .friend(chaeyeon), kind: .text("다들 장 어디서 봐?"), time: .beforeOpen(4 * hour)),
-            ChatMessage(sender: .friend(minsu), kind: .text("난 동네 마트"), time: .beforeOpen(3 * hour))
+            text(chaeyeon, "다들 장 어디서 봄?", minutesBefore: 4 * 60),
+            text(minsu, "난 동네 마트 마감세일 노림", minutesBefore: 3 * 60),
+            text(chaeyeon, "몇 시부터 함?", minutesBefore: 3 * 60 - 1),
+            text(minsu, "8시 넘으면 반값 스티커 붙음", minutesBefore: 3 * 60 - 2)
         ],
         "group-2": [
-            ChatMessage(sender: .friend(jiho), kind: .text("이번 주 모임 몇 시였지?"), time: .beforeOpen(5 * hour)),
-            ChatMessage(sender: .friend(haneul), kind: .text("7시!"), time: .beforeOpen(4 * hour))
+            text(jiho, "이번 주 모임 몇 시였지?", minutesBefore: 5 * 60),
+            text(haneul, "7시! 늦으면 커피 쏘기", minutesBefore: 4 * 60),
+            text(jun, "아 나 또 늦을 듯", minutesBefore: 4 * 60 - 1)
         ]
     ]
+
+    /// 친구 글 하나. 채팅방을 연 시각보다 `minutesBefore`분 전.
+    private static func text(_ member: ChatMember, _ text: String, minutesBefore: Int) -> ChatMessage {
+        ChatMessage(sender: .friend(member), kind: .text(text), time: .beforeOpen(TimeInterval(minutesBefore * 60)))
+    }
 
     /// 일일소비 친구 금액. `nil`은 기록 전. 0은 무지출.
     static let friendDailySpending: [String: (today: [String: Int?], yesterday: [String: Int?])] = [
