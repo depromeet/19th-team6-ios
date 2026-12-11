@@ -155,12 +155,7 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 버튼.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        ShouldIBuyVoteButtons(
-            voteType: post.voteType,
-            voteStatus: post.voteStatus,
-            isMine: post.isMine,
-            resultBackground: post.isMine ? .bgWt : .bgSecondary
-        ) { choice in
+        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus, isMine: post.isMine) { choice in
             Task {
                 await self.viewModel.selectVoteOption(choice, postID: post.id)
             }

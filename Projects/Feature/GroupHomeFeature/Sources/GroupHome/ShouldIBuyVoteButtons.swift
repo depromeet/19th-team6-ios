@@ -17,9 +17,6 @@ struct ShouldIBuyVoteButtons: View {
     /// 내 글인지. 내 글은 투표하지 못하고 결과만 본다.
     var isMine = false
 
-    /// 내 글 결과 칸의 바탕색.
-    var resultBackground: Color = .bgSecondary
-
     /// 선택지를 눌렀을 때 할 일.
     let onSelect: (VoteStatus.Choice) -> Void
 
@@ -33,21 +30,33 @@ struct ShouldIBuyVoteButtons: View {
         }
     }
 
-    /// 내 글의 결과. 누를 수 없다.
-    @ViewBuilder
+    /// 내 글의 결과. 누를 수 없다. 두 쪽을 다른 색으로 칠하고, 표 수만큼 너비를 나눠 표가 오면 움직인다.
     private var myResult: some View {
-        if self.voteStatus.firstCount + self.voteStatus.secondCount == 0 {
-            Text("아직 투표한 친구가 없어요")
-                .typography(.body3, weight: .semibold)
-                .foregroundStyle(.textIconSecondary)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(self.resultBackground, in: .capsule)
-        } else {
+        GeometryReader { proxy in
+            let widths = self.resultWidths(totalWidth: proxy.size.width)
             HStack(spacing: .s8) {
                 self.resultCapsule(isFirst: true, count: self.voteStatus.firstCount)
+                    .frame(width: widths.first)
                 self.resultCapsule(isFirst: false, count: self.voteStatus.secondCount)
+                    .frame(width: widths.second)
             }
         }
+        .frame(height: 48)
+        .animation(
+            .spring(duration: 0.25, bounce: 0),
+            value: [self.voteStatus.firstCount, self.voteStatus.secondCount]
+        )
+    }
+
+    /// 표 수에 비례한 두 칸의 너비. 표가 없으면 반씩 나눈다.
+    private func resultWidths(totalWidth: CGFloat) -> (first: CGFloat, second: CGFloat) {
+        let available = max(totalWidth - Space.s8.rawValue, 0)
+        let total = self.voteStatus.firstCount + self.voteStatus.secondCount
+        guard total > 0 else { return (available / 2, available / 2) }
+        let minimum: CGFloat = 96
+        let ratio = available * CGFloat(self.voteStatus.firstCount) / CGFloat(total)
+        let first = min(max(ratio, minimum), max(available - minimum, minimum))
+        return (first, available - first)
     }
 
     /// 결과 한 칸.
@@ -59,13 +68,18 @@ struct ShouldIBuyVoteButtons: View {
             }
             Text(isSingle ? (isFirst ? "사" : "사지마") : (isFirst ? "A" : "B"))
             Text(count, format: .number)
+                .contentTransition(.numericText(value: Double(count)))
         }
         .typography(.body3, weight: .semibold)
         .lineLimit(1)
-        .foregroundStyle(.textIconSecondary)
+        .fixedSize()
+        .foregroundStyle(.textIconPrimaryWt)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .background(self.resultBackground, in: .capsule)
+        .background(isFirst ? Color.brand500 : Self.secondColor, in: .capsule)
     }
+
+    /// 사지마(B) 쪽 색. 투표 버튼에서 오른쪽을 고를 때 쓰는 빨강 #EA5455와 같다.
+    private static let secondColor = Color(red: 234 / 255, green: 84 / 255, blue: 85 / 255)
 
     /// 버튼에 넘길 값.
     private var items: (left: VoteButtonGroup.Item, right: VoteButtonGroup.Item) {

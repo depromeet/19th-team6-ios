@@ -138,6 +138,7 @@ struct ContentView: View {
                 await self.groupHomeViewModel.didPublishPost(id: postID)
                 self.toastMessage = "살까말까를 올렸어요"
             }
+            self.simulateFriendVotes(postID: postID)
         }) {
             ShouldIBuyComposeView(groups: self.groupHomeViewModel.groups) { posts in
                 await Self.postRepository.prepend(posts)
@@ -153,6 +154,40 @@ struct ContentView: View {
             self.selectedTab = .group
             self.groupHomeViewModel.openGroup(id: roomID)
             LocalNotifications.shared.tappedRoomID = nil
+        }
+        .onChange(of: LocalNotifications.shared.tappedPostID) { _, postID in
+            guard let postID else { return }
+            self.selectedTab = .group
+            self.groupHomeViewModel.openPost(id: postID)
+            LocalNotifications.shared.tappedPostID = nil
+        }
+    }
+
+    /// 내가 올린 살까말까에 친구들이 5초, 10초 뒤 투표한다. 표 수를 바로 바꾸고 알림을 띄운다.
+    private func simulateFriendVotes(postID: String) {
+        let votes: [(delay: Int, name: String, choice: VoteStatus.Choice)] = [
+            (5, "서연", .first),
+            (5, "태훈", .second)
+        ]
+        let groupHomeViewModel = self.groupHomeViewModel
+        Task { @MainActor in
+            for vote in votes {
+                try? await Task.sleep(for: .seconds(vote.delay))
+                await Self.postRepository.addFriendVote(postID: postID, choice: vote.choice)
+                await groupHomeViewModel.reloadPosts()
+                guard let post = groupHomeViewModel.posts.first(where: { $0.id == postID }) else { return }
+                let choiceText = switch (post.voteType, vote.choice) {
+                case (.single, .first): "사"
+                case (.single, .second): "사지마"
+                case (.choice, .first): "A"
+                case (.choice, .second): "B"
+                }
+                LocalNotifications.shared.notify(
+                    title: post.groupName,
+                    body: "\(vote.name)님이 '\(post.title)'에 \(choiceText)로 투표했어요",
+                    postID: postID
+                )
+            }
         }
     }
 

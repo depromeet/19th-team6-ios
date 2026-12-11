@@ -14,6 +14,12 @@ final class LocalNotifications: NSObject {
     /// 사용자가 탭한 알림의 방 식별자. 받은 쪽이 화면을 옮긴 뒤 `nil`로 되돌린다.
     var tappedRoomID: String?
 
+    /// 사용자가 누른 알림의 살까말까 글 식별자. 화면이 열고 나서 `nil`로 돌린다.
+    var tappedPostID: String?
+
+    /// `userInfo`에 글 식별자를 담는 키.
+    private nonisolated static let postIDKey = "postID"
+
     /// `userInfo`에 방 식별자를 담는 키.
     private nonisolated static let roomIDKey = "roomID"
 
@@ -32,14 +38,15 @@ final class LocalNotifications: NSObject {
     }
 
     /// 알림을 띄운다. `delay`가 0이면 바로 띄운다.
-    func notify(title: String, body: String, roomID: String? = nil, delay: TimeInterval = 0) {
+    func notify(title: String, body: String, roomID: String? = nil, postID: String? = nil, delay: TimeInterval = 0) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        if let roomID {
-            content.userInfo = [Self.roomIDKey: roomID]
-        }
+        var userInfo: [String: String] = [:]
+        userInfo[Self.roomIDKey] = roomID
+        userInfo[Self.postIDKey] = postID
+        content.userInfo = userInfo
 
         let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
@@ -64,9 +71,12 @@ extension LocalNotifications: UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let roomID = response.notification.request.content.userInfo[Self.roomIDKey] as? String
+        let userInfo = response.notification.request.content.userInfo
+        let roomID = userInfo[Self.roomIDKey] as? String
+        let postID = userInfo[Self.postIDKey] as? String
         await MainActor.run {
             self.tappedRoomID = roomID
+            self.tappedPostID = postID
         }
     }
 }
