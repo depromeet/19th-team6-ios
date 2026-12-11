@@ -145,6 +145,15 @@ struct ContentView: View {
             }
         }
         .dsToast(self.$toastMessage, bottomPadding: 96)
+        .task {
+            await LocalNotifications.shared.requestAuthorization()
+        }
+        .onChange(of: LocalNotifications.shared.tappedRoomID) { _, roomID in
+            guard roomID != nil else { return }
+            // TODO: 그룹 작업 때 탭한 알림의 채팅방까지 열기
+            self.selectedTab = .group
+            LocalNotifications.shared.tappedRoomID = nil
+        }
     }
 
     /// 채팅방 화면들에 넣을 저장소 묶음.
