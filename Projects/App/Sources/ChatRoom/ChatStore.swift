@@ -144,6 +144,9 @@ struct ChatMessage: Identifiable {
 
         /// 내 소비 공유.
         case spendingShare([SharedSpending])
+
+        /// 작성자가 올린 살까말까 구매 결과 카드.
+        case purchaseResult(headline: String, firstCount: Int, secondCount: Int, comment: String?)
     }
 
     /// 시각. 미리 넣은 메시지는 채팅방을 연 시각에서 뺀다.
@@ -323,6 +326,16 @@ enum ChatSeed {
                 sender: .system,
                 kind: .result(message: "서연님의 살까말까가 끝났어요", title: "겨울 코트 살까?", badge: .bought),
                 time: .beforeOpen(25 * hour)
+            ),
+            ChatMessage(
+                sender: .friend(seoyeon),
+                kind: .purchaseResult(
+                    headline: "서연님이 겨울 코트를 샀어요",
+                    firstCount: 3,
+                    secondCount: 1,
+                    comment: "사라고 해 준 3명 고마워! 이번 겨울 이걸로 버틴다"
+                ),
+                time: .beforeOpen(25 * hour - 60)
             ),
             ChatMessage(sender: .friend(seoyeon), kind: .text("오늘 다들 얼마 썼어?"), time: .beforeOpen(3 * hour)),
             ChatMessage(
