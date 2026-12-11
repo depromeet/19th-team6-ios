@@ -256,9 +256,11 @@ struct ChatRoomView: View {
         }
     }
 
-    /// 보내기. 아직 없는 기능이다.
+    /// 입력한 글을 보낸다.
     private func send() {
-        self.toastMessage = "준비 중이에요"
+        guard !self.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        self.environment.chatStore.sendText(self.draft, roomID: self.group.id)
+        self.draft = ""
     }
 
     /// 첨부 메뉴. 사진 / 소비공유 / 살까말까.
