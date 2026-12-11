@@ -180,7 +180,7 @@ struct MonthPickerSheet: View {
                 .frame(width: Constant.Layout.yearButtonSize, height: Constant.Layout.yearButtonSize)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
         .disabled(!isEnabled)
         .accessibilityLabel(accessibilityLabel)
     }
@@ -201,7 +201,7 @@ struct MonthPickerSheet: View {
                 .background(Capsule().fill(isSelected ? Color.brand100 : .clear))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
         .disabled(isFuture)
     }
 }

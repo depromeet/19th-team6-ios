@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - IconButton
 
-/// Figma `icon_button`. 아이콘만 있는 원형 버튼. 누르면 원형 회색 배경이 나타나고 아이콘이 줄어든다.
+/// Figma `icon_button`. 아이콘만 있는 원형 버튼.
 ///
 /// ```swift
 /// IconButton(.close, accessibilityLabel: "닫기") { dismiss() }
@@ -58,17 +58,10 @@ private struct IconButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            // 눌리면 24pt 아이콘이 20pt로 줄어든다.
-                .scaleEffect(configuration.isPressed ? 20.0 / 24.0 : 1)
-                .foregroundStyle(.textIconPrimaryBk)
-                .frame(width: self.diameter, height: self.diameter)
-                .background {
-                    Circle()
-                        .fill(.bgSecondary)
-                        .opacity(configuration.isPressed ? 1 : 0)
-                }
-                .contentShape(Circle())
-                .dsPressAnimation(isPressed: configuration.isPressed)
+            .foregroundStyle(.textIconPrimaryBk)
+            .frame(width: self.diameter, height: self.diameter)
+            .contentShape(Circle())
+            .dsPressDim(isPressed: configuration.isPressed)
     }
 }
 

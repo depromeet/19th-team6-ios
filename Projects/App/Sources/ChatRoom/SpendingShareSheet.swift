@@ -126,7 +126,7 @@ struct SpendingShareSheet: View {
             .padding(.vertical, .s6)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     /// 가계부 저장소에서 이번 달 지출을 읽어 날짜별로 묶는다.

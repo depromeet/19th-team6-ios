@@ -215,7 +215,7 @@ struct ShouldIBuyCommentSheet: View {
                     IconView(.image, size: .s24)
                         .foregroundStyle(.textIconSecondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
                 Button {
                     self.isMembersOnly.toggle()
                 } label: {
@@ -233,7 +233,7 @@ struct ShouldIBuyCommentSheet: View {
                             .strokeBorder(self.isMembersOnly ? Color.clear : Color.borderDefault, lineWidth: 1)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
                 Spacer(minLength: 0)
                 Button {
                     self.send()
@@ -243,7 +243,7 @@ struct ShouldIBuyCommentSheet: View {
                         .frame(width: Constants.sendButtonSize, height: Constants.sendButtonSize)
                         .background(canSend ? Color.brand500 : Color.bgDisabled, in: .circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
                 .disabled(!canSend)
             }
         }

@@ -307,7 +307,7 @@ struct ShouldIBuyDetailView: View {
                     .strokeBorder(Color.borderSubtle, lineWidth: 1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     private func bottomBar(_ post: ShouldIBuyPost) -> some View {
@@ -331,7 +331,7 @@ struct ShouldIBuyDetailView: View {
                 .frame(minWidth: Constants.commentButtonMinWidth, minHeight: Constants.commentButtonMinHeight)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
         }
         .padding(.horizontal, .s16)
         .padding(.top, .s12)

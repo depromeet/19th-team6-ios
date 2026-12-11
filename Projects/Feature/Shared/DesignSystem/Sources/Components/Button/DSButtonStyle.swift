@@ -74,23 +74,18 @@ private struct DSButton: View {
             .padding(.horizontal, .s24)
             .padding(.vertical, .s16)
             .frame(maxWidth: self.width == .fill ? .infinity : nil)
-            .background {
-                PressShrinkBackground(isPressed: self.configuration.isPressed) {
-                    Capsule().fill(self.backgroundColor)
-                }
-            }
+            .background(self.backgroundColor, in: Capsule())
             .contentShape(Capsule())
+            .dsPressDim(isPressed: self.configuration.isPressed)
     }
 
     /// 상태별 배경색.
     private var backgroundColor: Color {
         switch self.variant {
         case .primary:
-            if !self.isEnabled { return .bgDisabled }
-            return self.configuration.isPressed ? .brand600 : .brand500
+            self.isEnabled ? .brand500 : .bgDisabled
         case .secondary:
-            if !self.isEnabled { return .bgSecondary }
-            return self.configuration.isPressed ? .bgTertiary : .bgSecondary
+            .bgSecondary
         }
     }
 

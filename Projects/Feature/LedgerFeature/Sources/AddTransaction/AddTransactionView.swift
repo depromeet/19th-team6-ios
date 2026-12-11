@@ -164,7 +164,7 @@ public struct AddTransactionView: View {
             } label: {
                 self.categoryBubble(draft.category)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
             .accessibilityLabel("카테고리 고르기")
 
             TextField(
@@ -264,7 +264,7 @@ public struct AddTransactionView: View {
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
             .accessibilityLabel("\(entry.content) 지우기")
         }
     }
@@ -350,7 +350,7 @@ public struct AddTransactionView: View {
             .background(Capsule().fill(.bgPrimary))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     private var addFavoriteChip: some View {
@@ -368,7 +368,7 @@ public struct AddTransactionView: View {
             .background(Capsule().strokeBorder(Color.borderDefault, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     // MARK: 아래 버튼

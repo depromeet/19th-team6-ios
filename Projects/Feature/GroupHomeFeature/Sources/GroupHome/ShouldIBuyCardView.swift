@@ -265,7 +265,7 @@ struct ShouldIBuyCardView: View {
                 .background(.brand500, in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 }
 
