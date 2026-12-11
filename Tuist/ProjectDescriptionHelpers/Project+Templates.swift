@@ -57,7 +57,7 @@ private let moduleSettings: SettingsDictionary = [
 public extension Project {
 
     /// 메인 앱 프로젝트를 만듭니다.
-    static func app(name: String, dependencies: [TargetDependency]) -> Project {
+    static func app(name: String, bundleId: String, dependencies: [TargetDependency]) -> Project {
         Project(
             name: name,
             settings: sharedSettings,
@@ -66,7 +66,7 @@ public extension Project {
                     name: name,
                     destinations: destinations,
                     product: .app,
-                    bundleId: "\(bundleIdPrefix).\(name)",
+                    bundleId: bundleId,
                     deploymentTargets: deploymentTargets,
                     sources: ["Sources/**/*.swift"],
                     resources: ["Resources/**"],
