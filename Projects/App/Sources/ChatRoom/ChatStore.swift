@@ -202,31 +202,44 @@ final class ChatStore {
     /// 친구 피드백 타이머를 이미 돌렸는지. 앱을 켤 때마다 한 번만 돈다.
     @ObservationIgnored private var hasRunFeedback = false
 
+    /// 소비를 공유하고 내 채팅을 기다리는 방. 이 방에서 내가 글을 보내면 친구 피드백이 시작된다.
+    @ObservationIgnored private var feedbackWaitingRoomID: String?
+
     /// 방의 대화.
     func messages(roomID: String) -> [ChatMessage] {
         self.messagesByRoom[roomID] ?? []
     }
 
-    /// 내 소비를 공유한다. 처음 한 번은 3초, 5초 뒤 친구 피드백이 붙는다.
+    /// 내 소비를 공유한다. 처음 한 번은 공유 뒤 내가 채팅을 보내면 친구 피드백이 붙는다.
     func shareSpending(_ items: [SharedSpending], roomID: String) {
         guard !items.isEmpty else { return }
         self.append(ChatMessage(sender: .me, kind: .spendingShare(items), time: .at(Date())), roomID: roomID)
 
         guard !self.hasRunFeedback, roomID == ChatSeed.savingsRoomID else { return }
+        self.feedbackWaitingRoomID = roomID
+    }
+
+    /// 내 글을 보낸다. 소비 공유 뒤 첫 글이면 7초, 10초 뒤 친구 피드백이 붙는다.
+    func sendText(_ text: String, roomID: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        self.append(ChatMessage(sender: .me, kind: .text(trimmed), time: .at(Date())), roomID: roomID)
+
+        guard self.feedbackWaitingRoomID == roomID, !self.hasRunFeedback else { return }
+        self.feedbackWaitingRoomID = nil
         self.hasRunFeedback = true
 
         Task { @MainActor in
+            try? await Task.sleep(for: .seconds(7))
+            self.receive(from: ChatSeed.taehun, text: "점심은 그래도 선방했네", roomID: roomID)
             try? await Task.sleep(for: .seconds(3))
-            self.append(
-                ChatMessage(sender: .friend(ChatSeed.taehun), kind: .text("점심은 그래도 선방했네"), time: .at(Date())),
-                roomID: roomID
-            )
-            try? await Task.sleep(for: .seconds(2))
-            self.append(
-                ChatMessage(sender: .friend(ChatSeed.seoyeon), kind: .text("아메리카노는 회사 커피 마셔라"), time: .at(Date())),
-                roomID: roomID
-            )
+            self.receive(from: ChatSeed.seoyeon, text: "아메리카노는 회사 커피 마셔라", roomID: roomID)
         }
+    }
+
+    /// 친구 글을 붙인다.
+    private func receive(from member: ChatMember, text: String, roomID: String) {
+        self.append(ChatMessage(sender: .friend(member), kind: .text(text), time: .at(Date())), roomID: roomID)
     }
 
     /// 방 대화 맨 아래에 붙인다.
