@@ -357,9 +357,10 @@ private struct ChatMessageRow: View {
                 Spacer(minLength: 0)
             }
         case .system:
+            // 시스템 알림은 가운데에 두고 위아래를 띄워 앞뒤 대화와 떨어져 보이게 한다.
             self.content(isMine: false)
-                .padding(.leading, 48)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, .s12)
         }
     }
 
@@ -413,25 +414,23 @@ private struct ChatMessageRow: View {
                 ownerText: isMine ? "내 살까말까" : "\(self.message.senderName ?? "")의 살까말까"
             )
         case let .result(message, title, badge):
-            HStack(spacing: .s8) {
-                VStack(alignment: .leading, spacing: .s2) {
+            VStack(spacing: .s4) {
+                HStack(spacing: .s6) {
+                    IconView(.salkka, size: .s16)
+                        .foregroundStyle(.textIconSecondary)
                     Text(message)
                         .typography(.caption1, weight: .medium)
                         .foregroundStyle(.textIconPrimaryBk)
-                    HStack(spacing: .s2) {
-                        IconView(.reply, size: .s12)
-                        Text(title)
-                            .typography(.caption2)
-                    }
-                    .foregroundStyle(.textIconTertiary)
-                    .lineLimit(1)
+                    ChatBadgeView(badge: badge)
                 }
-                ChatBadgeView(badge: badge)
+                Text(title)
+                    .typography(.caption2)
+                    .foregroundStyle(.textIconTertiary)
             }
-            .padding(.horizontal, .s12)
+            .lineLimit(1)
+            .padding(.horizontal, .s16)
             .padding(.vertical, .s8)
-            .frame(maxWidth: 280, alignment: .leading)
-            .background(.bgSecondary, in: .rect(cornerRadius: 12))
+            .background(.bgSecondary, in: .capsule)
         case let .spendingShare(items):
             SpendingShareCardView(items: items)
         case let .purchaseResult(headline, firstCount, secondCount, comment):
