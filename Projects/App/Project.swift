@@ -3,6 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.app(
     name: "MoongChi",
+    bundleId: "com.dpm19th6team.moongchi",
     dependencies: [
         .module(.ledgerFeature),
         .module(.designSystem),
