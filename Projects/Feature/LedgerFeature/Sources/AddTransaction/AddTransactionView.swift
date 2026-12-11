@@ -41,6 +41,8 @@ public struct AddTransactionView: View {
 
     @State private var isShowingExitAlert = false
 
+    @State private var isShowingSaveAlert = false
+
     @State private var toastMessage: String?
 
     public init(viewModel: AddTransactionViewModel,
@@ -82,6 +84,7 @@ public struct AddTransactionView: View {
                 self.viewModel.draft.category = category
                 self.focusAfterCategorySheet = self.viewModel.draft.content.isEmpty ? .content : .amount
             }
+            .presentationBackground(.bgWt)
         }
         .alert("아직 기록을 완료하지 않았어요", isPresented: self.$isShowingExitAlert) {
             Button("나가기", role: .destructive) {
@@ -90,6 +93,14 @@ public struct AddTransactionView: View {
             Button("계속 작성하기", role: .cancel) {}
         } message: {
             Text("지금 나가면 입력한 내역이 사라져요")
+        }
+        .alert("\(self.viewModel.entries.count)개 내역을 기록할까요?", isPresented: self.$isShowingSaveAlert) {
+            Button("취소", role: .cancel) {}
+            Button("기록하기") {
+                self.save()
+            }
+        } message: {
+            Text("친구들에게 공유하지 않고 가계부에만 기록해요")
         }
         .dsToast(self.$toastMessage, bottomPadding: 136)
         // 빈 줄을 처음 누르면 카테고리부터 고르게 한다.
@@ -378,6 +389,10 @@ public struct AddTransactionView: View {
 
         switch self.focusedField {
         case .amount:
+            // 내용이 빈 채로 가격 칸에 포커스가 남아도 쌓인 줄이 있으면 공유 버튼을 보여 준다.
+            if draft.content.trimmingCharacters(in: .whitespaces).isEmpty, !self.viewModel.entries.isEmpty {
+                return .finish(count: self.viewModel.entries.count)
+            }
             return .commit
         case .content:
             return .goToAmount
@@ -410,7 +425,8 @@ public struct AddTransactionView: View {
 
             case let .finish(count):
                 Button("공유하지 않고 기록하기") {
-                    self.save()
+                    self.focusedField = nil
+                    self.isShowingSaveAlert = true
                 }
                 .buttonStyle(.dsText(.medium))
                 .disabled(self.viewModel.isSaving)
