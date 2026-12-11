@@ -78,7 +78,7 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
                 .frame(maxWidth: self.size == .large ? .infinity : nil)
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
         .onGeometryChange(for: CGRect.self) { proxy in
             proxy.frame(in: .named(self.coordinateSpaceName))
         } action: { frame in

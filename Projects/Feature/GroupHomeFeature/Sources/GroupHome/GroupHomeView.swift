@@ -100,7 +100,7 @@ public struct GroupHomeView: View {
                     } label: {
                         self.groupItem(group)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.dsPress)
                 }
             }
             // 썸네일 위로 튀어나온 안 읽은 수 뱃지가 잘리지 않게 한다.

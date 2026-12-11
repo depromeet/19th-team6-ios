@@ -77,7 +77,7 @@ struct ShouldIBuyMoreSheet: View {
             .padding(.vertical, .s8)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 }
 
@@ -228,7 +228,7 @@ struct ShouldIBuyDecisionSheet: View {
                         .frame(width: Constants.closeButtonSize, height: Constants.closeButtonSize)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
             }
             VStack(spacing: .s12) {
                 self.options
@@ -329,7 +329,7 @@ struct ShouldIBuyDecisionSheet: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
         .animation(.easeOut(duration: 0.15), value: isSelected)
     }
 

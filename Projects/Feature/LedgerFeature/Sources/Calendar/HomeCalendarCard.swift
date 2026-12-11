@@ -59,7 +59,7 @@ struct HomeCalendarCard: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
         }
         // 날짜를 다른 곳에서 고르면(펼친 달력 등) 접힌 캘린더도 그 주를 보도록 맞춘다. 펼친 동안에도 따라가야 해서 카드에 둔다.
         .onChange(of: self.viewModel.selectedWeekStart, initial: true) { _, weekStart in
@@ -91,7 +91,7 @@ struct HomeCalendarCard: View {
                 }
                 .foregroundStyle(.textIconPrimaryBk)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
 
             Spacer()
 
@@ -114,7 +114,7 @@ struct HomeCalendarCard: View {
                     }
                     .disabled(!self.viewModel.canMoveToNextWeek)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
             }
         }
     }

@@ -35,7 +35,7 @@ struct PlainHeaderButton<Label: View>: View {
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 }
 
@@ -87,9 +87,9 @@ private struct PlainNavigationBar<Title: View, Actions: View>: ViewModifier {
 extension View {
 
     /// 글래스 없는 뒤로 버튼, 제목, 간격 없이 붙인 오른쪽 버튼을 단다.
-    func plainHeader<Title: View, Actions: View>(
-        @ViewBuilder title: () -> Title,
-        @ViewBuilder actions: () -> Actions = { EmptyView() }
+    func plainHeader(
+        @ViewBuilder title: () -> some View,
+        @ViewBuilder actions: () -> some View = { EmptyView() }
     ) -> some View {
         modifier(PlainNavigationBar(title: title(), actions: actions()))
     }

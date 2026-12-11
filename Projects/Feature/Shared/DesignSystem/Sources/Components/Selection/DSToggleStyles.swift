@@ -28,7 +28,7 @@ public struct DSSelectionToggleStyle: ToggleStyle {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }
         }
@@ -73,7 +73,7 @@ public struct DSSwitchToggleStyle: ToggleStyle {
                 .frame(width: 52, height: 32)
                 .dsAnimation(.toggle, value: configuration.isOn)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
         }
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }

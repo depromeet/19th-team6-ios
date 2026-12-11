@@ -112,7 +112,7 @@ struct ChatShouldIBuyListView: View {
                     }
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
             }
         }
         .background(.bgPrimary)
@@ -132,7 +132,7 @@ struct ChatShouldIBuyListView: View {
 
     /// 살까말까 저장소에서 이 방의 글을 읽는다.
     private func load() async {
-        let posts = (try? await self.environment.postRepository.fetchVotingPosts()) ?? []
+        let posts = await (try? self.environment.postRepository.fetchVotingPosts()) ?? []
         self.votingPosts = posts.filter { $0.groupID == self.group.id }
     }
 

@@ -150,7 +150,7 @@ struct LedgerSummaryHeader: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
         }
     }
 }

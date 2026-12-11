@@ -6,12 +6,6 @@ import SwiftUI
 /// Feature는 곡선을 직접 쓰지 않고 `dsAnimation(_:value:)`이나 `animation(reduceMotion:)`을 쓴다.
 public enum Motion: Sendable {
 
-    /// 눌렀을 때 줄어듦. 80ms · ease-out.
-    case pressIn
-
-    /// 손을 뗐을 때 돌아옴. 160ms · ease-out.
-    case pressOut
-
     /// 체크박스·라디오·스위치 전환. 150ms · ease-out.
     case toggle
 
@@ -39,8 +33,6 @@ extension Motion {
     /// 동작 줄이기와 상관없는 원래 애니메이션.
     var animation: Animation {
         switch self {
-        case .pressIn: .timingCurve(0, 0, 0.58, 1, duration: 0.08)
-        case .pressOut: .timingCurve(0, 0, 0.58, 1, duration: 0.16)
         case .toggle: .timingCurve(0, 0, 0.58, 1, duration: 0.15)
         case .slide: .timingCurve(0.42, 0, 0.58, 1, duration: 0.25)
         case .toastIn: .timingCurve(0, 0, 0.58, 1, duration: 0.3).delay(0.2)
@@ -71,32 +63,10 @@ struct MotionModifier<Value: Equatable>: ViewModifier {
     }
 }
 
-// MARK: - PressMotionModifier
-
-/// 눌림 모션 모디파이어. 누를 때는 `pressIn`, 뗄 때는 `pressOut`을 건다.
-struct PressMotionModifier: ViewModifier {
-
-    /// 지금 눌려 있는지.
-    let isPressed: Bool
-
-    /// 시스템 "동작 줄이기" 설정.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let motion: Motion = self.isPressed ? .pressIn : .pressOut
-        content.animation(motion.animation(reduceMotion: self.reduceMotion), value: self.isPressed)
-    }
-}
-
 public extension View {
 
     /// `value`가 바뀔 때 DS 모션 프리셋으로 애니메이션한다. 동작 줄이기가 켜져 있으면 즉시 바뀐다.
     func dsAnimation(_ motion: Motion, value: some Equatable) -> some View {
         modifier(MotionModifier(motion: motion, value: value))
-    }
-
-    /// 눌림 상태가 바뀔 때 누름(80ms)·뗌(160ms) 모션을 건다. 동작 줄이기가 켜져 있으면 즉시 바뀐다.
-    func dsPressAnimation(isPressed: Bool) -> some View {
-        modifier(PressMotionModifier(isPressed: isPressed))
     }
 }

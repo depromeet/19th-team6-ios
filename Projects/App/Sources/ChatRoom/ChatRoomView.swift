@@ -225,7 +225,7 @@ struct ChatRoomView: View {
                     .frame(width: 40, height: 40)
                     .overlay(Circle().stroke(Color.borderDefault))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
 
             HStack(spacing: .s8) {
                 TextField("메시지 보내기", text: self.$draft)
@@ -239,7 +239,7 @@ struct ChatRoomView: View {
                         .frame(width: 32, height: 32)
                         .background(self.draft.isEmpty ? Color.bgDisabled : .brand600, in: .circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
             }
             .padding(.leading, .s16)
             .padding(.trailing, .s4)
@@ -294,7 +294,7 @@ struct ChatRoomView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 }
 

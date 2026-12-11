@@ -320,7 +320,7 @@ struct ShouldIBuyComposeView: View {
                     .frame(minHeight: 40)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
             }
         }
         .padding(.horizontal, .s20)
@@ -413,7 +413,7 @@ struct ShouldIBuyComposeView: View {
                 .frame(height: 48)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
 
             self.rule
 
@@ -443,7 +443,7 @@ struct ShouldIBuyComposeView: View {
             .frame(height: 48)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     private var comparisonOptions: some View {
@@ -540,7 +540,7 @@ struct ShouldIBuyComposeView: View {
                 .frame(height: 36)
                 .background(.bgPrimary, in: .capsule)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPress)
             .accessibilityLabel("선택지 \(side.rawValue) 링크")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -877,7 +877,7 @@ private struct ComposePhotoCell: View {
                                 .clipped()
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.dsPress)
                     .accessibilityLabel("\(self.label) 크게 보기")
                 } else if self.item != nil {
                     ProgressView()
@@ -889,7 +889,7 @@ private struct ComposePhotoCell: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.dsPress)
                     .accessibilityLabel("\(self.label) 추가")
                 }
             }
@@ -905,7 +905,7 @@ private struct ComposePhotoCell: View {
                             .frame(width: 24, height: 24)
                             .background(.bgTertiary, in: .circle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.dsPress)
                     .offset(x: 4, y: -4)
                     .accessibilityLabel("\(self.label) 삭제")
                 }
@@ -974,7 +974,7 @@ private struct ComposePhotoViewer: View {
                     IconView(.close, size: .s24)
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPress)
                 .accessibilityLabel("사진 닫기")
                 Spacer()
             }

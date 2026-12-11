@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - DSTextButtonStyle
 
-/// Figma `text_button`. 배경 없는 글자 버튼. 누르면 뒤에 회색 배경이 나타난다(모션 패턴 B).
+/// Figma `text_button`. 배경 없는 글자 버튼.
 ///
 /// ```swift
 /// Button("전체 보기") { }
@@ -63,15 +63,8 @@ private struct DSTextButton: View {
             .lineLimit(1)
             .padding(.horizontal, self.size == .small ? 0 : Space.s4.rawValue)
             .frame(minHeight: self.size == .small ? nil : 32)
-            .background {
-                Capsule()
-                    .fill(.bgSecondary)
-                    .padding(.horizontal, self.size == .small ? -Space.s8.rawValue : -Space.s6.rawValue)
-                    .padding(.vertical, self.size == .small ? -Space.s4.rawValue : 0)
-                    .opacity(self.configuration.isPressed ? 1 : 0)
-                    .dsPressAnimation(isPressed: self.configuration.isPressed)
-            }
             .contentShape(Rectangle())
+            .dsPressDim(isPressed: self.configuration.isPressed)
     }
 
     /// 상태별 글자색.

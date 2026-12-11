@@ -112,7 +112,7 @@ struct CategorySheet: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 
     private var addCell: some View {
@@ -133,6 +133,6 @@ struct CategorySheet: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPress)
     }
 }
