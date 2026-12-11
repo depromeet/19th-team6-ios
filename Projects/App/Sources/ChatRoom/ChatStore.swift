@@ -225,7 +225,7 @@ final class ChatStore {
         self.feedbackWaitingRoomID = roomID
     }
 
-    /// 내 글을 보낸다. 소비 공유 뒤 첫 글이면 7초, 10초 뒤 친구 피드백이 붙는다.
+    /// 내 글을 보낸다. 소비 공유 뒤 첫 글이면 7초, 12초, 17초 뒤 친구 피드백이 붙는다.
     func sendText(_ text: String, roomID: String, roomName: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -237,8 +237,10 @@ final class ChatStore {
 
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(7))
-            self.receive(from: ChatSeed.taehun, text: "점심 8천이면 선방했네 ㅇㅈ", roomID: roomID, roomName: roomName)
-            try? await Task.sleep(for: .seconds(3))
+            self.receive(from: ChatSeed.yunjae, text: "오빠 돈많아? 점심 8천?", roomID: roomID, roomName: roomName)
+            try? await Task.sleep(for: .seconds(5))
+            self.receive(from: ChatSeed.seoyeon, text: "요즘 8천이면 싼거지", roomID: roomID, roomName: roomName)
+            try? await Task.sleep(for: .seconds(5))
             self.receive(from: ChatSeed.seoyeon, text: "근데 아메리카노는 좀… 윤재처럼 회사 커피 마셔", roomID: roomID, roomName: roomName)
         }
     }
@@ -346,7 +348,8 @@ enum ChatSeed {
                 time: .beforeOpen(26 * hour)
             ),
             text(yunjae, "18만원이면 한 철 입고 끝나는 거 아님?", minutesBefore: 26 * 60 - 5),
-            text(taehun, "ㄴㄴ 코트는 3년 입음 사", minutesBefore: 26 * 60 - 7),
+            text(taehun, "ㄴㄴ 코트는 3년 입음 코알못이네", minutesBefore: 26 * 60 - 7),
+            text(taehun, "이건 사는게 맞음 ㄱㄱ", minutesBefore: 26 * 60 - 8),
             ChatMessage(
                 sender: .system,
                 kind: .result(message: "서연님의 살까말까가 끝났어요", title: "겨울 코트 살까?", badge: .bought),
@@ -358,7 +361,7 @@ enum ChatSeed {
                     headline: "서연님이 겨울 코트를 샀어요",
                     firstCount: 3,
                     secondCount: 1,
-                    comment: "사라고 한 3명 책임져 ㅋㅋ 근데 따뜻하긴 함"
+                    comment: "사라고 한 3명 책임져 ㅋㅋ 잘 입어볼게"
                 ),
                 time: .beforeOpen(25 * hour - 60)
             ),
@@ -366,7 +369,11 @@ enum ChatSeed {
             text(seoyeon, "내일 입고 감", minutesBefore: 25 * 60 - 4),
 
             // 오늘
-            text(seoyeon, "다들 오늘 얼마 씀? 난 벌써 7천 넘음", minutesBefore: 3 * 60),
+            text(seoyeon, "다들 얼마 썼어..? 나 벌써 3천원 남음..", minutesBefore: 3 * 60 + 8),
+            text(taehun, "ㄹㅈㄷ", minutesBefore: 3 * 60 + 7),
+            text(yunjae, "굶어라 걍", minutesBefore: 3 * 60 + 6),
+            text(seoyeon, "강제 마운자로 오히려좋아", minutesBefore: 3 * 60 + 5),
+            text(taehun, "어 소비랭킹 1등 미리 축하해~", minutesBefore: 3 * 60 + 4),
             ChatMessage(
                 sender: .friend(seoyeon),
                 kind: .shouldIBuy(ChatShouldIBuyCard(
@@ -400,8 +407,9 @@ enum ChatSeed {
                 kind: .reply(target: "뭉치의 살까말까", quote: "닌텐도 스위치 2 살까?", text: "당장 사서 나랑 포켓몬 ㄱ"),
                 time: .beforeOpen(hour)
             ),
-            text(seoyeon, "태훈이 말 듣지 마 얘 작년에 플스 사고 세 번 켬", minutesBefore: 58),
-            text(taehun, "네 번임", minutesBefore: 57),
+            text(seoyeon, "이사람 말 듣지마", minutesBefore: 58),
+            text(seoyeon, "작년에 플스 3번켯대", minutesBefore: 58),
+            text(taehun, "네번임 ㅅㄱ", minutesBefore: 57),
             ChatMessage(
                 sender: .me,
                 kind: .shouldIBuy(ChatShouldIBuyCard(
