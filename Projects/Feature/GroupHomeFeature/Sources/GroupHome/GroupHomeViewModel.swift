@@ -23,7 +23,7 @@ public final class GroupHomeViewModel {
     public var isShowingCompose = false
 
     /// 투표 중인 살까말까.
-    private(set) var posts: [ShouldIBuyPost] = []
+    public private(set) var posts: [ShouldIBuyPost] = []
 
     /// 투표나 취소 응답을 기다리는 글의 식별자. 이 글의 투표 버튼 탭은 응답이 올 때까지 무시한다.
     private var votingPostIDs: Set<ShouldIBuyPost.ID> = []
@@ -36,6 +36,12 @@ public final class GroupHomeViewModel {
 
     /// 방 목록이나 알림으로 연 채팅방의 식별자.
     public var openedGroupID: GroupSummary.ID?
+
+    /// 알림을 눌렀을 때 그 살까말까 상세를 연다. 열려 있던 채팅방은 닫는다.
+    public func openPost(id: ShouldIBuyPost.ID) {
+        self.openedGroupID = nil
+        self.detailPostID = id
+    }
 
     /// 알림을 눌렀을 때 그 채팅방을 연다. 열려 있던 상세는 닫는다.
     public func openGroup(id: GroupSummary.ID) {

@@ -29,6 +29,17 @@ public actor InMemoryShouldIBuyPostRepository {
         self.posts.insert(contentsOf: posts, at: 0)
     }
 
+    /// 친구 한 명의 표를 더한다. 내 선택은 그대로 둔다. 글이 없으면 아무것도 하지 않는다.
+    public func addFriendVote(postID: ShouldIBuyPost.ID, choice: VoteStatus.Choice) {
+        guard let index = self.posts.firstIndex(where: { $0.id == postID }) else { return }
+        let status = self.posts[index].voteStatus
+        self.posts[index].voteStatus = VoteStatus(
+            firstCount: status.firstCount + (choice == .first ? 1 : 0),
+            secondCount: status.secondCount + (choice == .second ? 1 : 0),
+            myChoice: status.myChoice
+        )
+    }
+
     /// 글의 위치를 찾는다. 없으면 오류를 던진다.
     private func index(of postID: ShouldIBuyPost.ID) throws -> Int {
         guard let index = self.posts.firstIndex(where: { $0.id == postID }) else {
