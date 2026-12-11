@@ -383,6 +383,30 @@ private struct ChatMessageRow: View {
                 .padding(.horizontal, .s16)
                 .padding(.vertical, .s8)
                 .background(isMine ? Color.brand700 : .bgWt, in: .rect(cornerRadius: 20))
+        case let .reply(target, quote, text):
+            VStack(alignment: .leading, spacing: .s8) {
+                VStack(alignment: .leading, spacing: .s2) {
+                    HStack(spacing: .s2) {
+                        IconView(.reply, size: .s12)
+                        Text("\(target)에 답장")
+                    }
+                    .typography(.caption2, weight: .semibold)
+                    Text(quote)
+                        .typography(.caption2)
+                        .lineLimit(1)
+                }
+                .foregroundStyle(isMine ? Color.textIconPrimaryWt.opacity(0.7) : .textIconTertiary)
+                Rectangle()
+                    .fill(isMine ? Color.textIconPrimaryWt.opacity(0.3) : .borderSubtle)
+                    .frame(height: 1)
+                Text(text)
+                    .typography(.body3)
+                    .foregroundStyle(isMine ? Color.textIconPrimaryWt : .textIconPrimaryBk)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, .s16)
+            .padding(.vertical, .s12)
+            .background(isMine ? Color.brand700 : .bgWt, in: .rect(cornerRadius: 20))
         case let .shouldIBuy(card):
             ChatShouldIBuyCardView(
                 card: card,
