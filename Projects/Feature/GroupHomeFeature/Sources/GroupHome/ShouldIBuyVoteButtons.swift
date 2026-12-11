@@ -17,6 +17,9 @@ struct ShouldIBuyVoteButtons: View {
     /// 내 글인지. 내 글은 투표하지 못하고 결과만 본다.
     var isMine = false
 
+    /// 내 글 결과 칸의 바탕색.
+    var resultBackground: Color = .bgSecondary
+
     /// 선택지를 눌렀을 때 할 일.
     let onSelect: (VoteStatus.Choice) -> Void
 
@@ -38,7 +41,7 @@ struct ShouldIBuyVoteButtons: View {
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconSecondary)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(.bgSecondary, in: .capsule)
+                .background(self.resultBackground, in: .capsule)
         } else {
             HStack(spacing: .s8) {
                 self.resultCapsule(isFirst: true, count: self.voteStatus.firstCount)
@@ -61,7 +64,7 @@ struct ShouldIBuyVoteButtons: View {
         .lineLimit(1)
         .foregroundStyle(.textIconSecondary)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .background(.bgSecondary, in: .capsule)
+        .background(self.resultBackground, in: .capsule)
     }
 
     /// 버튼에 넘길 값.

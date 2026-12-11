@@ -15,8 +15,9 @@ struct ShouldIBuyCardView: View {
     /// 뷰 본문.
     var body: some View {
         if self.viewModel.posts.isEmpty {
-            self.emptyCard
-                .padding(.horizontal, .s16)
+            // 처음 불러오는 동안 빈 상태 카드가 깜빡이지 않게 자리만 잡아 둔다.
+            Color.clear
+                .frame(height: Constants.cardHeight)
         } else {
             VStack(spacing: .s16) {
                 self.pager
@@ -56,7 +57,13 @@ struct ShouldIBuyCardView: View {
         }
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
-        .background(self.cardBackground, in: .rect(cornerRadius: Radius.r24))
+        .background(self.cardBackground(isMine: post.isMine), in: .rect(cornerRadius: Radius.r24))
+        .overlay {
+            if post.isMine {
+                RoundedRectangle(cornerRadius: Radius.r24.rawValue)
+                    .strokeBorder(Color.brand200, lineWidth: 1.5)
+            }
+        }
         .contentShape(.rect(cornerRadius: Radius.r24))
         .onTapGesture {
             self.viewModel.openDetail(postID: post.id)
@@ -65,7 +72,12 @@ struct ShouldIBuyCardView: View {
 
     /// 옅은 그림자가 있는 카드 바탕색.
     private var cardBackground: some ShapeStyle {
-        Color.bgWt.shadow(.drop(
+        self.cardBackground(isMine: false)
+    }
+
+    /// 카드 바탕색. 내 글은 옅은 브랜드색으로 칠한다.
+    private func cardBackground(isMine: Bool) -> some ShapeStyle {
+        (isMine ? Color.brand50 : Color.bgWt).shadow(.drop(
             color: GroupHomeUnlistedValue.cardShadowColor,
             radius: GroupHomeUnlistedValue.cardShadowRadius
         ))
@@ -143,7 +155,12 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 버튼.
     private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus, isMine: post.isMine) { choice in
+        ShouldIBuyVoteButtons(
+            voteType: post.voteType,
+            voteStatus: post.voteStatus,
+            isMine: post.isMine,
+            resultBackground: post.isMine ? .bgWt : .bgSecondary
+        ) { choice in
             Task {
                 await self.viewModel.selectVoteOption(choice, postID: post.id)
             }
@@ -167,7 +184,7 @@ struct ShouldIBuyCardView: View {
                             .foregroundStyle(.brand600)
                             .padding(.horizontal, .s6)
                             .padding(.vertical, .s2)
-                            .background(.brand50, in: .rect(cornerRadius: Radius.r8))
+                            .background(.brand100, in: .rect(cornerRadius: Radius.r8))
                     }
                 }
                 Text(post.groupName)

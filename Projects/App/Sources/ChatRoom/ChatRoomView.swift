@@ -402,6 +402,13 @@ private struct ChatMessageRow: View {
             .background(.bgSecondary, in: .rect(cornerRadius: 12))
         case let .spendingShare(items):
             SpendingShareCardView(items: items)
+        case let .purchaseResult(headline, firstCount, secondCount, comment):
+            PurchaseResultCardView(
+                headline: headline,
+                firstCount: firstCount,
+                secondCount: secondCount,
+                comment: comment
+            )
         }
     }
 }
@@ -464,6 +471,81 @@ private struct ChatShouldIBuyCardView: View {
         .padding(.s16)
         .frame(width: 240)
         .background(.bgWt, in: .rect(cornerRadius: 20))
+    }
+}
+
+// MARK: - PurchaseResultCardView
+
+/// 대화 속 살까말까 구매 결과 카드. 결정과 투표 결과, 작성자의 한마디를 보여 준다.
+private struct PurchaseResultCardView: View {
+
+    let headline: String
+
+    let firstCount: Int
+
+    let secondCount: Int
+
+    let comment: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: .s12) {
+            HStack(spacing: .s4) {
+                IconView(.salkka, size: .s16)
+                Text("살까말까 결과")
+                    .typography(.caption1)
+            }
+            .foregroundStyle(.textIconSecondary)
+
+            VStack(alignment: .leading, spacing: .s4) {
+                Text(self.headline)
+                    .typography(.body2, weight: .semibold)
+                    .foregroundStyle(.textIconPrimaryBk)
+                Text("투표 결과는 사 \(self.firstCount) : 사지마 \(self.secondCount)이었어요")
+                    .typography(.caption1)
+                    .foregroundStyle(.textIconSecondary)
+            }
+
+            HStack(spacing: .s6) {
+                self.countCapsule(
+                    icon: .like,
+                    title: "사",
+                    count: self.firstCount,
+                    isWinner: self.firstCount >= self.secondCount
+                )
+                self.countCapsule(
+                    icon: .dislike,
+                    title: "사지마",
+                    count: self.secondCount,
+                    isWinner: self.secondCount > self.firstCount
+                )
+            }
+
+            if let comment = self.comment {
+                Text("\u{201C}\(comment)\u{201D}")
+                    .typography(.body3)
+                    .foregroundStyle(.textIconPrimaryBk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.s12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.bgSecondary, in: .rect(cornerRadius: 12))
+            }
+        }
+        .padding(.s16)
+        .frame(width: 240)
+        .background(.bgWt, in: .rect(cornerRadius: 20))
+    }
+
+    /// 사 / 사지마 표 수 한 칸. 표를 더 받은 쪽을 브랜드색으로 칠한다.
+    private func countCapsule(icon: Icon, title: String, count: Int, isWinner: Bool) -> some View {
+        HStack(spacing: .s4) {
+            IconView(icon, size: .s16)
+            Text(title)
+            Text(count, format: .number)
+        }
+        .typography(.caption1, weight: .semibold)
+        .foregroundStyle(isWinner ? Color.brand700 : .textIconSecondary)
+        .frame(maxWidth: .infinity, minHeight: 32)
+        .background(isWinner ? Color.brand50 : .bgSecondary, in: .capsule)
     }
 }
 
