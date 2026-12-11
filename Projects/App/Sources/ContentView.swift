@@ -149,9 +149,9 @@ struct ContentView: View {
             await LocalNotifications.shared.requestAuthorization()
         }
         .onChange(of: LocalNotifications.shared.tappedRoomID) { _, roomID in
-            guard roomID != nil else { return }
-            // TODO: 그룹 작업 때 탭한 알림의 채팅방까지 열기
+            guard let roomID else { return }
             self.selectedTab = .group
+            self.groupHomeViewModel.openGroup(id: roomID)
             LocalNotifications.shared.tappedRoomID = nil
         }
     }

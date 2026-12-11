@@ -10,13 +10,10 @@ import ShouldIBuyDomain
 public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
-    private let viewModel: GroupHomeViewModel
+    @Bindable private var viewModel: GroupHomeViewModel
 
     /// 방을 눌렀을 때 밀어 넣을 채팅방 화면. 앱이 만들어 넣는다.
     private let groupDestination: (GroupSummary) -> AnyView
-
-    /// 방 목록에서 연 방의 식별자.
-    @State private var openedGroupID: GroupSummary.ID?
 
     /// ViewModel을 받아 화면을 만든다.
     public init(
@@ -37,7 +34,7 @@ public struct GroupHomeView: View {
                 .navigationDestination(item: self.detailPostID) { _ in
                     ShouldIBuyDetailView(viewModel: self.viewModel)
                 }
-                .navigationDestination(item: self.$openedGroupID) { groupID in
+                .navigationDestination(item: self.$viewModel.openedGroupID) { groupID in
                     if let group = self.viewModel.groups.first(where: { $0.id == groupID }) {
                         self.groupDestination(group)
                     }
@@ -47,7 +44,7 @@ public struct GroupHomeView: View {
 
     /// 상세나 채팅방을 밀어 넣었는지.
     private var isShowingPushedScreen: Bool {
-        self.viewModel.detailPostID != nil || self.openedGroupID != nil
+        self.viewModel.detailPostID != nil || self.viewModel.openedGroupID != nil
     }
 
     /// 상세로 연 글의 식별자 바인딩.
@@ -96,7 +93,7 @@ public struct GroupHomeView: View {
             HStack(alignment: .top, spacing: .s12) {
                 ForEach(self.viewModel.groups) { group in
                     Button {
-                        self.openedGroupID = group.id
+                        self.viewModel.openedGroupID = group.id
                     } label: {
                         self.groupItem(group)
                     }

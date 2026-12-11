@@ -34,6 +34,15 @@ public final class GroupHomeViewModel {
     /// 상세로 연 글의 식별자. `nil`이면 상세가 닫혀 있다.
     var detailPostID: ShouldIBuyPost.ID?
 
+    /// 방 목록이나 알림으로 연 채팅방의 식별자.
+    public var openedGroupID: GroupSummary.ID?
+
+    /// 알림을 눌렀을 때 그 채팅방을 연다. 열려 있던 상세는 닫는다.
+    public func openGroup(id: GroupSummary.ID) {
+        self.detailPostID = nil
+        self.openedGroupID = id
+    }
+
     /// 상세 화면의 토스트 문구.
     var detailToastMessage: String?
 
