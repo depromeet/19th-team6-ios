@@ -8,7 +8,7 @@ private let deploymentTargets: DeploymentTargets = .iOS("18.0")
 private let sharedSettings: Settings = .settings(base: [
     "CODE_SIGN_STYLE": "Automatic",
     "CURRENT_PROJECT_VERSION": "1",
-    "DEVELOPMENT_TEAM": "W35T2QAC67",
+    "DEVELOPMENT_TEAM": "X4GPM9URLD",
     "ENABLE_PREVIEWS": "YES",
     "MARKETING_VERSION": "1.0",
     "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
