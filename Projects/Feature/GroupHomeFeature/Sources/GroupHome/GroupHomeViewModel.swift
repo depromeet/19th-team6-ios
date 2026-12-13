@@ -13,8 +13,8 @@ public final class GroupHomeViewModel {
     /// 토글에서 선택한 탭.
     private(set) var selectedTab = GroupHomeTab.shouldIBuy
 
-    /// 보고 있는 살까말까 글의 식별자. 카드를 넘기면 스크롤 뷰가 바꾼다. 탭을 바꿔도 유지한다. 글이 없으면 `nil`.
-    var currentPostID: ShouldIBuyPost.ID?
+    /// 카드 덱 맨 앞에 있는 글의 순번(0부터). 카드를 넘기면 카드 스택이 바꾼다. 탭을 바꿔도 유지한다.
+    var currentIndex = 0
 
     /// 상단에 나열할 그룹.
     private(set) var groups: [GroupSummary] = []
@@ -62,7 +62,6 @@ public final class GroupHomeViewModel {
 
         self.groups = result.groups
         self.posts = result.posts
-        self.currentPostID = result.posts.first?.id
     }
 
     /// 탭을 고른다.
@@ -98,8 +97,8 @@ public final class GroupHomeViewModel {
 
 extension GroupHomeViewModel {
 
-    /// page control이 가리키는 글 순번(0부터). 찾지 못하면 0.
-    var currentPostIndex: Int {
-        self.posts.firstIndex { $0.id == self.currentPostID } ?? 0
+    /// 카드 덱의 인덱스 자리에 놓을 글. 첫 글 앞이나 마지막 글 뒤면 `nil`이라 덱이 거기서 멈춘다.
+    func post(at index: Int) -> ShouldIBuyPost? {
+        self.posts.indices.contains(index) ? self.posts[index] : nil
     }
 }
