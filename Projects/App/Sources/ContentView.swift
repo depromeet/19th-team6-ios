@@ -20,6 +20,9 @@ struct ContentView: View {
     /// 지금 보이는 탭.
     @State private var selectedTab: AppTab = .ledger
 
+    /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
+    @State private var toasts: [ToastItem] = []
+
     /// Mock 저장소를 한 벌만 만들어 넣은 가계부 홈 상태. 다른 가계부 화면이 생기면 같은 저장소를 넣는다.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel = {
         let transactionRepository = MockTransactionRepository()
@@ -57,30 +60,44 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: self.$selectedTab) {
             Tab(value: AppTab.ledger) {
-                LedgerHomeView(viewModel: self.ledgerHomeViewModel)
+                self.tabContent { LedgerHomeView(viewModel: self.ledgerHomeViewModel) }
             } label: {
                 self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
             }
 
             Tab(value: AppTab.group) {
-                GroupHomeView(viewModel: self.groupHomeViewModel)
+                self.tabContent { GroupHomeView(viewModel: self.groupHomeViewModel) }
             } label: {
                 self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
             }
 
             Tab(value: AppTab.community) {
-                CommunityPlaceholderView()
+                self.tabContent { CommunityPlaceholderView() }
             } label: {
                 self.tabLabel("커뮤니티", icon: .chat)
             }
 
             Tab(value: AppTab.my) {
-                MyPlaceholderView()
+                self.tabContent { MyPlaceholderView() }
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
         }
         .tint(.textIconPrimaryBk)
+        .environment(\.showToast, self.showToast)
+    }
+
+    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.
+    private func tabContent(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .toastStack(self.$toasts)
+    }
+
+    /// 토스트 목록에 문구를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
+    private var showToast: ShowToastAction {
+        ShowToastAction { [toasts = self.$toasts] message in
+            toasts.wrappedValue.append(ToastItem(message: message))
+        }
     }
 
     /// 탭 칸의 이름과 아이콘을 표시한다.
