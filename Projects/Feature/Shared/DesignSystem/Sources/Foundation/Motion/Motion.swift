@@ -48,8 +48,14 @@ extension Motion {
         }
     }
 
+    /// 토스트가 목록에 들어온 뒤 다 보일 때까지 걸리는 시간. `toastIn`의 대기 200ms와 등장 300ms를 더한 값.
+    static let toastInTotalDuration: Duration = .milliseconds(500)
+
     /// 토스트가 다 보인 뒤 머무는 시간(초).
     static let toastHoldDuration: Duration = .seconds(2)
+
+    /// 토스트가 사라지는 데 걸리는 시간. `toastOut`의 길이와 같다.
+    static let toastOutDuration: Duration = .milliseconds(250)
 }
 
 // MARK: - MotionModifier
