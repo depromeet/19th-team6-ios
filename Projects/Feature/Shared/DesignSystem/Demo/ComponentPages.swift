@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FoundationExtension
 
 // MARK: - ButtonPage
 
@@ -185,6 +186,102 @@ struct CharacterPage: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - CardStackPage
+
+/// card_stack. 카드 수와 루프 여부별로 넘겨 본다. 루프와 끝 처리는 데모가 맡는다.
+struct CardStackPage: View {
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "5개 / 루프") {
+                CardStackSample(count: 5, loops: true)
+            }
+            DemoSection(title: "3개 / 끝에서 멈춤") {
+                CardStackSample(count: 3, loops: false)
+            }
+            DemoSection(title: "2개 / 루프") {
+                CardStackSample(count: 2, loops: true)
+            }
+            DemoSection(title: "1개") {
+                CardStackSample(count: 1, loops: true)
+            }
+        }
+    }
+}
+
+// MARK: - CardStackSample
+
+/// 넘겨 보는 카드 스택 하나와 지금 인덱스.
+private struct CardStackSample: View {
+
+    /// 실제 카드 수.
+    let count: Int
+
+    /// 끝에서 반대쪽 끝으로 이어지는지.
+    let loops: Bool
+
+    /// 스택의 맨 앞 인덱스. 루프면 음수나 `count` 이상도 된다.
+    @State private var index = 0
+
+    var body: some View {
+        VStack(spacing: .s12) {
+            CardStackView(index: self.$index) { index in
+                self.cardNumber(at: index).map { SampleStackCard(number: $0) }
+            }
+
+            Text("index \(self.index) / 카드 \((self.cardNumber(at: self.index) ?? 0) + 1)")
+                .typography(.caption1)
+                .foregroundStyle(.textIconSecondary)
+        }
+    }
+
+    /// 인덱스 자리에 올 실제 카드 번호(0부터). 그 자리에 카드가 없으면 `nil`.
+    /// 루프일 때 지금 인덱스에서 `count` 칸 이상 떨어진 자리는 같은 카드가 겹쳐 보이지 않게 `nil`로 둔다.
+    private func cardNumber(at index: Int) -> Int? {
+        if self.loops {
+            guard abs(index - self.index) < self.count else { return nil }
+            return Array(0 ..< self.count).loopedIndex(index)
+        }
+        return (0 ..< self.count).contains(index) ? index : nil
+    }
+}
+
+// MARK: - SampleStackCard
+
+/// 카드 스택에 넣어 보는 카드 내용. 모든 카드가 같은 높이다.
+private struct SampleStackCard: View {
+
+    /// 카드 번호(0부터).
+    let number: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: .s12) {
+            RoundedRectangle(cornerRadius: .r12)
+                .fill(.bgSecondary)
+                .frame(height: 160)
+
+            Text("카드 \(self.number + 1)")
+                .typography(.body2, weight: .semibold)
+                .foregroundStyle(.textIconPrimaryBk)
+
+            Text("샘플 카드")
+                .typography(.caption1)
+                .foregroundStyle(.textIconSecondary)
+
+            Button("버튼") {}
+                .buttonStyle(.ds(.secondary))
+        }
+        .padding(.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+#Preview("CardStackPage") {
+    NavigationStack {
+        CardStackPage()
     }
 }
 
