@@ -13,8 +13,9 @@ public final class GroupHomeViewModel {
     /// 토글에서 선택한 탭.
     private(set) var selectedTab = GroupHomeTab.shouldIBuy
 
-    /// 카드 덱 맨 앞에 있는 글의 순번(0부터). 카드를 넘기면 카드 스택이 바꾼다. 탭을 바꿔도 유지한다.
-    var currentIndex = 0
+    /// 현재 보고 있는 살까말까 카드의 인덱스.
+    /// 카드를 넘기면 갱신되고, 탭을 바꿔도 유지된다.
+    var currentPostIndex = 0
 
     /// 상단에 나열할 그룹.
     private(set) var groups: [GroupSummary] = []
