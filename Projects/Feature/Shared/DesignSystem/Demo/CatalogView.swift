@@ -69,11 +69,14 @@ enum CatalogItem: String, CaseIterable {
     /// 토스트.
     case toast
 
+    /// 카드 스택.
+    case cardStack
+
     /// Foundation 항목들.
     static let foundations: [CatalogItem] = [.color, .typography, .spacing, .icon, .motion, .glass]
 
     /// Components 항목들.
-    static let components: [CatalogItem] = [.button, .selection, .character, .vote, .toast]
+    static let components: [CatalogItem] = [.button, .selection, .character, .vote, .toast, .cardStack]
 
     /// 목록에 보이는 이름.
     var title: String {
@@ -100,6 +103,8 @@ enum CatalogItem: String, CaseIterable {
             "투표 버튼"
         case .toast:
             "토스트"
+        case .cardStack:
+            "카드 스택"
         }
     }
 }
@@ -123,6 +128,7 @@ extension CatalogItem {
         case .character: CharacterPage()
         case .vote: VotePage()
         case .toast: ToastPage()
+        case .cardStack: CardStackPage()
         }
     }
 }

@@ -27,20 +27,15 @@ struct ShouldIBuyCardView: View {
         }
     }
 
-    /// 카드를 좌우로 넘기는 페이저. 넘긴 위치는 ViewModel의 보고 있는 글과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
+    /// 카드를 좌우로 넘기는 카드 덱. 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
     private var pager: some View {
-        TabView(selection: self.$viewModel.currentPostID) {
-            ForEach(self.viewModel.posts) { post in
-                self.card(post)
-                    .padding(.horizontal, .s16)
-                    .tag(Optional(post.id))
-            }
+        CardStackView(index: self.$viewModel.currentPostIndex) { index in
+            self.viewModel.post(at: index).map { self.card($0) }
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(height: Constants.cardHeight)
+        .padding(.horizontal, .s16)
     }
 
-    /// 살까말까 글 하나를 보여 주는 카드. 투표 종류에 따라 이미지와 버튼이 달라진다.
+    /// 살까말까 글 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 배경과 그림자는 카드 덱이 씌운다.
     private func card(_ post: ShouldIBuyPost) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             self.header(post)
@@ -56,10 +51,9 @@ struct ShouldIBuyCardView: View {
         }
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
-        .background(self.cardBackground, in: .rect(cornerRadius: Radius.r24))
     }
 
-    /// 옅은 그림자가 있는 카드 바탕색.
+    /// 빈 상태 카드의 옅은 그림자가 있는 바탕색.
     private var cardBackground: some ShapeStyle {
         Color.bgWt.shadow(.drop(
             color: GroupHomeUnlistedValue.cardShadowColor,
