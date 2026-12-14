@@ -21,7 +21,7 @@ struct ShouldIBuyCardView: View {
             VStack(spacing: .s16) {
                 self.pager
                 if self.viewModel.posts.count > 1 {
-                    PageControl(pageCount: self.viewModel.posts.count, currentIndex: self.viewModel.currentIndex)
+                    PageControl(pageCount: self.viewModel.posts.count, currentIndex: self.viewModel.currentPostIndex)
                 }
             }
         }
@@ -29,7 +29,7 @@ struct ShouldIBuyCardView: View {
 
     /// 카드를 좌우로 넘기는 카드 덱. 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
     private var pager: some View {
-        CardStackView(index: self.$viewModel.currentIndex) { index in
+        CardStackView(index: self.$viewModel.currentPostIndex) { index in
             self.viewModel.post(at: index).map { self.card($0) }
         }
         .padding(.horizontal, .s16)
