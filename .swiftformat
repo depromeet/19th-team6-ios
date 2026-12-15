@@ -44,7 +44,7 @@
 --grouped-extension "MARK: - %c"
 --guard-else auto
 --guard-like-if-statements preserve
---header ignore
+--header strip
 --hex-grouping 4,8
 --hex-literal-case uppercase
 --hoist-imports hoist
