@@ -1,10 +1,3 @@
-//
-//  ShouldIBuySummary.swift
-//  ShouldIBuyDomain
-//
-//  Created by 강대훈 on 12/15/26.
-//
-
 import Foundation
 
 // MARK: - ShouldIBuyPost
