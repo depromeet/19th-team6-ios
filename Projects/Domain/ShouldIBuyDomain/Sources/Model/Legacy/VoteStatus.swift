@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - VoteStatus
+// MARK: - VoteStatus (제거 예정)
 
 /// 살까말까 글 하나의 두 선택지 득표 수와 내 선택.
 /// 첫 번째 선택지는 사 · A, 두 번째 선택지는 사지마 · B다.
