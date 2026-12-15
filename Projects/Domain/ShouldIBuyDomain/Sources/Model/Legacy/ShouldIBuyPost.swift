@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - ShouldIBuyPost
+// MARK: - ShouldIBuyPost (제거 예정)
 
 /// 투표 중인 살까말까 글.
 public struct ShouldIBuyPost: Identifiable, Sendable {
