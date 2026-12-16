@@ -58,5 +58,4 @@ Secrets.xcconfig
 .cursor/
 .codex/
 .gemini/
-CLAUDE.md
 CLAUDE.local.md
