@@ -1,0 +1,171 @@
+# 참고 문서
+
+- 피그마 디자인 요약: [.decisions/figma-design.md](.decisions/figma-design.md). 화면과 기획 규칙은 피그마보다 이 문서를 먼저 본다. 어느 피그마 스냅샷 기준인지는 문서 맨 위 날짜를 본다. 디자인이 바뀌면 같이 고친다.
+- 브랜치별 결정 기록: `.decisions/<브랜치 슬러그>.md`. 슬러그는 브랜치 이름의 `/`를 `__`로, 영문, 숫자, `.`, `_`, `-`가 아닌 문자를 `-`로 바꾼 것이다. 예: `feat/#31-domain-modeling`이면 `feat__-31-domain-modeling.md`.
+
+# 구조 (지향)
+
+지금 코드가 이 틀을 따르고, 앞으로도 이 방향으로 맞춘다. 모듈 이름이나 개수는 바뀌어도 이 틀은 유지한다.
+
+| 계층 | 맡는 것 |
+| --- | --- |
+| App | 조립. 어떤 구현을 쓸지 골라 화면에 넣는다 |
+| Feature | 화면과 ViewModel. 화면 상태와 화면 규칙 |
+| Domain | 모델, Repository 프로토콜, UseCase. 도메인 규칙과 데이터 조합 |
+| DataProvider | Repository 구현. 가져오기, 저장, 캐시 |
+| 공용 | 여러 기능이 같이 쓰는 UI와 화면용 로직, 표준 타입 익스텐션 |
+
+- 의존은 App → Feature → Domain ← DataProvider 한 방향이다. Feature는 구현을 모르고, 구현을 갈아 끼워도 Feature는 바뀌지 않는다.
+- 도메인은 개념별로 나누고, 쓰는 쪽이 필요 없는 걸 끌고 오지 않게 한다. 도메인끼리는 한 방향으로만 안다.
+- 기능마다 데모 앱으로 따로 띄울 수 있게 한다. 데모와 App은 같은 구현과 샘플 데이터를 쓴다.
+- 어디에 둘지 헷갈리면: 화면 디자인이 통째로 바뀌어도 그대로인 코드는 Domain, 같이 바뀌는 코드는 Feature.
+- 코드를 읽거나 리뷰할 때는 아래 계층부터: 의존 설정 → Domain → DataProvider → ViewModel → View → App 조립.
+
+# 데이터 방침 (서버 연동 전)
+
+아직 서버가 없어서 Mock 데이터로 만든다. 서버 연동을 시작하면 이 섹션을 지운다.
+
+- '작동하는 것처럼' 만든다. 내역을 추가, 수정, 삭제하면 캘린더와 홈에 바로 반영돼야 한다.
+- Mock 구현은 DataProvider 모듈에 둔다. 샘플 데이터도 그 모듈이 들고, 인자 없는 `init()`으로 샘플을 든 채 시작한다. 데모와 App이 같은 샘플을 쓰게 하기 위해서다. 나중에 네트워크 구현으로 갈아 끼울 때 Feature 코드가 바뀌지 않아야 한다.
+- Mock 구현은 App이 하나만 만들어 여러 화면에 같이 넣는다. 화면마다 따로 만들면 한 화면에서 바꾼 게 다른 화면에 안 보인다.
+
+# 프로젝트 컨벤션
+
+## 브랜치
+
+`<타입>/#<이슈 번호>-<작업 내용>` 형태로 만든다. 작업 내용은 영어 소문자, 단어는 `-`로 잇는다.
+
+```
+feat/#3-something-happened
+```
+
+## 커밋
+
+### 단위
+
+- 커밋 하나에 변경 이유 하나. 모듈이 아니라 "왜 바꿨나"로 나눈다. 다만 코드 리뷰 반영에서 마이너한 수정(이름, 오타, 접근 제어자 등)은 한 커밋으로 묶어도 된다.
+- 커밋마다 빌드가 되도록 아래 계층부터 쌓는다: 도메인 → 피쳐 로직 → UI → 연결.
+- `Project.swift`의 의존 추가는 그 의존을 처음 쓰는 커밋에 같이 넣는다. 모듈을 새로 만들 때만 따로 뗀다.
+- 푸시 전에 앞 커밋의 내용을 고치면 새 커밋으로 쌓지 않고 그 커밋에 합친다(fixup). 커밋마다 최종 모양을 유지한다.
+- 푸시 후, 특히 PR을 올린 뒤에는 합치지 않고 새 커밋으로 쌓는다.
+
+### 타입
+
+| 타입 | 언제 |
+| --- | --- |
+| `[feat]` | 새로운 기능 구현 |
+| `[fix]` | 버그, 오류 해결 |
+| `[chore]` | 코드 수정, 내부 파일 수정, 애매한 것들이나 잡일, 에셋 추가, 쓸모없는 코드 삭제 등 |
+| `[docs]` | README나 WIKI 등의 문서 개정 |
+| `[refactor]` | 전면 수정이 있을 때 |
+| `[setting]` | 라이브러리 추가, 프로젝트 설정 관련 |
+
+### 메시지
+
+```
+[<타입>] #<이슈 번호> <작업 내용>
+
+- (선택) 필요하면 리스트 형태로 추가 설명
+```
+
+- 소문자로 작성한다.
+- 한글로 작성한다.
+- 제목은 명령문 형태로, 50자 이내로 작성한다.
+
+```
+[feat] #1 로그인 화면 UI 구현
+[chore] #3 온보딩 이미지 에셋 추가
+[fix] #5 캘린더 날짜 선택 오류 수정
+```
+
+## 코드 스타일
+
+포맷(줄 바꿈, `self.`, 타입과 extension의 `MARK`, 파일 헤더 삭제 등)은 빌드할 때 SwiftFormat이 맞춘다. 직접 맞추지 말고, 아래처럼 SwiftFormat이 못 잡는 것만 지킨다.
+
+### 파일 구성
+
+- import는 시스템 프레임워크, 빈 줄, 프로젝트 모듈 순서로 둔다. 각 묶음 안은 알파벳 순이다.
+- 저장 프로퍼티와 init은 타입 본문에 두고, 기능 묶음은 `// MARK: - 묶음 이름` extension으로 나눈다. 예: `LedgerHomeViewModel`의 공통, 캘린더, 일일 내역.
+- 프로토콜 구현은 `// MARK: - 프로토콜 이름` extension에 모은다. 구현할 멤버가 없는 채택(`Sendable`, `Equatable`, `Identifiable`, `CaseIterable`)은 선언에 바로 붙인다.
+- `Codable` 같은 채택은 실제로 쓰는 곳이 생길 때 붙인다.
+- 모듈 밖에서 쓰지 않는 타입은 `public`을 붙이지 않는다.
+- `guard`의 `else` 본문은 다음 줄에 두고, `guard` 블록 뒤에는 빈 줄을 둔다.
+- 인스턴스가 필요 없는 함수와 상수 묶음은 case 없는 `enum`에 둔다. 예: `AmountFormat`. 기능의 기획 규칙 값은 `LedgerPolicy`처럼 `<기능>Policy`에 모은다.
+
+### 주석
+
+- 타입, 프로퍼티, 메서드마다 `///` 문서 주석을 단다. 문장은 "~다"로 끝낸다.
+- 타입 이름을 옮기지 말고 무엇을 담는지, 언제 `nil`인지, 누가 부르는지를 쓴다. "식별자.", "제목." 대신 "선택 날짜의 내역. 불러오기 전이면 빈 배열이다."처럼 쓴다.
+- 값을 바꾸는 함수는 예시를 붙인다. 예: "`300000` → `+30만`".
+- 다른 모듈이 쓰는 API(DesignSystem 컴포넌트, FoundationExtension)는 문서 주석에 ```` ```swift ```` 사용 예시를 넣는다.
+- 미룬 일은 `// TODO:`로 무엇을 언제 할지 남긴다.
+
+### 이름
+
+- ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
+- 주입받는 UseCase 변수에서는 `UseCase` 접미사를 뺀다. 예: `fetchDailyTransactions.execute(date:)`. 타입은 `any FetchDailyTransactionsUseCase`로 드러난다.
+- 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
+- 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
+- 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.
+
+### Domain
+
+- UseCase는 프로토콜과 `struct XxxUseCaseImpl`로 나누고, 메서드는 `execute`로 둔다. 프로토콜은 `Sendable`을 채택한다.
+- Repository 프로토콜에는 서버가 해 주는 동작(`vote`, `changeVote`, `cancelVote`)만 둔다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
+- 어느 화면에서 불러도 같아야 하는 입력 규칙(가격 범위, 링크 형식)은 UseCase가 확인한다.
+- 도메인에 뷰 정책을 넣지 않는다. `left`, `right`나 화면 문구가 아니라 `buy`, `doNotBuy`처럼 뜻으로 쓴다. 도메인은 DesignSystem을 import하지 않는다.
+- 다른 엔티티는 이름이 아니라 ID로 가리키고, ID 타입은 `ShouldIBuyPost.ID`처럼 그 모델의 것을 쓴다.
+- 값을 바꾸는 길은 하나로 둔다. `public var` 대신 `private(set)`과 메서드를 쓰거나, 전부 `let`으로 두고 새 값으로 통째로 바꾼다.
+- 개수와 순서를 배열 인덱스로 약속하지 않는다. `items[0]`이 A라는 약속 대신 `.single(product)`, `.comparison(a:b:)`처럼 enum 연관값에 담는다.
+- 글마다 달라지는 부분(선택지 개수 등)은 데이터로 표현하고, 모든 글에 공통인 규칙은 한 곳에서 처리한다.
+- 서버 스펙이 없으면 같은 개념을 미리 여러 타입으로 나누지 않는다. API가 나뉘는 게 확인되면 그때 나눈다.
+
+### ViewModel
+
+- `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
+- init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
+- 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
+- 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다. 예: `LedgerHomeViewModel.fetchTransactions(on:)`.
+- 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
+- 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
+- 이미지 변환처럼 무거운 일은 메인 스레드 밖에서 하고, 화면을 갱신할 때만 메인으로 돌아온다.
+
+### View와 공용 모듈
+
+- `body`는 이름 붙인 조각(`self.header`, `self.weekPager`)으로 나눈다. 조각은 같은 타입 안의 `private var`나 `private func … -> some View`로 두고, 반복되는 줄은 같은 파일의 `private struct`로 뺀다.
+- 버튼에서 ViewModel의 비동기 메서드를 부를 땐 `Task { await self.viewModel.selectDate(date) }`처럼 쓴다.
+- 아이콘만 있는 버튼에는 `accessibilityLabel`을 붙인다.
+- DesignSystem 애니메이션은 `Motion` 값을 쓰고, `accessibilityReduceMotion`을 따른다.
+- DesignSystem 컴포넌트를 추가하면 `#Preview`와 DS 데모 앱 페이지도 같이 만든다. 데모 페이지는 커밋을 따로 나눈다.
+- 여러 곳에서 쓸 뷰는 ViewModel을 받지 않고 필요한 값만 받는다. 예: 상품 전체 대신 `Binding<Data?>`.
+- 새 뷰나 함수를 만들기 전에 DesignSystem과 FeatureUtils에 같은 것이 있는지 본다. 예: `AmountFormat`, `DashedDivider`, `ReceiptShape`.
+- 두 기능 이상에서 쓸 뷰는 공용 모듈로 옮긴다.
+- DesignSystem 컴포넌트는 기능의 정책을 모른다. 사/사지마를 보일지 A/B를 보일지는 기능 쪽에서 정해서 넘긴다.
+- 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다.
+
+## 뷰 상수
+
+DS 토큰(`.s16`, `.r20` 등)이 없는 숫자 상수만 파일 맨 아래(`#Preview` 위)에 모은다. 토큰은 모으지 않고 그대로 쓴다.
+
+- 레이아웃 값뿐이면 `private enum Layout`에 둔다.
+- 성격이 다른 값(애니메이션 시간 등)이 섞이면 `private enum Constant` 안에 `Layout`, `Animation`처럼 성격별 enum을 중첩한다.
+- enum에는 한 줄 문서 주석을 달고, 멤버에는 달지 않는다. 이름만으로 뜻이 통하게 짓고, 성격이 다른 값끼리는 빈 줄로 나눈다.
+
+```swift
+// MARK: - Constant
+
+/// 홈 캘린더 카드의 Figma 값.
+private enum Constant {
+
+    enum Layout {
+
+        static let cellSize: CGFloat = 32
+        static let selectionLineWidth: CGFloat = 1.5
+    }
+
+    enum Animation {
+
+        static let expandDuration: Double = 0.25
+    }
+}
+```
