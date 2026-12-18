@@ -76,11 +76,7 @@ public final class LedgerHomeViewModel {
         self.calendar = calendar
 
         let today = calendar.startOfDay(for: now)
-        let firstSupportedDay = calendar.date(from: DateComponents(
-            year: LedgerPolicy.minimumSupportedYear,
-            month: 1,
-            day: 1
-        )) ?? today
+        let firstSupportedDay = LedgerPolicy.firstSupportedDay(calendar: calendar) ?? today
         self.today = today
         self.selectedDate = today
         self.firstSupportedDay = firstSupportedDay
