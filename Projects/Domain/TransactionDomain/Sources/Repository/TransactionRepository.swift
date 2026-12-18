@@ -8,8 +8,8 @@ public protocol TransactionRepository: Sendable {
     /// 기간 안에 속한 내역을 날짜 순서와 상관없이 가져온다.
     func fetchTransactions(in interval: DateInterval) async throws -> [Transaction]
 
-    /// 내역 한 건을 추가한다.
-    func add(_ transaction: Transaction) async throws
+    /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 아무것도 추가하지 않는다.
+    func add(_ transactions: [Transaction]) async throws
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
     func update(_ transaction: Transaction) async throws

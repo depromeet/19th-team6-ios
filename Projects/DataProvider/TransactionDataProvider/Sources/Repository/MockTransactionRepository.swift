@@ -94,8 +94,8 @@ extension MockTransactionRepository: TransactionRepository {
         self.transactions.filter { interval.start <= $0.date && $0.date < interval.end }
     }
 
-    public func add(_ transaction: Transaction) async throws {
-        self.transactions.append(transaction)
+    public func add(_ transactions: [Transaction]) async throws {
+        self.transactions.append(contentsOf: transactions)
     }
 
     public func update(_ transaction: Transaction) async throws {
