@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - ShouldIBuyPost
+// MARK: - ShouldIBuySummary
 
 /// 내가 보는 살까말까. 살까말까에 내 표와 댓글 수를 더한다.
 public struct ShouldIBuySummary: Equatable, Sendable {
