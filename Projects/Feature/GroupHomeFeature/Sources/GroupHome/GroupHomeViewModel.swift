@@ -90,8 +90,13 @@ public final class GroupHomeViewModel {
         self.posts[index].voteStatus = status
     }
 
-    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
-    func startWritingPost() {}
+    /// 방금 등록한 글을 맨 앞에 표시한다.
+    public func showPublishedPost(_ post: ShouldIBuyPost) {
+        self.posts.removeAll { $0.id == post.id }
+        self.posts.insert(post, at: 0)
+        self.currentPostIndex = 0
+        self.selectedTab = .shouldIBuy
+    }
 }
 
 // MARK: - 페이저 표시 값

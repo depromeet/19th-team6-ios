@@ -12,8 +12,12 @@ public struct GroupHomeView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
+    /// 앱이 작성 화면을 연다.
+    private let onCreate: () -> Void
+
     /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel) {
+    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
+        self.onCreate = onCreate
         self.viewModel = viewModel
     }
 
@@ -39,7 +43,7 @@ public struct GroupHomeView: View {
             GlassAddButton(
                 accessibilityLabel: "살까말까 글 작성",
                 tint: Constants.writePostButtonTint,
-                action: self.viewModel.startWritingPost
+                action: self.onCreate
             )
             .padding([.bottom, .trailing], .s16)
         }
@@ -151,7 +155,7 @@ public struct GroupHomeView: View {
     private var content: some View {
         switch self.viewModel.selectedTab {
         case .shouldIBuy:
-            ShouldIBuyCardView(viewModel: self.viewModel)
+            ShouldIBuyCardView(viewModel: self.viewModel, onCreate: self.onCreate)
         case .spendingRanking:
             EmptyView()
         }

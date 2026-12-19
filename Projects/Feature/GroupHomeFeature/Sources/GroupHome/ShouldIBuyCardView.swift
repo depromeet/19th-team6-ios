@@ -12,6 +12,9 @@ struct ShouldIBuyCardView: View {
     /// 그룹 홈의 상태와 액션.
     @Bindable var viewModel: GroupHomeViewModel
 
+    /// 빈 카드에서도 작성 화면을 연다.
+    let onCreate: () -> Void
+
     /// 뷰 본문.
     var body: some View {
         if self.viewModel.posts.isEmpty {
@@ -223,7 +226,7 @@ struct ShouldIBuyCardView: View {
 
     /// 살까말까 올리기 버튼. DS에 없는 버튼 모양이라 직접 만든다.
     private var uploadButton: some View {
-        Button(action: self.viewModel.startWritingPost) {
+        Button(action: self.onCreate) {
             Text("살까말까 올리기")
                 .typography(.caption1, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryWt)

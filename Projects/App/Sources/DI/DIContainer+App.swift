@@ -8,6 +8,7 @@ import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
 import TransactionDomain
+import VoteCreateFeature
 
 extension DIContainer {
 
@@ -26,6 +27,7 @@ extension DIContainer {
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyPostRepository = InMemoryShouldIBuyPostRepository()
 
+        self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
@@ -64,6 +66,12 @@ extension DIContainer {
             FetchVotingPostsUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
         }
 
+        self.register((any FetchProductPreviewUseCase).self) { container in
+            FetchProductPreviewUseCaseImpl(repository: container.resolve((any ProductPreviewRepository).self))
+        }
+        self.register((any CreateShouldIBuyUseCase).self) { container in
+            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+        }
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
         }
@@ -78,6 +86,11 @@ extension DIContainer {
             )
         }
 
+        self.register(VoteCreateViewModel.self) { container in
+            VoteCreateViewModel(fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
+                                createShouldIBuy: container.resolve((any CreateShouldIBuyUseCase).self),
+                                fetchPreview: container.resolve((any FetchProductPreviewUseCase).self))
+        }
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
                 fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
