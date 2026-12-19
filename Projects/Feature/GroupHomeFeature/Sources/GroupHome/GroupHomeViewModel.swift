@@ -24,9 +24,6 @@ public final class GroupHomeViewModel {
     /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
-    /// 진행 중인 프로필 조회. 새 목록이 오면 취소하고 다시 시작한다.
-    @ObservationIgnored private var profilesTask: Task<Void, Never>?
-
     /// 투표 중인 살까말까 목록을 구독하는 UseCase.
     private let observeVotingSummaries: any ObserveVotingSummariesUseCase
 
@@ -64,18 +61,15 @@ public final class GroupHomeViewModel {
         self.loadAuthorProfiles()
     }
 
-    /// 목록의 작성자 중 아직 없는 프로필을 받는다. 앞선 조회가 진행 중이면 취소하고 새로 받는다.
+    /// 목록의 작성자 중 아직 없는 프로필을 받는다.
     /// 투표로 목록이 다시 와도 작성자가 같으면 요청하지 않는다.
     private func loadAuthorProfiles() {
         let ids = Set(self.summaries.map(\.shouldIBuy.authorID)).subtracting(self.profiles.keys)
         guard !ids.isEmpty else { return }
 
-        self.profilesTask?.cancel()
-        
-        self.profilesTask = Task {
+        Task {
             // TODO: 서버 도입 후 프로필 조회 실패 처리하기 (공통 에러 처리 논의 필요)
             guard let fetchedProfiles = try? await self.fetchUserProfiles.execute(ids: ids) else { return }
-            guard !Task.isCancelled else { return }
 
             for profile in fetchedProfiles {
                 self.profiles[profile.id] = profile
