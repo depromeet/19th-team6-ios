@@ -44,7 +44,7 @@ extension FetchMonthlyDailySummariesUseCaseImpl: FetchMonthlyDailySummariesUseCa
         }
 
         // 두 Repository에 동시에 요청하고, 모두 올 때까지 기다린다.
-        async let transactions = self.transactionRepository.fetchTransactions(in: interval)
+        async let transactions = self.transactionRepository.fetchTransactions(year: year, month: month)
         async let categories = self.categoryRepository.fetchCategories()
 
         let (fetchedTransactions, fetchedCategories) = try await (transactions, categories)
