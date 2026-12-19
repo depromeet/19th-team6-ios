@@ -1,0 +1,47 @@
+import SwiftUI
+
+import GroupDataProvider
+import GroupDomain
+import ShouldIBuyDataProvider
+import ShouldIBuyDomain
+import VoteCreateFeature
+
+/// 서버 없이 단일 상품 투표를 등록해 보는 데모다.
+@main
+struct VoteCreateFeatureDemoApp: App {
+
+    /// 등록한 글을 유지하는 저장소다.
+    private let repository = InMemoryShouldIBuyPostRepository()
+    /// 화면을 닫으면 새 글을 시작할 수 있다.
+    @State private var composer: VoteCreateViewModel?
+    /// 등록 결과를 확인할 수 있는 제목이다.
+    @State private var title = ""
+
+    /// 실제 앱과 같은 구현을 주입한다.
+    var body: some Scene {
+        WindowGroup {
+            VStack {
+                Text(self.title)
+                Button("살까말까 작성하기") {
+                    self.startWriting()
+                }
+            }.onAppear {
+                if self.title.isEmpty && self.composer == nil {
+                    self.startWriting()
+                }
+            }.fullScreenCover(item: self.$composer) { model in
+                ShouldIBuyCreateView(viewModel: model) { self.title = $0.title }
+                    .id(model.id)
+            }
+        }
+    }
+
+    /// 새 작성 상태를 만들고 등록 저장소는 유지한다.
+    private func startWriting() {
+        self.composer = VoteCreateViewModel(
+            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
+            createShouldIBuy: CreateShouldIBuyUseCaseImpl(repository: self.repository),
+            fetchPreview: FetchProductPreviewUseCaseImpl(repository: LinkPresentationPreviewRepository())
+        )
+    }
+}
