@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - VoteButtonGroup
 
-/// 투표 버튼 두 개.
+/// 투표 버튼 두 개. 가운데 얇은 틈만 두고 한 알약처럼 이어지며, 바깥쪽 모서리만 둥글다.
 public struct VoteButtonGroup: View {
 
     /// 버튼 하나에 보여 줄 값.
@@ -65,7 +65,7 @@ public struct VoteButtonGroup: View {
     public var body: some View {
         GeometryReader { proxy in
             let widths = self.buttonWidths(totalWidth: proxy.size.width)
-            HStack(spacing: .s8) {
+            HStack(spacing: Constants.gap) {
                 self.button(.left, width: widths.left)
                 self.button(.right, width: widths.right)
             }
@@ -79,7 +79,7 @@ public struct VoteButtonGroup: View {
 
     /// 두 버튼의 너비.
     private func buttonWidths(totalWidth: CGFloat) -> (left: CGFloat, right: CGFloat) {
-        let availableWidth = max(totalWidth - Space.s8.rawValue, 0)
+        let availableWidth = max(totalWidth - Constants.gap, 0)
         let totalCount = self.left.count + self.right.count
         guard self.selection != nil, totalCount > 0 else {
             return (availableWidth / 2, availableWidth / 2)
@@ -117,12 +117,23 @@ public struct VoteButtonGroup: View {
             .fixedSize()
             .foregroundStyle(self.foreground(side))
             .frame(width: width, height: Constants.height)
-            .background(self.background(side), in: .capsule)
-            .contentShape(.capsule)
+            .background(self.background(side), in: self.shape(side))
+            .contentShape(self.shape(side))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(self.selection == nil ? Text(item.title) : Text("\(item.title) \(item.count)표"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 버튼 모양. 바깥쪽 모서리만 둥글고 가운데 쪽은 각져 있다.
+    private func shape(_ side: Side) -> UnevenRoundedRectangle {
+        let outer = Constants.height / 2
+        return UnevenRoundedRectangle(
+            topLeadingRadius: side == .left ? outer : 0,
+            bottomLeadingRadius: side == .left ? outer : 0,
+            bottomTrailingRadius: side == .right ? outer : 0,
+            topTrailingRadius: side == .right ? outer : 0
+        )
     }
 
     /// 글자 · 아이콘 색.
@@ -142,7 +153,8 @@ public struct VoteButtonGroup: View {
         case .left:
             return .brand500
         case .right:
-            return Constants.rightSelectedBackground
+            // 아이콘 타입(사지마)만 빨강이고, 글자 타입(A/B)은 어느 쪽이든 브랜드색이다.
+            return self.right.icon == nil ? .brand500 : Constants.rightSelectedBackground
         }
     }
 }
@@ -156,6 +168,9 @@ private extension VoteButtonGroup {
 
         /// 버튼의 높이.
         static let height = 48.0
+
+        /// 두 버튼 사이의 틈.
+        static let gap: CGFloat = Space.s2.rawValue
 
         /// 아이콘 버튼의 최소 너비.
         static let iconMinWidth = 80.0
