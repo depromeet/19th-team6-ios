@@ -1,6 +1,7 @@
 import Foundation
 
 import GroupDomain
+import UserDomain
 
 // MARK: - InMemoryGroupRepository.sampleGroups
 
@@ -20,4 +21,19 @@ public extension InMemoryGroupRepository {
                 thumbnailURL: URL(string: "https://picsum.photos/seed/group\(index)/200/200")
             )
         }
+
+    /// 샘플 현재 사용자의 ID.
+    static let sampleCurrentUserID = "user-0"
+
+    /// 샘플 사용자별 소속 그룹. 사용자 ID는 사용자 샘플(`user-0`…`user-7`)과 맞춘다.
+    static let sampleMemberships: [UserProfile.ID: Set<GroupSummary.ID>] = [
+        "user-0": ["group-0", "group-1", "group-5"],
+        "user-1": ["group-0", "group-1", "group-2"],
+        "user-2": ["group-0"],
+        "user-3": ["group-0", "group-1"],
+        "user-4": [],
+        "user-5": ["group-1"],
+        "user-6": ["group-0", "group-2"],
+        "user-7": ["group-1", "group-6"]
+    ]
 }

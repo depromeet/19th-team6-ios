@@ -3,7 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .groupHomeFeature,
-    dependencies: [.groupDomain, .shouldIBuyDomain, .designSystem, .featureUtils],
+    dependencies: [.groupDomain, .shouldIBuyDomain, .shouldIBuyFeature, .userDomain, .designSystem, .featureUtils],
     hasDemo: true,
-    demoDependencies: [.groupDataProvider, .shouldIBuyDataProvider]
+    demoDependencies: [.groupDataProvider, .shouldIBuyDataProvider, .userDataProvider]
 )
