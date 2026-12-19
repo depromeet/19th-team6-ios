@@ -1,5 +1,3 @@
-import Foundation
-
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -28,25 +26,11 @@ extension DIContainer {
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyPostRepository = InMemoryShouldIBuyPostRepository()
 
-        self.register((any TransactionRepository).self) { _ in
-            transactionRepository
-        }
-
-        self.register((any TransactionCategoryRepository).self) { _ in
-            categoryRepository
-        }
-
-        self.register((any BudgetRepository).self) { _ in
-            budgetRepository
-        }
-
-        self.register((any GroupRepository).self) { _ in
-            groupRepository
-        }
-
-        self.register((any ShouldIBuyPostRepository).self) { _ in
-            shouldIBuyPostRepository
-        }
+        self.register((any TransactionRepository).self) { _ in transactionRepository }
+        self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
+        self.register((any BudgetRepository).self) { _ in budgetRepository }
+        self.register((any GroupRepository).self) { _ in groupRepository }
+        self.register((any ShouldIBuyPostRepository).self) { _ in shouldIBuyPostRepository }
     }
 
     /// 유스케이스를 등록한다.
