@@ -9,7 +9,7 @@
 | 번호 | 정할 것 | 추천안 |
 | --- | --- | --- |
 | 1 | #15 범위 | 입력, 여러 건 쌓기, "공유하지 않고 기록하기", 홈 반영까지. 공유 시트, 즐겨찾기, 카테고리 "추가" 칸, `+` 메뉴는 뺀다 |
-| 2 | 기록 날짜 | 처음엔 홈에서 선택한 날짜. 제목을 누르면 날짜를 고를 수 있다. 기록하면 홈이 그 날짜로 옮겨 간다 |
+| 2 | 기록 날짜 | 처음엔 홈에서 선택한 날짜. 오른쪽 위 "날짜 수정"을 누르면 날짜를 고를 수 있다. 기록하면 홈이 그 날짜로 옮겨 간다 |
 | 3 | Repository | `add(_ transaction:)`를 `add(_ transactions: [Transaction])`로 바꾼다 |
 | 4 | UseCase | `AddTransactionsUseCase`, `FetchTransactionCategoriesUseCase`를 새로 둔다. 검증과 도메인 에러는 두지 않는다 |
 | 5 | 화면 상태 | 입력 줄과 쌓은 줄 모두 `TransactionDraft`. `Transaction`은 기록할 때 만든다. 단계는 draft 안의 2-case `Step` |
@@ -39,7 +39,7 @@
 
 ## 2. 기록 날짜
 
-처음 날짜는 홈의 `LedgerHomeViewModel.selectedDate`다. 제목("12월 18일 (금)")을 누르면 날짜 선택 시트가 뜨고, 고른 날짜가 화면의 날짜가 된다. 쌓은 줄은 모두 화면의 날짜 하나로 저장한다. (2026-12-18 검토: 제목을 눌러도 아무 일도 없는 건 이상하다는 의견으로 바꿈)
+처음 날짜는 홈의 `LedgerHomeViewModel.selectedDate`다. 오른쪽 위 텍스트 버튼 "날짜 수정"을 누르면 날짜 선택 시트가 뜨고, 고른 날짜가 화면의 날짜가 된다. 제목("12월 18일 (금)")은 날짜를 보여 주기만 한다. 쌓은 줄은 모두 화면의 날짜 하나로 저장한다. (2026-12-18 검토: 제목을 눌러도 아무 일도 없는 건 이상하다는 의견으로 날짜 변경을 넣음. 2026-12-19: v2 프레임에 "날짜 수정" 버튼이 추가돼 진입점을 이 버튼으로 바꿈)
 
 - `selectedDate`의 처음 값은 오늘이라, 날짜를 건드리지 않은 사용자는 오늘로 기록한다.
 - 고를 수 있는 범위는 홈 캘린더와 같다. 오늘 이후와 최소 지원 연도(`LedgerPolicy.minimumSupportedYear`) 1월 1일 이전은 고를 수 없다. 지금 이 규칙은 `LedgerHomeViewModel`의 `isFuture(_:)`, `firstSupportedDay`에 있다. 두 화면이 같이 쓰도록 판단을 한 곳으로 옮기고, 홈 쪽 코드는 그 판단을 부르게 바꾼다.
@@ -155,11 +155,12 @@ struct TransactionDraft: Identifiable {
 | `addDraft()` | 입력 줄을 `addedDrafts`에 쌓고 입력 줄을 비운다 |
 | `removeAddedDraft(id:)` | 쌓은 줄을 지운다 |
 | `record()` | 쌓은 줄을 화면 날짜로 저장한다. 성공하면 쌓은 줄을 비우고 `onRecord(recordDate)`를 부르고 `true`, 기록할 수 없는 상태면 `false`, 저장하지 못하면 에러를 던진다 |
-| `close()` | 입력을 버리고 닫는다. 확인 팝업을 띄울지는 View가 `hasUnsavedInput`으로 정한다 |
 
 시트 안 선택(지출/수입 토글, 고른 칸)은 "다음으로"나 "변경하기"를 누를 때만 넘긴다. 기존 `MonthPickerSheet`가 같은 방식이다.
 
 DesignSystem에 새로 넣을 것은 없다. `ReceiptCard`, `CategoryIcon`, `SegmentedControl`, `DSButtonStyle`, `DSTextButtonStyle`, `AmountFormat`을 쓴다. 카테고리 시트와 입력 줄은 LedgerFeature 안에 둔다. 다른 기능이 쓰게 되면 그때 옮긴다.
+
+쌓은 줄은 홈 일일 내역의 `TransactionRow`와 따로 만든다. 모양은 비슷하지만(아이콘, 내용, 금액) 쌓은 줄은 아직 저장하지 않은 줄이라 지우기(`×`)만 하고, 홈 줄은 저장된 내역이라 누르면 수정으로 가며 카테고리 이름 줄이 더 있다. 앞으로 바뀌는 이유가 달라서 합치지 않는다. (2026-12-19 검토)
 
 ## 6. 화면 이동
 
@@ -178,26 +179,34 @@ public init(
     ...
 )
 
-func startAddingTransaction()   // destination = .addTransaction(make(selectedDate))
+func startAddingTransaction()   // show(.addTransaction(make(selectedDate)))
+private func show(_ destination: Destination)   // onRecord를 [weak self]로 연결하고 destination에 넣는다
+func closeDestination()   // destination = nil
 ```
 
-- `LedgerHomeView`가 `NavigationStack`과 `navigationDestination(item:)`으로 push한다. 내역추가 화면에서는 탭바를 숨긴다.
-- `AddTransactionViewModel`에 필요한 UseCase는 App이 안다. 하나뿐인 Mock 저장소를 App이 만들기 때문이다(CLAUDE.md 데이터 방침). 날짜는 여는 순간 홈이 안다. 그래서 App이 "날짜를 받아 ViewModel을 만드는 클로저"를 넣어 준다.
-- 홈은 만든 ViewModel의 `onClose`, `onRecord`를 연결한다. 닫으면 `destination = nil`. 기록하면 닫고, 넘겨받은 날짜로 옮겨 다시 불러온다(2장).
-- 같은 방식이 팀원 브랜치 `feat/#5-should-i-buy-detail`의 `GroupHomeViewModel.Destination`, `makeShouldIBuyDetailViewModel`에 있다. 이 브랜치는 PR이 없어 리뷰를 거치지 않았다. develop에는 아직 기능 안 화면 이동 선례가 없다.
+- `Destination`은 `==`와 `hash(into:)`를 직접 구현해 ViewModel 인스턴스(`===`, `ObjectIdentifier`)로 비교한다. `AddTransactionViewModel`에는 `Hashable`을 붙이지 않는다. 화면 이동 때문에 생긴 요구를 ViewModel이 몰라도 되게 하려는 것이다. PR #38의 `GroupHomeViewModel.Destination`과 같다. (2026-12-19 검토)
+- `destination`은 `private(set)`이다. `LedgerHomeView`가 `Binding`을 직접 만들어, 화면이 닫혀 `nil`이 들어오면 `closeDestination()`을 부른다. PR #38의 `GroupHomeView`와 같다.
+
+- `LedgerHomeView`가 `NavigationStack`과 `navigationDestination(item:)`으로 push한다.
+- 탭바는 홈(루트)이 `destination`이 있는지로 숨긴다. 내역추가 화면이 스스로 숨기면 돌아온 뒤에야 탭바가 나타나 어색했다. MVP의 `GroupHomeView`도 같은 이유로 루트가 정한다. PR #38의 상세 화면은 스스로 숨겨서 방식이 다르다. (2026-12-19)
+- `AddTransactionViewModel`에 필요한 UseCase는 App이 안다. 하나뿐인 Mock 저장소를 App이 만들기 때문이다(CLAUDE.md 데이터 방침). 날짜는 여는 순간 홈이 안다. 그래서 App이 "날짜를 받아 ViewModel을 만드는 클로저"를 넣어 준다. 클로저는 `DIContainer+App`에서 `LedgerHomeViewModel`을 등록할 때 같이 만들고, 안에서 `container.resolve`로 UseCase를 꺼낸다. 데모 앱은 같은 클로저를 직접 만든다. PR #38의 `makeShouldIBuyDetailViewModel`과 같다. (2026-12-19: develop에 DI 컨테이너가 들어와 rebase하며 바꿈)
+- 화면을 닫는 건 내역추가 View가 `@Environment(\.dismiss)`로 한다. `navigationDestination(item:)`이 닫힐 때 `destination`을 `nil`로 돌려놓는다. 확인 팝업을 띄울지는 View가 `hasUnsavedInput`으로 정하고, 저장 중(`isRecording`)에는 닫기 버튼을 막는다. 기록에 성공하면 View가 닫는다. 홈은 바인딩으로 닫힌 것을 알게 되니 따로 알려 줄 필요가 없다. (2026-12-19 검토로 `onClose`를 뺌: 무엇을 띄우고 닫는지는 View의 일이다. PR #38의 상세 화면은 `onClose`로 ViewModel을 거쳐 닫아서 방식이 다르다)
+- 홈은 만든 ViewModel의 `onRecord`를 연결한다. 넘겨받은 날짜로 옮겨 다시 불러온다(2장). `onRecord`는 init으로 받지 않고 만든 뒤에 넣는다. init으로 받으면 만들기 클로저가 인자를 하나 더 받아 그대로 넘겨야 한다. 연결은 홈의 `show(_:)` 한 곳에서 한다. 홈이 `destination`으로 내역추가 ViewModel을 들고 그 ViewModel의 클로저가 홈을 잡지만, 화면이 닫히면 `destination`이 `nil`이 돼 고리가 풀린다. (2026-12-19 검토)
+- 같은 방식이 팀원 브랜치 `feat/#5-should-i-buy-detail`(PR #38, 2026-12-19 기준 열려 있음)의 `GroupHomeViewModel.Destination`, `makeShouldIBuyDetailViewModel`에 있다. develop에는 아직 기능 안 화면 이동 선례가 없다.
 
 버린 안:
 
 | 안 | 버린 이유 |
 | --- | --- |
-| `fullScreenCover` | 디자인의 왼쪽 위 `<`는 push 모양이다. #5와 이동 방식이 갈린다 |
+| `fullScreenCover` | 디자인의 왼쪽 위 `<`는 push 모양이다. #5와 이동 방식이 갈린다. 모달 안에서는 App 탭 화면에 붙은 토스트가 가려진다(2026-12-19 시도 후 되돌림) |
 | App의 `NavigationStack`에서 push (`feat/#3` 방식) | App이 가계부 화면 흐름을 알게 된다. 데모 앱에서는 이동을 따로 다시 짜야 한다. PR #12 리뷰에서 데모에서 작성 화면을 못 여는 문제가 지적됐다 |
 | 홈 ViewModel이 UseCase를 받아 직접 만든다 | 홈이 내역추가의 의존을 모두 끌고 온다. 내역추가에 UseCase가 늘 때마다 홈 init이 바뀐다 |
 
 ## 7. 홈 반영과 토스트
 
 - 기록에 성공하면 홈이 기록한 날짜를 선택 날짜로 두고 다시 불러온다(2장). 다시 불러오는 일은 기존 `refresh()`가 하는 일과 같다. `refresh()`의 문서 주석에 "내역을 추가, 수정, 삭제한 화면이 저장 콜백에서 부른다"라고 이미 적혀 있다.
-- 토스트 "작성을 완료했어요"는 내역추가 View가 `@Environment(\.showToast)`로 띄운다. `record()`가 `true`를 돌려주면 그 자리에서 띄운다. 버튼의 `Task` 안에서 `await` 전에 `showToast`를 지역 변수로 잡아 둔다. 화면이 pop된 뒤에는 Environment를 읽을 수 없어서다. (2026-12-19 검토: ViewModel이 토스트 상태를 들거나 토스트 함수를 받는 안은 버림. 상태는 되돌려야 하고 화면이 닫힐 때 `onChange`가 안 불릴 수 있다. 함수를 받으려면 App 조립을 바꾸거나 나중에 넣는 콜백이 하나 더 생긴다. 토스트를 띄우는 건 View의 일이다) 토스트 목록은 App의 탭 루트에 있어서 화면이 pop돼도 남는다. 문구는 화면이 정한다.
+- 데모 앱도 App처럼 토스트 목록을 `@State`로 들고 `.toastStack`과 `.environment(\.showToast, …)`를 붙인다. DesignSystem 데모의 `ToastPage`와 같은 방식이다. 데모에서도 토스트를 확인하기 위해서다. (2026-12-19 검토)
+- 토스트 "작성을 완료했어요"는 내역추가 View가 `@Environment(\.showToast)`로 띄운다. `record()`가 `true`를 돌려주면 그 자리에서 띄운다. 버튼의 `Task` 안에서 `await` 전에 `showToast`를 지역 변수로 잡아 둔다. 화면이 닫힌 뒤에는 Environment를 읽을 수 없어서다. (2026-12-19 검토: ViewModel이 토스트 상태를 들거나 토스트 함수를 받는 안은 버림. 상태는 되돌려야 하고 화면이 닫힐 때 `onChange`가 안 불릴 수 있다. 함수를 받으려면 App 조립을 바꾸거나 나중에 넣는 콜백이 하나 더 생긴다. 토스트를 띄우는 건 View의 일이다) 토스트 목록은 App의 탭 루트에 있어서 화면이 닫혀도 남는다. 문구는 화면이 정한다.
 - 저장 실패: 화면에 머물고 입력을 그대로 둔다. `record()`가 던진 에러를 View가 받아 alert로 알린다. 실패 디자인이 없어 View에 `// TODO:`를 남긴다. 홈의 조회 실패는 `.task`나 날짜 이동 안에서 일어나 View가 결과를 받을 자리가 없어서 ViewModel이 알림 상태를 들지만, `record()`는 버튼에서 직접 불러 결과를 받으므로 사정이 다르다.
 
 버린 안: `feat/#5`처럼 Repository를 Combine으로 구독하는 안. TransactionDomain의 조회 UseCase를 모두 바꿔야 한다. 지금 내역을 바꾸는 곳은 이 화면 하나라 콜백으로 충분하다. 다른 탭(채팅방 공유, 내역 수정)에서도 내역이 바뀌기 시작하면 다시 본다.
@@ -232,7 +241,7 @@ static let maximumAmount = 99_999_999
 
 #15 구현을 막지는 않는다. 위 추천안으로 만들고, 답이 다르면 해당 부분만 바꾼다.
 
-- 홈에서 지난 날을 골라 둔 채 `+`를 누르면 그 날짜로 기록하는지. 제목을 눌러 날짜를 바꾸는 건 우리 쪽에서 넣기로 했다. v2 날짜 선택 UI가 있는지.
+- 홈에서 지난 날을 골라 둔 채 `+`를 누르면 그 날짜로 기록하는지. 날짜를 바꾸는 진입점은 v2의 "날짜 수정" 버튼으로 확인했다. v2 날짜 선택 시트 UI가 있는지.
 - 쌓은 줄의 순서(먼저 추가한 줄이 위인지 아래인지).
 - 내용 20자, 금액 99,999,999원을 내역추가에도 쓰는지.
 - 입력한 게 있을 때 `<`를 누르면 나가기 확인 팝업(261207 문구)을 띄우는지. 이 설계는 띄우는 쪽이다.
@@ -250,6 +259,5 @@ static let maximumAmount = 99_999_999
 확인 못 한 것:
 
 - 피그마 원본은 열지 않았다. `figma-design.md` 요약만 봤다.
-- 로컬에서 빌드와 실행을 하지 못해, push할 때 탭바 숨김(`toolbarVisibility(.hidden, for: .tabBar)`)이 이 앱의 `TabView`에서 의도대로 동작하는지 보지 못했다.
 
 함께 발견한 것(#15에서 손대지 않음): `Transaction`과 `TransactionCategory`의 필드가 `public var`라 CLAUDE.md "값을 바꾸는 길은 하나로 둔다"와 어긋난다. `MockTransactionRepository.moveTransactions`가 `categoryID`를 직접 바꾼다.

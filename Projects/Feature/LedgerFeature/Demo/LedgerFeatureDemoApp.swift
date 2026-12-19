@@ -2,6 +2,7 @@ import SwiftUI
 
 import BudgetDataProvider
 import BudgetDomain
+import DesignSystem
 import LedgerFeature
 import TransactionDataProvider
 import TransactionDomain
@@ -29,13 +30,27 @@ struct LedgerFeatureDemoApp: App {
             fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository,
                 categoryRepository: categoryRepository
-            )
+            ),
+            makeAddTransactionViewModel: { recordDate in
+                AddTransactionViewModel(
+                    recordDate: recordDate,
+                    addTransactions: AddTransactionsUseCaseImpl(repository: transactionRepository),
+                    fetchTransactionCategories: FetchTransactionCategoriesUseCaseImpl(repository: categoryRepository)
+                )
+            }
         )
     }()
+
+    /// 데모 전체 토스트 목록. App의 `ContentView`처럼 루트가 들고 화면들에 내려 준다.
+    @State private var toasts: [ToastItem] = []
 
     var body: some Scene {
         WindowGroup {
             LedgerHomeView(viewModel: self.homeViewModel)
+                .toastStack(self.$toasts)
+                .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
+                    toasts.wrappedValue.append(ToastItem(message: message))
+                })
         }
     }
 }

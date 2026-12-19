@@ -7,6 +7,9 @@ import FoundationExtension
 /// 한 달을 주 단위로 나눈 날짜 배치. 홈 캘린더와 날짜 선택 캘린더가 같이 쓴다.
 struct MonthGrid {
 
+    /// 요일 이름. 일요일부터 토요일까지이고, `Calendar`의 `weekday`에서 1을 뺀 값이 위치다.
+    static let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
+
     /// 주마다 일요일부터 토요일까지 7칸. 그 달이 아닌 칸은 `nil`이다.
     let weeks: [[Date?]]
 

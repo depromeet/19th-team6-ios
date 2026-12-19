@@ -17,6 +17,33 @@ public struct LedgerHomeView: View {
     }
 
     public var body: some View {
+        NavigationStack {
+            self.content
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                // 탭바는 띄운 화면이 있는지로 루트가 정한다.
+                .toolbarVisibility(self.viewModel.destination == nil ? .visible : .hidden, for: .tabBar)
+                .navigationDestination(item: self.destination) { destination in
+                    switch destination {
+                    case let .addTransaction(viewModel):
+                        AddTransactionView(viewModel: viewModel)
+                    }
+                }
+        }
+    }
+
+    /// 띄운 화면. 화면이 닫혀 `nil`이 들어오면 VM에 알린다.
+    private var destination: Binding<LedgerHomeViewModel.Destination?> {
+        Binding {
+            self.viewModel.destination
+        } set: { destination in
+            if destination == nil {
+                self.viewModel.closeDestination()
+            }
+        }
+    }
+
+    /// 홈 본문. 캘린더와 일일 내역.
+    private var content: some View {
         ScrollView {
             VStack(spacing: .s12) {
                 HomeCalendarCard(viewModel: self.viewModel)
@@ -34,7 +61,7 @@ public struct LedgerHomeView: View {
         .background(Color.bgPrimary.ignoresSafeArea())
         .overlay(alignment: .bottomTrailing) {
             GlassAddButton(accessibilityLabel: "내역 추가", tint: .brand500) {
-                // TODO: 내역 추가 화면이 생기면 여기서 띄우기
+                self.viewModel.startAddingTransaction()
             }
             .padding([.bottom, .trailing], .s16)
         }

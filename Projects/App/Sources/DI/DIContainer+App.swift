@@ -56,6 +56,15 @@ extension DIContainer {
             )
         }
 
+        self.register((any AddTransactionsUseCase).self) { container in
+            AddTransactionsUseCaseImpl(repository: container.resolve((any TransactionRepository).self))
+        }
+
+        self.register((any FetchTransactionCategoriesUseCase).self) { container in
+            FetchTransactionCategoriesUseCaseImpl(repository: container
+                .resolve((any TransactionCategoryRepository).self))
+        }
+
         self.register((any FetchMyGroupsUseCase).self) { container in
             FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
         }
@@ -74,7 +83,14 @@ extension DIContainer {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
                 fetchMonthlyAchievement: container.resolve((any FetchMonthlyAchievementUseCase).self),
-                fetchDailyTransactions: container.resolve((any FetchDailyTransactionsUseCase).self)
+                fetchDailyTransactions: container.resolve((any FetchDailyTransactionsUseCase).self),
+                makeAddTransactionViewModel: { recordDate in
+                    AddTransactionViewModel(
+                        recordDate: recordDate,
+                        addTransactions: container.resolve((any AddTransactionsUseCase).self),
+                        fetchTransactionCategories: container.resolve((any FetchTransactionCategoriesUseCase).self)
+                    )
+                }
             )
         }
 

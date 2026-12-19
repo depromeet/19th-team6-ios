@@ -64,15 +64,25 @@ public final class LedgerHomeViewModel {
     /// 하루의 내역을 가져오는 곳.
     @ObservationIgnored private let fetchDailyTransactions: any FetchDailyTransactionsUseCase
 
+    // MARK: 화면 이동
+
+    /// 홈 위에 띄운 화면. 띄운 화면이 없으면 `nil`이다.
+    private(set) var destination: Destination?
+
+    /// 기록할 날짜를 받아 내역추가 화면 상태를 만든다. 만드는 법은 조립하는 쪽(App, 데모)이 정한다.
+    @ObservationIgnored private let makeAddTransactionViewModel: @MainActor (Date) -> AddTransactionViewModel
+
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
         fetchDailyTransactions: any FetchDailyTransactionsUseCase,
+        makeAddTransactionViewModel: @escaping @MainActor (Date) -> AddTransactionViewModel,
         calendar: Calendar = .current,
         now: Date = Date()
     ) {
         self.fetchMonthlyAchievement = fetchMonthlyAchievement
         self.fetchDailyTransactions = fetchDailyTransactions
+        self.makeAddTransactionViewModel = makeAddTransactionViewModel
         self.calendar = calendar
 
         let today = calendar.startOfDay(for: now)
@@ -339,5 +349,59 @@ extension LedgerHomeViewModel {
         }
 
         self.transactions = fetched
+    }
+}
+
+// MARK: - 화면 이동
+
+extension LedgerHomeViewModel {
+
+    /// 홈 위에 띄우는 화면. 화면 상태를 들고 있고, 같은 상태 객체인지로 같은 화면인지 가린다.
+    public enum Destination: Hashable {
+
+        /// 내역추가 화면.
+        case addTransaction(AddTransactionViewModel)
+
+        public static func == (lhs: Destination, rhs: Destination) -> Bool {
+            switch (lhs, rhs) {
+            case let (.addTransaction(lhs), .addTransaction(rhs)):
+                lhs === rhs
+            }
+        }
+
+        public func hash(into hasher: inout Hasher) {
+            switch self {
+            case let .addTransaction(viewModel):
+                hasher.combine(ObjectIdentifier(viewModel))
+            }
+        }
+    }
+
+    /// 선택 날짜로 기록하는 내역추가 화면을 띄운다.
+    func startAddingTransaction() {
+        self.show(.addTransaction(self.makeAddTransactionViewModel(self.selectedDate)))
+    }
+
+    /// 띄운 화면을 내린다. 화면이 닫힐 때 뷰가 부른다.
+    func closeDestination() {
+        self.destination = nil
+    }
+
+    /// `destination`을 띄우고, 그 화면이 끝났을 때 홈이 할 일을 연결한다.
+    private func show(_ destination: Destination) {
+        switch destination {
+        case let .addTransaction(viewModel):
+            viewModel.onRecord = { [weak self] date in
+                Task { await self?.showRecordedDate(date) }
+            }
+        }
+
+        self.destination = destination
+    }
+
+    /// 기록한 날짜를 선택하고 다시 불러온다. 이미 선택한 날짜여도 새 내역이 보이도록 다시 불러온다.
+    private func showRecordedDate(_ date: Date) async {
+        self.selectedDate = self.calendar.startOfDay(for: date)
+        await self.reloadForSelectedDate()
     }
 }

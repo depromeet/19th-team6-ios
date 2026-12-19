@@ -25,11 +25,8 @@ public final class AddTransactionViewModel {
     /// 쌓아 둔 줄. 먼저 추가한 줄이 앞이다.
     private(set) var addedDrafts: [TransactionDraft] = []
 
-    /// 저장 중인지. 저장을 두 번 요청하지 못하게 한다.
+    /// 저장 중인지. 저장을 두 번 요청하지 못하게 한다. 화면은 저장 중에 닫기 버튼을 막는다.
     private(set) var isRecording = false
-
-    /// 화면을 닫을 때 부른다. 화면을 띄운 쪽이 넣는다.
-    @ObservationIgnored var onClose: (() -> Void)?
 
     /// 저장을 마쳤을 때 기록한 날짜(0시)를 넘겨 부른다. 화면을 띄운 쪽이 넣는다.
     @ObservationIgnored var onRecord: ((Date) -> Void)?
@@ -173,7 +170,7 @@ extension AddTransactionViewModel {
     }
 }
 
-// MARK: - 기록과 닫기
+// MARK: - 기록
 
 extension AddTransactionViewModel {
 
@@ -209,14 +206,5 @@ extension AddTransactionViewModel {
         self.addedDrafts.removeAll()
         self.onRecord?(recordDate)
         return true
-    }
-
-    /// 입력을 버리고 화면을 닫는다. 저장 중에는 무시한다.
-    func close() {
-        guard !self.isRecording else {
-            return
-        }
-
-        self.onClose?()
     }
 }

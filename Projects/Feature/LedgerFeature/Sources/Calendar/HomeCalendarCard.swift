@@ -10,9 +10,6 @@ struct HomeCalendarCard: View {
     /// 홈 상태.
     let viewModel: LedgerHomeViewModel
 
-    /// 요일 줄에 쓰는 이름. 일요일부터.
-    private static let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
-
     /// 접힌 캘린더가 지금 보여 주는 주의 일요일. 스크롤이 멈추면 이 주로 선택 날짜를 옮긴다.
     @State private var scrolledWeekStart: Date?
 
@@ -31,7 +28,7 @@ struct HomeCalendarCard: View {
 
             VStack(spacing: .s12) {
                 HStack(spacing: 0) {
-                    ForEach(Self.weekdaySymbols, id: \.self) { symbol in
+                    ForEach(MonthGrid.weekdaySymbols, id: \.self) { symbol in
                         Text(symbol)
                             .typography(.caption1)
                             .foregroundStyle(.textIconTertiary)
