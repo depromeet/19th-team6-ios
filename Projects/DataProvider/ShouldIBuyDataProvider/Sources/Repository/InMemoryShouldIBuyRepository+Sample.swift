@@ -1,0 +1,196 @@
+import Foundation
+
+import ShouldIBuyDomain
+
+// MARK: - InMemoryShouldIBuyRepository.sampleSummaries
+
+public extension InMemoryShouldIBuyRepository {
+
+    /// 샘플 살까말까 여덟 개. 작성자와 그룹 ID는 프로필, 그룹 저장소의 샘플과 맞춘다.
+    static let sampleSummaries: [ShouldIBuySummary] = [
+        choiceSample(
+            number: 0,
+            groupID: "group-0",
+            title: "헤드폰 둘 중에 뭐가 나아?",
+            content: "B가 7만 원 더 비싼데 그만한 값 할까?",
+            optionA: product(id: "post-0-a", price: 389_000, seed: "headphone-white", link: "headphone-white"),
+            optionB: product(id: "post-0-b", price: 459_000, seed: "headphone-black", link: "headphone-black"),
+            counts: (1, 3),
+            commentCount: 6
+        ),
+        singleSample(
+            number: 1,
+            groupID: "group-1",
+            title: "통학용 헤드폰 이거 질러도 돼?",
+            content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 쓰는 게 아직 멀쩡해서 고민이야. 통학이 왕복 세 시간이라 노이즈 캔슬링이 필요하긴 한데, 지금 건 오른쪽 소리가 가끔 끊겨.",
+            product: product(
+                id: "post-1-product",
+                price: 129_000,
+                seed: "headphone",
+                link: "headphone-studio",
+                width: 700,
+                height: 400
+            ),
+            counts: (5, 1),
+            myChoice: .buy,
+            commentCount: 6
+        ),
+        choiceSample(
+            number: 2,
+            groupID: "group-2",
+            title: "키보드 둘 중에 뭐가 나아?",
+            content: "회사용으로 하나 더 두고 싶어",
+            optionA: product(id: "post-2-a", price: 159_000, seed: "keyboard-a", link: "keyboard-a"),
+            optionB: Vote.Product(id: "post-2-b", price: 1_290_000, imageURLs: [], link: nil),
+            counts: (0, 9),
+            commentCount: 2
+        )
+    ] + [
+        ("group-1", "에어프라이어 새로 살까?", "지금 있는 건 너무 작아서 한 번에 조금밖에 못 돌려", 89000),
+        ("group-6", "러닝화 두 개 중에 뭐가 나아?", "발볼이 넓어서 둘 다 신어 봤는데 고민돼", 139_000),
+        ("group-2", "모니터 하나 더 살까?", "작업할 때 창을 계속 바꾸는 게 불편해", 249_000),
+        ("group-8", "캡슐 커피 머신 질러도 돼?", "카페값 아끼려면 사는 게 나을 것 같아", 179_000),
+        ("group-7", "전동 킥보드 둘 중에 골라 줘", "출퇴근용인데 무게랑 배터리가 달라", 459_000)
+    ]
+        .enumerated()
+        .map { index, item in
+            let number = index + 3
+            guard number.isMultiple(of: 2) else {
+                return singleSample(
+                    number: number,
+                    groupID: item.0,
+                    title: item.1,
+                    content: item.2,
+                    product: product(
+                        id: "post-\(number)-product",
+                        price: item.3,
+                        seed: "product\(number)",
+                        link: "product\(number)",
+                        width: 700,
+                        height: 400
+                    ),
+                    counts: (number, 10 - number),
+                    myChoice: nil,
+                    commentCount: 2
+                )
+            }
+
+            // B는 A보다 3만 원 비싸게 둔다.
+            return choiceSample(
+                number: number,
+                groupID: item.0,
+                title: item.1,
+                content: item.2,
+                optionA: product(
+                    id: "post-\(number)-a",
+                    price: item.3,
+                    seed: "option-a\(number)",
+                    link: "option-a\(number)"
+                ),
+                optionB: product(
+                    id: "post-\(number)-b",
+                    price: item.3 + 30000,
+                    seed: "option-b\(number)",
+                    link: "option-b\(number)"
+                ),
+                counts: (number, 10 - number),
+                commentCount: 2
+            )
+        }
+}
+
+// MARK: - Private
+
+private extension InMemoryShouldIBuyRepository {
+
+    /// 사, 사지마를 묻는 샘플을 만든다. `counts`는 (사, 사지마) 순서다.
+    static func singleSample(
+        number: Int,
+        groupID: String,
+        title: String,
+        content: String,
+        product: Vote.Product,
+        counts: (Int, Int),
+        myChoice: Vote.Choice?,
+        commentCount: Int
+    ) -> ShouldIBuySummary {
+        sample(
+            number: number,
+            groupID: groupID,
+            title: title,
+            content: content,
+            kind: .single(product),
+            counts: [.buy: counts.0, .notBuy: counts.1],
+            myChoice: myChoice,
+            commentCount: commentCount
+        )
+    }
+
+    /// 두 상품 중 하나를 고르는 샘플을 만든다. `counts`는 (A, B) 순서다.
+    static func choiceSample(
+        number: Int,
+        groupID: String,
+        title: String,
+        content: String,
+        optionA: Vote.Product,
+        optionB: Vote.Product,
+        counts: (Int, Int),
+        commentCount: Int
+    ) -> ShouldIBuySummary {
+        sample(
+            number: number,
+            groupID: groupID,
+            title: title,
+            content: content,
+            kind: .choice([optionA, optionB]),
+            counts: [.product(optionA.id): counts.0, .product(optionB.id): counts.1],
+            myChoice: nil,
+            commentCount: commentCount
+        )
+    }
+
+    /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다.
+    static func sample(
+        number: Int,
+        groupID: String,
+        title: String,
+        content: String,
+        kind: Vote.Kind,
+        counts: [Vote.Choice: Int],
+        myChoice: Vote.Choice?,
+        commentCount: Int
+    ) -> ShouldIBuySummary {
+        ShouldIBuySummary(
+            shouldIBuy: ShouldIBuy(
+                id: "post-\(number)",
+                authorID: "user-\(number)",
+                groupIDs: [groupID],
+                createdAt: Date(),
+                title: title,
+                content: content,
+                vote: Vote(kind: kind, counts: counts, closesAt: Date().addingTimeInterval(3 * 60 * 60), decision: nil)
+            ),
+            myChoice: myChoice,
+            commentCount: commentCount
+        )
+    }
+
+    /// 예시 이미지와 링크를 가진 상품을 만든다.
+    static func product(
+        id: String,
+        price: Int,
+        seed: String,
+        link: String,
+        width: Int = 400,
+        height: Int = 460
+    ) -> Vote.Product {
+        Vote.Product(
+            id: id,
+            price: price,
+            imageURLs: (1...3).compactMap {
+                URL(string: "https://picsum.photos/seed/\(seed)-\($0)/\(width)/\(height)")
+            },
+            link: URL(string: "https://shop.link/\(link)")
+        )
+    }
+}
