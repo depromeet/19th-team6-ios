@@ -63,7 +63,15 @@ final class ProductLinkViewModel: Identifiable {
         guard !Task.isCancelled, revision == self.revision else {
             return
         }
-        let preview = await self.fetchPreview.execute(url: url)
+        let preview: ProductPreview
+        do {
+            preview = try await self.fetchPreview.execute(url: url)
+        } catch is CancellationError {
+            return
+        } catch {
+            // 미리보기를 제공하지 않는 사이트도 링크만 첨부할 수 있다.
+            preview = ProductPreview(url: url)
+        }
         guard !Task.isCancelled, revision == self.revision else {
             return
         }
