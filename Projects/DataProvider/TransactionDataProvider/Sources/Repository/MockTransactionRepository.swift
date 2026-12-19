@@ -22,7 +22,7 @@ public actor MockTransactionRepository {
         self.transactions = transactions
     }
 
-    /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역.
+    /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역. `id`는 1부터 차례로 붙인다.
     /// `categories`에서 이름으로 카테고리를 찾아 가리킨다.
     private static func sampleTransactions(
         categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
@@ -50,7 +50,13 @@ public actor MockTransactionRepository {
 
         while date < today {
             if calendar.component(.day, from: date) == 1 {
-                result.append(Transaction(categoryID: salaryID, amount: 2_500_000, content: "월급", date: date))
+                result.append(Transaction(
+                    id: Int64(result.count + 1),
+                    categoryID: salaryID,
+                    amount: 2_500_000,
+                    content: "월급",
+                    date: date
+                ))
             }
 
             for _ in 0 ..< (index % 3 + 1) {
@@ -62,6 +68,7 @@ public actor MockTransactionRepository {
                 }
 
                 result.append(Transaction(
+                    id: Int64(result.count + 1),
                     categoryID: categoryID,
                     amount: item.amount,
                     content: item.content,
@@ -91,8 +98,11 @@ public actor MockTransactionRepository {
 
 extension MockTransactionRepository: TransactionRepository {
 
-    public func fetchTransactions(in interval: DateInterval) async throws -> [Transaction] {
-        self.transactions.filter { interval.start <= $0.date && $0.date < interval.end }
+    public func fetchTransactions(year: Int, month: Int) async throws -> [Transaction] {
+        self.transactions.filter {
+            let components = Calendar.gregorian.dateComponents([.year, .month], from: $0.date)
+            return components.year == year && components.month == month
+        }
     }
 
     public func add(_ transaction: Transaction) async throws {
