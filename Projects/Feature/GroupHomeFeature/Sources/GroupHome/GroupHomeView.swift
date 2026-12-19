@@ -2,10 +2,11 @@ import SwiftUI
 
 import DesignSystem
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - GroupHomeView
 
-/// 그룹 홈 화면. 토글과 투표 중인 살까말까를 보여 준다.
+/// 그룹 홈 화면. 투표 중인 살까말까를 보여 준다.
 public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
@@ -39,19 +40,16 @@ public struct GroupHomeView: View {
             )
             .padding([.bottom, .trailing], .s16)
         }
-        .task {
-            await self.viewModel.loadIfNeeded()
-        }
     }
 
-    /// 제목 줄과 선택한 탭의 내용. 위에서 아래로 옅어지는 배경을 깐다.
+    /// 제목 줄과 살까말까 카드. 위에서 아래로 옅어지는 배경을 깐다.
     private var section: some View {
         VStack(spacing: 0) {
             self.sectionHeader
                 .padding(.horizontal, .s20)
                 .padding(.top, .s8)
                 .padding(.bottom, .s12)
-            self.content
+            ShouldIBuyCardView(viewModel: self.viewModel)
         }
         .padding(.top, .s12)
         .padding(.bottom, .s8)
@@ -64,34 +62,20 @@ public struct GroupHomeView: View {
         )
     }
 
-    /// 섹션 제목과 토글.
+    /// 섹션 제목. 살까말까가 없으면 숫자를 붙이지 않는다.
     private var sectionHeader: some View {
         HStack(spacing: .s4) {
-            self.sectionTitle
-                .lineLimit(1)
-                .minimumScaleFactor(Constants.sectionTitleMinimumScale)
-            Spacer(minLength: 0)
-            self.tabToggle
-        }
-    }
-
-    /// 선택한 탭에 맞는 섹션 제목. 살까말까가 없으면 숫자를 붙이지 않는다.
-    @ViewBuilder
-    private var sectionTitle: some View {
-        switch self.viewModel.selectedTab {
-        case .shouldIBuy:
-            HStack(spacing: .s4) {
-                self.titleText("투표중인 살까말까")
-                if !self.viewModel.posts.isEmpty {
-                    Text(self.viewModel.posts.count, format: .number)
-                        .typography(.body2, weight: .medium)
-                        .foregroundStyle(.brand600)
-                }
+            self.titleText("투표중인 살까말까")
+            if !self.viewModel.summaries.isEmpty {
+                Text(self.viewModel.summaries.count, format: .number)
+                    .typography(.body2, weight: .medium)
+                    .foregroundStyle(.brand600)
             }
-            .accessibilityElement(children: .combine)
-        case .spendingRanking:
-            self.titleText("어제의 소비 랭킹")
+            Spacer(minLength: 0)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(Constants.sectionTitleMinimumScale)
+        .accessibilityElement(children: .combine)
     }
 
     /// 섹션 제목 글자.
@@ -99,30 +83,6 @@ public struct GroupHomeView: View {
         Text(title)
             .typography(.body2, weight: .semibold)
             .foregroundStyle(.textIconPrimaryBk)
-    }
-
-    /// 살까말까 / 소비랭킹 토글.
-    private var tabToggle: some View {
-        SegmentedControl(
-            selection: Binding(
-                get: { self.viewModel.selectedTab },
-                set: { self.viewModel.selectTab($0) }
-            ),
-            options: GroupHomeTab.allCases,
-            size: .small
-        ) { $0.title }
-            .fixedSize()
-    }
-
-    /// 선택한 탭에 맞는 아래 영역. 소비랭킹은 아직 아무것도 보여 주지 않는다.
-    @ViewBuilder
-    private var content: some View {
-        switch self.viewModel.selectedTab {
-        case .shouldIBuy:
-            ShouldIBuyCardView(viewModel: self.viewModel)
-        case .spendingRanking:
-            EmptyView()
-        }
     }
 }
 
