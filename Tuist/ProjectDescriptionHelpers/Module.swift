@@ -26,6 +26,9 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
+    /// 사용자 프로필의 모델과 규약.
+    case userDomain = "UserDomain"
+
     /// 그룹 홈 화면을 담는 기능 모듈.
     case groupHomeFeature = "GroupHomeFeature"
 
@@ -37,6 +40,9 @@ public enum Module: String {
 
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
+
+    /// UserDomain 규약의 구현.
+    case userDataProvider = "UserDataProvider"
 
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
@@ -50,11 +56,11 @@ public enum Module: String {
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
         switch self {
-        case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain:
+        case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
         case .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"
