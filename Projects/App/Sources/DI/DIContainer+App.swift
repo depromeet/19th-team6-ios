@@ -56,10 +56,6 @@ extension DIContainer {
             )
         }
 
-        self.register((any FetchMyGroupsUseCase).self) { container in
-            FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
-        }
-
         self.register((any FetchVotingPostsUseCase).self) { container in
             FetchVotingPostsUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
         }
@@ -80,7 +76,6 @@ extension DIContainer {
 
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
-                fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
                 fetchVotingPosts: container.resolve((any FetchVotingPostsUseCase).self),
                 vote: container.resolve((any VoteUseCase).self)
             )
