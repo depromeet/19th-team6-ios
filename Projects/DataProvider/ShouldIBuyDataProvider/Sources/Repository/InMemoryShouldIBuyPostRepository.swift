@@ -15,6 +15,9 @@ public actor InMemoryShouldIBuyPostRepository {
     /// 들고 있는 글 목록. 투표와 취소가 반영된다.
     private var posts: [ShouldIBuyPost]
 
+    /// 카드에 생략된 사진과 링크, 전체 공개 대상을 유지한다.
+    private var submissions: [String: VoteSubmission] = [:]
+
     /// 샘플 글을 들고 시작한다.
     public init() {
         self.init(posts: Self.samplePosts)
@@ -63,7 +66,29 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
 
     /// 들고 있는 글 목록을 돌려준다.
     public func fetchVotingPosts() async throws -> [ShouldIBuyPost] {
-        self.posts
+        self.posts.filter { (self.submissions[$0.id]?.closesAt ?? .distantFuture) > Date() }
+    }
+
+    /// 그룹 홈은 첫 사진과 대표 그룹만 보여 준다.
+    public func create(_ submission: VoteSubmission) async throws -> ShouldIBuyPost {
+        let id = UUID().uuidString
+        let url = try submission.photos.first.map { data in
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(id + ".jpg")
+            try data.write(to: file, options: .atomic)
+            return file
+        }
+        let group = submission.groups.keys.sorted().first
+        let post = ShouldIBuyPost(id: id, author: .init(id: "me", nickname: "나", profileImageURL: nil),
+                                  groupID: group ?? "community",
+                                  groupName: group.flatMap { submission.groups[$0] } ?? "커뮤니티",
+                                  commentCount: 0, voteType: .single(.init(imageURL: url, price: submission.price)),
+                                  title: submission.title, content: submission.content, voteStatus: .init(
+                                      firstCount: 0,
+                                      secondCount: 0
+                                  ))
+        self.submissions[id] = submission
+        self.posts.insert(post, at: 0)
+        return post
     }
 
     /// 고른 쪽에 표를 더한다. 이미 투표했으면 그대로 돌려준다.
