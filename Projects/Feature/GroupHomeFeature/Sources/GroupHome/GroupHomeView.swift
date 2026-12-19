@@ -1,12 +1,11 @@
 import SwiftUI
 
 import DesignSystem
-import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - GroupHomeView
 
-/// 그룹 홈 화면. 위에는 그룹 목록과 토글을, 아래에는 투표 중인 살까말까를 보여 준다.
+/// 그룹 홈 화면. 토글과 투표 중인 살까말까를 보여 준다.
 public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
@@ -26,9 +25,6 @@ public struct GroupHomeView: View {
                     .foregroundStyle(.textIconPrimaryBk)
                     .padding(.horizontal, .s16)
                     .frame(minHeight: Constants.titleHeight)
-                self.groupList
-                    .padding(.top, .s8)
-                    .padding(.bottom, .s16)
                 self.section
                     .padding(.bottom, .s24)
             }
@@ -46,34 +42,6 @@ public struct GroupHomeView: View {
         .task {
             await self.viewModel.loadIfNeeded()
         }
-    }
-
-    /// 가로로 스크롤하는 그룹 목록.
-    private var groupList: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: .s12) {
-                ForEach(self.viewModel.groups) { group in
-                    self.groupItem(group)
-                }
-            }
-        }
-        .contentMargins(.horizontal, Space.s16.rawValue, for: .scrollContent)
-        .scrollIndicators(.hidden)
-    }
-
-    /// 그룹 하나의 썸네일과 이름.
-    private func groupItem(_ group: GroupSummary) -> some View {
-        VStack(spacing: .s6) {
-            RemoteImageView(url: group.thumbnailURL, placeholderIcon: .people)
-                .frame(width: Constants.thumbnailSize, height: Constants.thumbnailSize)
-                .clipShape(.rect(cornerRadius: Radius.r20))
-            Text(group.name)
-                .typography(.caption2, weight: .medium)
-                .foregroundStyle(.textIconPrimaryBk)
-                .lineLimit(1)
-        }
-        .frame(width: Constants.groupItemWidth)
-        .accessibilityElement(children: .combine)
     }
 
     /// 제목 줄과 선택한 탭의 내용. 위에서 아래로 옅어지는 배경을 깐다.
@@ -167,12 +135,6 @@ private extension GroupHomeView {
 
         /// 상단 제목 영역의 높이.
         static let titleHeight = 54.0
-
-        /// 그룹 항목의 너비.
-        static let groupItemWidth = 64.0
-
-        /// 그룹 썸네일의 한 변 길이.
-        static let thumbnailSize = 56.0
 
         /// 섹션 제목이 한 줄에 들어가지 않을 때 줄일 수 있는 글자 크기 비율.
         static let sectionTitleMinimumScale = 0.7
