@@ -73,6 +73,9 @@ public struct GroupHomeView: View {
         .task {
             await self.viewModel.loadIfNeeded()
         }
+        .task(id: self.viewModel.authorIDs) {
+            await self.viewModel.loadProfiles()
+        }
     }
 
     /// 가로로 스크롤하는 그룹 목록.
@@ -127,8 +130,8 @@ public struct GroupHomeView: View {
     private var sectionHeader: some View {
         HStack(spacing: .s4) {
             self.titleText("투표중인 살까말까")
-            if !self.viewModel.posts.isEmpty {
-                Text(self.viewModel.posts.count, format: .number)
+            if !self.viewModel.summaries.isEmpty {
+                Text(self.viewModel.summaries.count, format: .number)
                     .typography(.body2, weight: .medium)
                     .foregroundStyle(.brand600)
             }

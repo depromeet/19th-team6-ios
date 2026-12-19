@@ -1,0 +1,81 @@
+import Foundation
+
+import ShouldIBuyDomain
+
+// MARK: - InMemoryShouldIBuyCommentRepository.sampleComments
+
+public extension InMemoryShouldIBuyCommentRepository {
+
+    /// 샘플에서 댓글을 올리는 나. 프로필 저장소 샘플의 홍길동이다.
+    static let sampleCurrentUserID = "user-0"
+
+    /// 샘플 댓글. `post-0`(A/B)과 `post-1`(단품)은 Figma와 같은 여섯 개이고, 나머지 글은 간단한 댓글이다.
+    static let sampleComments: [ShouldIBuyComment] = choiceComments + singleComments + otherComments
+}
+
+// MARK: - Private
+
+private extension InMemoryShouldIBuyCommentRepository {
+
+    /// `post-0`(A/B)의 댓글.
+    static var choiceComments: [ShouldIBuyComment] {
+        let optionA = Vote.Choice.product("post-0-a")
+        let optionB = Vote.Choice.product("post-0-b")
+        return [
+            comment("post-0", 0, "user-2", "A가 디자인은 훨씬 예쁘데", 60, optionA),
+            comment("post-0", 1, "user-0", "B가 배터리는 두 배래", 50, nil),
+            comment("post-0", 2, "user-3", "통학 길면 무조건 배터리지. B!", 30, optionB),
+            comment("post-0", 3, "user-6", "B 쓰는 중인데 만족해", 21, optionB, photos: true),
+            comment("post-0", 4, "user-4", "A도 다음 달에 할인한대", 12, optionA),
+            comment("post-0", 5, "user-5", "B 이번 주까지 쿠폰 있대ㅋㅋ", 3, optionB, visibility: .private, hidden: true)
+        ]
+    }
+
+    /// `post-1`(단품)의 댓글.
+    static var singleComments: [ShouldIBuyComment] {
+        [
+            comment("post-1", 0, "user-2", "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때", 60, .notBuy),
+            comment("post-1", 1, "user-3", "통학 왕복 세 시간이면 노캔은 필수지", 30, .buy),
+            comment("post-1", 2, "user-6", "나 이거 써봤는데 착용감 진짜 좋아", 21, .buy, photos: true),
+            comment("post-1", 3, "user-4", "다음 달에 더 싸질 수도 있어", 12, .notBuy),
+            comment("post-1", 4, "user-5", "할인 이번 주까지면 사는 게 맞는 듯ㅋㅋ", 3, .buy, visibility: .private),
+            comment("post-1", 5, "user-1", "다들 고마워! 한 번 더 생각해 볼게", 1, nil)
+        ]
+    }
+
+    /// 나머지 글(`post-2` ~ `post-7`)의 댓글. 글마다 두 개씩.
+    static var otherComments: [ShouldIBuyComment] {
+        (2...7).flatMap { number in
+            [
+                comment("post-\(number)", 0, "user-\((number + 1) % 8)", "나는 사는 쪽에 한 표!", 40, nil),
+                comment("post-\(number)", 1, "user-\((number + 2) % 8)", "조금 더 고민해 봐도 좋을 것 같아", 10, nil)
+            ]
+        }
+    }
+
+    /// 댓글 하나를 만든다. `minutesAgo`분 전에 올린 것으로 한다. `hidden`이면 서버가 내용을 비워 준 댓글이다.
+    static func comment(
+        _ shouldIBuyID: ShouldIBuy.ID,
+        _ index: Int,
+        _ authorID: String,
+        _ text: String,
+        _ minutesAgo: Int,
+        _ votedChoice: Vote.Choice?,
+        photos: Bool = false,
+        visibility: ShouldIBuyComment.Visibility = .public,
+        hidden: Bool = false
+    ) -> ShouldIBuyComment {
+        ShouldIBuyComment(
+            id: "\(shouldIBuyID)-comment-\(index)",
+            authorID: authorID,
+            shouldIBuyID: shouldIBuyID,
+            createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
+            content: hidden ? nil : .init(
+                text: text,
+                imageURL: photos ? URL(string: "https://picsum.photos/seed/\(shouldIBuyID)-photo-\(index)/200/200") : nil
+            ),
+            authorVotedChoice: votedChoice,
+            visibility: visibility
+        )
+    }
+}

@@ -32,7 +32,7 @@ enum DemoScenario: Hashable {
     }
 
     /// 구성에 해당하는 글의 식별자.
-    var postID: ShouldIBuyPost.ID {
+    var shouldIBuyID: ShouldIBuy.ID {
         switch self {
         case .single:
             "post-3"

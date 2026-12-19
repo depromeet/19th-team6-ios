@@ -1,8 +1,12 @@
 import SwiftUI
 
+import GroupDataProvider
+import GroupDomain
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
+import UserDataProvider
+import UserDomain
 
 // MARK: - ShouldIBuyDemoView
 
@@ -35,13 +39,20 @@ private struct ShouldIBuyDemoDetailPage: View {
     @Environment(\.dismiss) private var dismiss
 
     /// 구성에 맞는 ViewModel을 만든다.
-    /// 글은 메모리 저장소의 샘플을 쓴다.
+    /// 메모리 저장소의 샘플을 쓴다.
     init(scenario: DemoScenario) {
-        let repository = InMemoryShouldIBuyPostRepository()
+        let repository = InMemoryShouldIBuyRepository()
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: repository)
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
-            postID: scenario.postID,
-            observePost: ObservePostUseCaseImpl(repository: repository),
-            vote: VoteUseCaseImpl(repository: repository)
+            id: scenario.shouldIBuyID,
+            observeSummary: ObserveSummaryUseCaseImpl(repository: repository),
+            refreshSummary: RefreshSummaryUseCaseImpl(repository: repository),
+            vote: VoteUseCaseImpl(repository: repository),
+            fetchUserProfile: FetchUserProfileUseCaseImpl(repository: InMemoryUserProfileRepository()),
+            fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: InMemoryUserProfileRepository()),
+            fetchCommonGroups: FetchCommonGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
+            fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
+            postComment: PostCommentUseCaseImpl(repository: commentRepository)
         ))
     }
 

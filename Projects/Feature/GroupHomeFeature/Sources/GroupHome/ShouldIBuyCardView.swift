@@ -3,6 +3,7 @@ import SwiftUI
 import DesignSystem
 import FeatureUtils
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - ShouldIBuyCardView
 
@@ -14,14 +15,14 @@ struct ShouldIBuyCardView: View {
 
     /// 뷰 본문.
     var body: some View {
-        if self.viewModel.posts.isEmpty {
+        if self.viewModel.summaries.isEmpty {
             self.emptyCard
                 .padding(.horizontal, .s16)
         } else {
             VStack(spacing: .s16) {
                 self.pager
-                if self.viewModel.posts.count > 1 {
-                    PageControl(pageCount: self.viewModel.posts.count, currentIndex: self.viewModel.currentPostIndex)
+                if self.viewModel.summaries.count > 1 {
+                    PageControl(pageCount: self.viewModel.summaries.count, currentIndex: self.viewModel.currentSummaryIndex)
                 }
             }
         }
@@ -29,24 +30,24 @@ struct ShouldIBuyCardView: View {
 
     /// 카드를 좌우로 넘기는 카드 덱. 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
     private var pager: some View {
-        CardStackView(index: self.$viewModel.currentPostIndex) { index in
-            self.viewModel.post(at: index).map { self.card($0) }
+        CardStackView(index: self.$viewModel.currentSummaryIndex) { index in
+            self.viewModel.summary(at: index).map { self.card($0) }
         }
         .padding(.horizontal, .s16)
     }
 
-    /// 살까말까 글 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 배경과 그림자는 카드 덱이 씌운다.
-    private func card(_ post: ShouldIBuyPost) -> some View {
+    /// 살까말까 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 배경과 그림자는 카드 덱이 씌운다.
+    private func card(_ summary: ShouldIBuySummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            self.header(post)
-            self.productImages(post.voteType)
+            self.header(summary)
+            self.productImages(summary.shouldIBuy.vote.kind)
                 .frame(height: Constants.productImageHeight)
                 .padding(.top, .s16)
-            self.summary(post)
+            self.info(summary.shouldIBuy)
                 .padding(.top, .s12)
             // A/B 투표는 가격 줄이 없어 내용이 짧다. 버튼을 카드 아래에 붙여 단품 투표와 같은 자리에 둔다.
             Spacer(minLength: 0)
-            self.voteButtons(post)
+            self.voteButtons(summary)
                 .padding(.top, .s16)
         }
         .padding(.s16)
@@ -54,7 +55,7 @@ struct ShouldIBuyCardView: View {
         // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
         .contentShape(.rect(cornerRadius: Radius.r24))
         .onTapGesture {
-            self.viewModel.showShouldIBuyDetail(postID: post.id)
+            self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
         }
     }
 
@@ -68,22 +69,23 @@ struct ShouldIBuyCardView: View {
 
     /// 투표 종류에 맞는 상품 이미지. 단품은 1장, A/B는 가격이 붙은 2장을 나란히 놓는다.
     @ViewBuilder
-    private func productImages(_ voteType: ShouldIBuyPost.VoteType) -> some View {
-        switch voteType {
+    private func productImages(_ kind: Vote.Kind) -> some View {
+        switch kind {
         case let .single(product):
-            self.productImage(url: product.imageURL, contentMode: .fit)
-        case let .choice(optionA, optionB):
+            self.productImage(url: product.imageURLs.first, contentMode: .fit)
+        case let .choice(products):
             HStack(alignment: .top, spacing: .s8) {
-                self.choiceOption(optionA, badge: "A")
-                self.choiceOption(optionB, badge: "B")
+                ForEach(Array(zip(["A", "B"], products)), id: \.1.id) { badge, product in
+                    self.choiceOption(product, badge: LocalizedStringKey(badge))
+                }
             }
         }
     }
 
     /// A/B 선택지 하나. 이미지 아래에 그 물건의 가격을 보여 준다.
-    private func choiceOption(_ product: ShouldIBuyPost.Product, badge: LocalizedStringKey) -> some View {
+    private func choiceOption(_ product: Vote.Product, badge: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: .s8) {
-            self.productImage(url: product.imageURL, contentMode: .fill)
+            self.productImage(url: product.imageURLs.first, contentMode: .fill)
                 .frame(height: Constants.choiceImageHeight)
                 .overlay(alignment: .topLeading) {
                     self.optionBadge(badge)
@@ -133,25 +135,27 @@ struct ShouldIBuyCardView: View {
     }
 
     /// 투표 버튼.
-    private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        ShouldIBuyVoteButtons(voteType: post.voteType, voteStatus: post.voteStatus) { choice in
+    private func voteButtons(_ summary: ShouldIBuySummary) -> some View {
+        ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
             Task {
-                await self.viewModel.selectVoteOption(choice, postID: post.id)
+                await self.viewModel.selectVoteOption(choice, id: summary.shouldIBuy.id)
             }
         }
     }
 
     /// 작성자, 그룹 이름, 댓글 수.
-    private func header(_ post: ShouldIBuyPost) -> some View {
-        HStack(spacing: .s8) {
-            RemoteImageView(url: post.author.profileImageURL, placeholderIcon: .person)
+    private func header(_ summary: ShouldIBuySummary) -> some View {
+        let profile = self.viewModel.profiles[summary.shouldIBuy.authorID]
+
+        return HStack(spacing: .s8) {
+            RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
             VStack(alignment: .leading, spacing: 0) {
-                Text(post.author.nickname)
+                Text(profile?.nickname ?? " ")
                     .typography(.body3, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
-                Text(post.groupName)
+                Text(self.viewModel.groupName(for: summary.shouldIBuy.groupIDs) ?? " ")
                     .typography(.caption1)
                     .foregroundStyle(.textIconSecondary)
             }
@@ -159,25 +163,25 @@ struct ShouldIBuyCardView: View {
             Spacer(minLength: 0)
             HStack(spacing: .s2) {
                 IconView(.chat, size: .s18)
-                Text(post.commentCount, format: .number)
+                Text(summary.commentCount, format: .number)
                     .typography(.caption1, weight: .semibold)
             }
             .foregroundStyle(.textIconSecondary)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("댓글 \(post.commentCount)개")
+            .accessibilityLabel("댓글 \(summary.commentCount)개")
         }
     }
 
     /// 제목, 본문, 가격. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
-    private func summary(_ post: ShouldIBuyPost) -> some View {
+    private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s4) {
-            Text(post.title)
+            Text(shouldIBuy.title)
                 .typography(.body2, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
-            Text(post.content)
+            Text(shouldIBuy.content)
                 .typography(.caption1)
                 .foregroundStyle(.textIconSecondary)
-            if case let .single(product) = post.voteType {
+            if case let .single(product) = shouldIBuy.vote.kind {
                 self.priceText(product.price)
                     .padding(.top, .s4)
             }

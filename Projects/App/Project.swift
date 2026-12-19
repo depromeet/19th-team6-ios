@@ -16,6 +16,8 @@ let project = Project.app(
         .module(.groupDomain),
         .module(.shouldIBuyDomain),
         .module(.groupDataProvider),
-        .module(.shouldIBuyDataProvider)
+        .module(.shouldIBuyDataProvider),
+        .module(.userDomain),
+        .module(.userDataProvider)
     ]
 )

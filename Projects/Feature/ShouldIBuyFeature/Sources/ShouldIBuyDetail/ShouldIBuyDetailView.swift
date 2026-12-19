@@ -12,6 +12,9 @@ public struct ShouldIBuyDetailView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: ShouldIBuyDetailViewModel
 
+    /// 댓글 입력칸에 커서가 있는지. 글 영역을 누르면 내린다.
+    @FocusState private var isCommentFocused: Bool
+
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: ShouldIBuyDetailViewModel) {
         self.viewModel = viewModel
@@ -20,17 +23,10 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if let post = self.viewModel.post {
-                VStack(alignment: .leading, spacing: 0) {
-                    self.info(post)
-                        .layoutPriority(1)
-                    self.productSection(post.voteType)
-                    Spacer(minLength: 0)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    self.bottomBar(post)
-                }
+            if let summary = self.viewModel.post.summary {
+                self.loaded(summary)
             } else {
+                // TODO: 서버 도입 후 첫 불러오기 실패 화면과 다시 시도 붙이기. 지금은 실패하면 빈 화면으로 남는다. (viewState 필요)
                 Color.clear
             }
         }
@@ -41,43 +37,78 @@ public struct ShouldIBuyDetailView: View {
             self.toolbarContent
         }
         .toolbar(.hidden, for: .tabBar)
+        .task {
+            await self.viewModel.loadIfNeeded()
+        }
+        .refreshable {
+            await self.viewModel.reload()
+        }
+    }
+
+    // MARK: 불러온 뒤
+
+    /// 글과 댓글, 아래 고정된 댓글 입력창.
+    private func loaded(_ summary: ShouldIBuySummary) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                self.info(summary.shouldIBuy)
+                self.productSection(summary.shouldIBuy.vote.kind)
+                self.voteSection(summary)
+                Color.bgSecondary
+                    .frame(height: Constants.sectionDividerHeight)
+                self.commentSection(summary.shouldIBuy)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(TapGesture().onEnded {
+            self.isCommentFocused = false
+        })
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            self.commentInputBar
+        }
     }
 
     // MARK: 툴바
 
-    /// 뒤로가기 버튼. iOS 26의 리퀴드 글라스 배경은 끈다.
+    /// 뒤로가기 버튼과 그 옆의 화면 제목. iOS 26의 리퀴드 글라스 배경은 끈다.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if #available(iOS 26.0, *) {
             ToolbarItem(placement: .topBarLeading) {
-                self.backButton
+                self.navigationLeading
             }
             .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarLeading) {
-                self.backButton
+                self.navigationLeading
             }
         }
     }
 
-    /// 이전 화면으로 돌아가는 버튼.
-    private var backButton: some View {
-        IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
-            self.viewModel.close()
+    /// 뒤로가기 버튼과 그 옆의 화면 제목.
+    private var navigationLeading: some View {
+        HStack(spacing: 0) {
+            IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
+                self.viewModel.close()
+            }
+            Text(self.viewModel.post.screenTitle)
+                .typography(.body3, weight: .semibold)
+                .foregroundStyle(.textIconPrimaryBk)
+                .fixedSize()
         }
     }
 
     // MARK: 글 내용
 
     /// 작성자, 제목, 본문.
-    private func info(_ post: ShouldIBuyPost) -> some View {
+    private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s16) {
-            self.author(post)
+            self.author
             VStack(alignment: .leading, spacing: .s8) {
-                Text(post.title)
+                Text(shouldIBuy.title)
                     .typography(.body1, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
-                Text(post.content)
+                Text(shouldIBuy.content)
                     .typography(.body3)
                     .foregroundStyle(.textIconSecondary)
             }
@@ -88,17 +119,17 @@ public struct ShouldIBuyDetailView: View {
         .padding(.bottom, .s24)
     }
 
-    /// 작성자 프로필 이미지, 닉네임, 그룹 이름.
-    private func author(_ post: ShouldIBuyPost) -> some View {
+    /// 작성자 프로필 이미지, 닉네임, 남은 시간. 마감했으면 남은 시간 자리는 비워 둔다.
+    private var author: some View {
         HStack(spacing: .s12) {
-            RemoteImageView(url: post.author.profileImageURL, placeholderIcon: .person)
+            RemoteImageView(url: self.viewModel.post.author?.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
             VStack(alignment: .leading, spacing: 0) {
-                Text(post.author.nickname)
+                Text(self.viewModel.post.author?.nickname ?? " ")
                     .typography(.body3, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
-                Text(post.groupName)
+                Text(self.viewModel.post.remainingTimeText ?? " ")
                     .typography(.caption1, weight: .medium)
                     .foregroundStyle(.textIconSecondary)
             }
@@ -108,205 +139,165 @@ public struct ShouldIBuyDetailView: View {
 
     // MARK: 상품
 
-    /// 상품 이미지, 가격, 링크. A/B 투표는 위에 선택 컨트롤이 있다.
+    /// 상품 사진, 가격, 링크. A/B 투표는 위에 상품을 고르는 탭이 있다.
     @ViewBuilder
-    private func productSection(_ voteType: ShouldIBuyPost.VoteType) -> some View {
-        switch voteType {
+    private func productSection(_ kind: Vote.Kind) -> some View {
+        switch kind {
         case let .single(product):
-            self.mediaFrame {
-                RemoteImageView(url: product.imageURL)
-            }
-            self.productDetail(product)
-        case let .choice(optionA, optionB):
-            if let currentOption = self.viewModel.currentOption {
-                SegmentedControl(
-                    selection: Binding(get: { currentOption }, set: { self.viewModel.changeCurrentOption($0) }),
-                    options: [VoteStatus.Choice.first, .second],
-                    size: .large
-                ) { option in
-                    switch option {
-                    case .first:
-                        "A"
-                    case .second:
-                        "B"
+            self.productContent(product)
+        case let .choice(products):
+            if let selected = products.first(where: { $0.id == self.viewModel.post.currentOption }) {
+                ShouldIBuyOptionTabs(
+                    selection: Binding(get: { selected.id }, set: { self.viewModel.post.changeCurrentOption($0) }),
+                    options: zip(ShouldIBuyOptionTabs.letters, products).map {
+                        .init(id: $1.id, title: $0)
                     }
-                }
-                .padding(.horizontal, .s16)
-                .padding(.bottom, .s12)
-                self.mediaFrame {
-                    // 전환할 때 다시 불러오지 않도록 두 이미지를 겹쳐 두고 고른 것만 보인다.
-                    ZStack {
-                        RemoteImageView(url: optionA.imageURL)
-                            .opacity(currentOption == .first ? 1 : 0)
-                        RemoteImageView(url: optionB.imageURL)
-                            .opacity(currentOption == .second ? 1 : 0)
-                    }
-                }
-                self.productDetail(currentOption == .first ? optionA : optionB)
+                )
+                .padding(.bottom, .s16)
+                self.productContent(selected)
             }
         }
     }
 
-    /// 상품 이미지를 담는 둥근 테두리 칸.
-    private func mediaFrame(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .frame(maxHeight: Constants.mediaHeight)
-            .clipShape(.rect(cornerRadius: Constants.mediaCornerRadius))
-            .overlay {
-                RoundedRectangle(cornerRadius: Constants.mediaCornerRadius)
-                    .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
-            }
-            .padding(.horizontal, .s16)
-    }
-
-    /// 상품 가격과 링크 줄.
-    private func productDetail(_ product: ShouldIBuyPost.Product) -> some View {
+    /// 상품 하나의 사진, 가격, 링크.
+    private func productContent(_ product: Vote.Product) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            self.photos(product.imageURLs)
+                .id(product.id)
             Text("\(AmountFormat.number(product.price))원")
                 .typography(.title3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .frame(minHeight: Constants.priceRowHeight)
-            if let linkURL = product.linkURL {
-                self.linkRow(linkURL)
+                .padding(.top, .s24)
+                .padding(.horizontal, .s16)
+            if let linkURL = product.link {
+                self.linkRow(linkURL, thumbnailURL: product.imageURLs.first)
+                    .padding(.top, .s16)
+                    .padding(.horizontal, .s16)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, .s16)
-        .padding(.top, .s4)
     }
 
-    /// 상품 링크 줄.
-    private func linkRow(_ url: URL) -> some View {
-        Button {
-            self.viewModel.openProductLink(url)
-        } label: {
-            HStack(spacing: .s8) {
-                IconView(.link, size: .s20)
-                    .foregroundStyle(.textIconTertiary)
-                Text(url.linkDisplayText)
-                    .typography(.body3, weight: .medium)
-                    .foregroundStyle(.textIconSecondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                IconView(.chevronRight, size: .s20)
-                    .foregroundStyle(.textIconTertiary)
+    /// 사진을 가로로 넘겨 보는 줄. 사진이 없으면 보이지 않는다.
+    @ViewBuilder
+    private func photos(_ urls: [URL]) -> some View {
+        if !urls.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: .s8) {
+                    ForEach(urls, id: \.self) { url in
+                        RemoteImageView(url: url)
+                            .frame(width: Constants.photoSize, height: Constants.photoSize)
+                            .clipShape(.rect(cornerRadius: Radius.r12))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Radius.r12)
+                                    .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                            }
+                    }
+                }
+                .padding(.horizontal, .s16)
             }
-            .padding(.horizontal, .s16)
-            .padding(.vertical, .s12)
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.r12)
-                    .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
-            }
-            .contentShape(.rect(cornerRadius: Radius.r12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("상품 링크 \(url.linkDisplayText)")
-    }
-
-    // MARK: 아래 고정 투표 줄
-
-    /// 아래에 고정되는 투표 줄. 투표 버튼 두 개와 댓글 버튼이 있다.
-    private func bottomBar(_ post: ShouldIBuyPost) -> some View {
-        HStack(spacing: .s8) {
-            self.voteButtons(post)
-            self.commentButton(post.commentCount)
-        }
-        .padding(.horizontal, .s16)
-        .padding(.top, .s24)
-        .padding(.bottom, Constants.bottomBarBottomPadding)
-        .background {
-            self.bottomBarBackground
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .overlay(alignment: .top) {
-            Color.borderSubtle
-                .frame(height: Constants.dividerHeight)
+            .scrollIndicators(.hidden)
         }
     }
 
-    /// 투표 줄 뒤의 배경. 위쪽은 투명하고 아래로 갈수록 흰색이다. DS에 없는 값이라 직접 만든다.
-    private var bottomBarBackground: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Color.bgWt.opacity(0), location: 0),
-                .init(color: Color.bgWt, location: Constants.bottomBarGradientStop),
-                .init(color: Color.bgWt, location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+    /// 상품 링크 카드. 썸네일은 상품의 첫 사진이다. 누르는 동작은 아직 없다.
+    private func linkRow(_ url: URL, thumbnailURL: URL?) -> some View {
+        // TODO: 링크 열기(외부 앱 이동)는 방식이 정해지면 붙인다.
+        HStack(spacing: .s12) {
+            // TODO: 서버가 상품명과 링크 썸네일을 주면 첫 사진 대신 그것을 보여 준다.
+            RemoteImageView(url: thumbnailURL)
+                .frame(width: Constants.linkThumbnailSize, height: Constants.linkThumbnailSize)
+                .clipShape(.rect(cornerRadius: Radius.r8))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.r8)
+                        .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                }
+            Text(url.linkDisplayText)
+                .typography(.body3, weight: .medium)
+                .foregroundStyle(.textIconPrimaryBk)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            IconView(.externalLink, size: .s20)
+                .foregroundStyle(.textIconTertiary)
+        }
+        .padding(.s12)
+        .frame(height: Constants.linkRowHeight)
+        .background(Color.bgPrimary, in: .rect(cornerRadius: Constants.linkRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: Constants.linkRadius)
+                .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+        }
     }
 
-    /// 투표 종류에 맞는 투표 버튼 두 개. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
-    /// 댓글 버튼 자리를 뺀 나머지 너비를 쓴다.
-    private func voteButtons(_ post: ShouldIBuyPost) -> some View {
-        VoteButtonGroup(
-            kind: VoteButtonGroup.Kind(post.voteType),
-            leftCount: post.voteStatus.firstCount,
-            rightCount: post.voteStatus.secondCount,
-            selection: post.voteStatus.myChoice.map(VoteButtonGroup.Side.init)
-        ) { side in
+    // MARK: 투표
+
+    /// 투표 버튼 줄. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
+    private func voteSection(_ summary: ShouldIBuySummary) -> some View {
+        ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
             Task {
-                await self.viewModel.selectVoteOption(VoteStatus.Choice(side))
+                await self.viewModel.post.selectVoteOption(choice)
             }
         }
+        .padding(.horizontal, .s16)
+            .padding(.vertical, .s24)
     }
 
-    /// 댓글 아이콘과 댓글 수. 누를 수 있다.
-    private func commentButton(_ count: Int) -> some View {
-        Button(action: self.viewModel.showComments) {
+    // MARK: 댓글
+
+    /// 댓글 개수와 댓글 목록.
+    private func commentSection(_ shouldIBuy: ShouldIBuy) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: .s4) {
-                IconView(.chat, size: .s24)
-                Text(count, format: .number)
+                Text("댓글")
+                Text(self.viewModel.post.commentCount, format: .number)
+                    .foregroundStyle(Color.brand600)
             }
             .typography(.body3, weight: .semibold)
             .foregroundStyle(.textIconPrimaryBk)
-            .padding(.horizontal, .s16)
-            .frame(minWidth: Constants.commentButtonMinWidth)
-            .frame(height: Constants.voteButtonHeight)
-            .contentShape(.capsule)
+            .padding(.top, .s20)
+            .padding(.bottom, .s8)
+            ForEach(self.viewModel.comments.rows(for: shouldIBuy)) { row in
+                ShouldIBuyCommentRowView(row: row)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("댓글 \(count)개")
+        .padding(.horizontal, .s16)
+        .padding(.bottom, .s24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 아래에 고정되는 댓글 입력창.
+    private var commentInputBar: some View {
+        ShouldIBuyCommentInputBar(
+            text: Bindable(self.viewModel.comments).commentText,
+            visibility: self.viewModel.comments.commentVisibility,
+            canSend: self.viewModel.comments.canSendComment,
+            isFocused: self.$isCommentFocused,
+            onToggleVisibility: self.viewModel.comments.toggleCommentVisibility,
+            onSend: {
+                Task {
+                    await self.viewModel.comments.sendComment()
+                }
+            }
+        )
     }
 }
 
-// MARK: - ShouldIBuyDetailView.Constants
+// MARK: - Constant
 
+/// 살까말까 상세 화면에서 쓰는 수치.
 private extension ShouldIBuyDetailView {
 
-    /// 살까말까 상세 화면에서 쓰는 수치.
     enum Constants {
 
-        /// 작성자 프로필 이미지의 한 변 길이.
-        static let avatarSize = 40.0
-
-        /// 상품 이미지 칸의 최대 높이. 화면이 작으면 줄어든다.
-        static let mediaHeight = 272.0
-
-        /// 상품 이미지 칸의 모서리 반경. DS에 없는 값이다.
-        static let mediaCornerRadius = 16.0
-
-        /// 가격 줄의 높이.
-        static let priceRowHeight = 56.0
-
-        /// 이미지 칸과 링크 줄 테두리의 두께.
-        static let borderWidth = 1.0
-
-        /// 구분선의 두께.
-        static let dividerHeight = 1.0
-
-        /// 투표 버튼과 댓글 버튼의 높이.
-        static let voteButtonHeight = 48.0
-
-        /// 댓글 버튼의 최소 너비.
-        static let commentButtonMinWidth = 80.0
-
-        /// 투표 줄 아래 여백. Figma 40 중 34는 안전 영역이 채운다.
-        static let bottomBarBottomPadding = 6.0
-
-        /// 투표 줄 배경이 완전한 흰색이 되는 위치(0~1).
-        static let bottomBarGradientStop = 0.35
+        static let avatarSize: CGFloat = 40
+        static let photoSize: CGFloat = 240
+        static let priceRowHeight: CGFloat = 32
+        static let linkRowHeight: CGFloat = 72
+        static let linkThumbnailSize: CGFloat = 48
+        /// Figma radius/16. DS `Radius`에 아직 없다.
+        static let linkRadius: CGFloat = 16
+        static let borderWidth: CGFloat = 1
+        static let sectionDividerHeight: CGFloat = 8
     }
 }
 
@@ -319,36 +310,5 @@ private extension URL {
         guard let host = self.host() else { return self.absoluteString }
         let path = self.path()
         return path == "/" ? host : "\(host)\(path)"
-    }
-}
-
-// MARK: - RemoteImageView
-
-/// 주소의 이미지를 불러와 주어진 자리에 보여 주는 뷰. 주소가 없거나 불러오기 전에는 기본 아이콘을 보여 준다.
-/// 그룹 홈에도 같은 뷰가 따로 있다. 공용 위치가 생기면 합친다.
-private struct RemoteImageView: View {
-
-    /// 이미지 주소.
-    let url: URL?
-
-    /// 기본 아이콘.
-    var placeholderIcon = Icon.image
-
-    /// 뷰 본문.
-    var body: some View {
-        Color.bgSecondary
-            .overlay {
-                AsyncImage(url: self.url) { image in
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    IconView(self.placeholderIcon, size: .s24)
-                        .foregroundStyle(.textIconTertiary)
-                }
-                // 채우면서 넘친 부분이 주변 버튼의 탭을 가로채지 않게 한다.
-                .allowsHitTesting(false)
-            }
-            .clipped()
     }
 }
