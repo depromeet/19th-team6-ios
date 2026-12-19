@@ -1,20 +1,12 @@
 import SwiftUI
 
-import BudgetDataProvider
-import BudgetDomain
 import DesignSystem
-import GroupDataProvider
-import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
-import ShouldIBuyDataProvider
-import ShouldIBuyDomain
-import TransactionDataProvider
-import TransactionDomain
 
 // MARK: - ContentView
 
-/// 앱의 루트 화면. 탭을 나누고, 기능 화면을 조립해 필요한 구현을 넣어 준다.
+/// 앱의 루트 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
 struct ContentView: View {
 
     /// 지금 보이는 탭.
@@ -23,39 +15,11 @@ struct ContentView: View {
     /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
 
-    /// Mock 저장소를 한 벌만 만들어 넣은 가계부 홈 상태. 다른 가계부 화면이 생기면 같은 저장소를 넣는다.
-    @State private var ledgerHomeViewModel: LedgerHomeViewModel = {
-        let transactionRepository = MockTransactionRepository()
-        let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
-        let budgetRepository = MockBudgetRepository()
+    /// 가계부 홈 상태.
+    let ledgerHomeViewModel: LedgerHomeViewModel
 
-        let fetchMonthlyDailySummaries = FetchMonthlyDailySummariesUseCaseImpl(
-            transactionRepository: transactionRepository,
-            categoryRepository: categoryRepository
-        )
-
-        return LedgerHomeViewModel(
-            fetchMonthlyAchievement: FetchMonthlyAchievementUseCaseImpl(
-                fetchMonthlyDailySummaries: fetchMonthlyDailySummaries,
-                budgetRepository: budgetRepository
-            ),
-            fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
-                transactionRepository: transactionRepository,
-                categoryRepository: categoryRepository
-            )
-        )
-    }()
-
-    /// 메모리 저장소를 넣은 그룹 홈 상태. 글 가져오기와 투표는 같은 글 저장소를 쓴다.
-    @State private var groupHomeViewModel: GroupHomeViewModel = {
-        let postRepository = InMemoryShouldIBuyPostRepository()
-
-        return GroupHomeViewModel(
-            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
-            fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
-        )
-    }()
+    /// 그룹 홈 상태.
+    let groupHomeViewModel: GroupHomeViewModel
 
     var body: some View {
         TabView(selection: self.$selectedTab) {
@@ -165,5 +129,11 @@ private enum Constants {
 }
 
 #Preview {
-    ContentView()
+    let container = DIContainer()
+    container.registerAppDependencies()
+
+    return ContentView(
+        ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
+        groupHomeViewModel: container.resolve(GroupHomeViewModel.self)
+    )
 }
