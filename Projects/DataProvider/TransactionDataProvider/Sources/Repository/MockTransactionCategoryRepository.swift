@@ -9,26 +9,25 @@ import TransactionDomain
 public actor MockTransactionCategoryRepository {
 
     /// 지운 지출 카테고리의 내역이 옮겨 가는 곳.
-    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "cat_etc", type: .expense, isCustom: false)
+    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "etc", type: .expense, isCustom: false)
 
     /// 지운 수입 카테고리의 내역이 옮겨 가는 곳.
-    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "cat_etc", type: .income, isCustom: false)
+    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "etc", type: .income, isCustom: false)
 
-    /// 기본 카테고리. `id`는 서버의 기본 카테고리와 같다. 샘플 내역도 이 카테고리들을 가리킨다.
-    /// `iconKey`는 DesignSystem `CategoryIcon`의 값과 같다.
+    /// 기본 카테고리. `id`, `name`, `iconKey`는 서버의 기본 카테고리와 같다. 샘플 내역도 이 카테고리들을 가리킨다.
     static let defaultCategories: [TransactionCategory] = [
-        TransactionCategory(id: 1, name: "식비", iconKey: "cat_food", type: .expense, isCustom: false),
-        TransactionCategory(id: 2, name: "카페", iconKey: "cat_cafe", type: .expense, isCustom: false),
-        TransactionCategory(id: 3, name: "쇼핑", iconKey: "cat_shopping", type: .expense, isCustom: false),
-        TransactionCategory(id: 4, name: "교통", iconKey: "cat_transport", type: .expense, isCustom: false),
-        TransactionCategory(id: 5, name: "생활", iconKey: "cat_living", type: .expense, isCustom: false),
-        TransactionCategory(id: 6, name: "문화", iconKey: "cat_culture", type: .expense, isCustom: false),
-        TransactionCategory(id: 7, name: "건강", iconKey: "cat_health", type: .expense, isCustom: false),
+        TransactionCategory(id: 1, name: "식비", iconKey: "food", type: .expense, isCustom: false),
+        TransactionCategory(id: 2, name: "카페", iconKey: "cafe", type: .expense, isCustom: false),
+        TransactionCategory(id: 3, name: "쇼핑", iconKey: "shopping", type: .expense, isCustom: false),
+        TransactionCategory(id: 4, name: "교통", iconKey: "transport", type: .expense, isCustom: false),
+        TransactionCategory(id: 5, name: "생활", iconKey: "living", type: .expense, isCustom: false),
+        TransactionCategory(id: 6, name: "문화", iconKey: "culture", type: .expense, isCustom: false),
+        TransactionCategory(id: 7, name: "건강", iconKey: "health", type: .expense, isCustom: false),
         expenseEtc,
-        TransactionCategory(id: 9, name: "월급", iconKey: "cat_salary", type: .income, isCustom: false),
-        TransactionCategory(id: 10, name: "용돈", iconKey: "cat_allowance", type: .income, isCustom: false),
-        TransactionCategory(id: 11, name: "부수입", iconKey: "cat_side_income", type: .income, isCustom: false),
-        TransactionCategory(id: 12, name: "환급", iconKey: "cat_refund", type: .income, isCustom: false),
+        TransactionCategory(id: 9, name: "월급", iconKey: "salary", type: .income, isCustom: false),
+        TransactionCategory(id: 10, name: "용돈", iconKey: "allowance", type: .income, isCustom: false),
+        TransactionCategory(id: 11, name: "부수입", iconKey: "side_income", type: .income, isCustom: false),
+        TransactionCategory(id: 12, name: "환급", iconKey: "refund", type: .income, isCustom: false),
         incomeEtc
     ]
 
