@@ -3,6 +3,7 @@
 # 참고 문서
 
 - 피그마 디자인 요약: [.decisions/figma-design.md](.decisions/figma-design.md). 화면과 기획 규칙은 피그마보다 이 문서를 먼저 본다. 어느 피그마 스냅샷 기준인지는 문서 맨 위 날짜를 본다. 디자인이 바뀌면 같이 고친다.
+- API 명세: [Swagger](https://sago-moongchi.com/swagger-ui/index.html). API를 연동할 때마다 이 문서의 엔드포인트와 요청/응답 스키마를 기준으로 맞춘다. 코드나 다른 문서와 다르면 Swagger를 따른다.
 - 브랜치별 결정 기록: `.decisions/<브랜치 슬러그>.md`. 슬러그는 브랜치 이름의 `/`를 `__`로, 영문, 숫자, `.`, `_`, `-`가 아닌 문자를 `-`로 바꾼 것이다. 예: `feat/#31-domain-modeling`이면 `feat__-31-domain-modeling.md`.
 - `MVP-`로 시작하는 브랜치: 바이브코딩으로 만든 시제품이다. 화면이 어떻게 동작하는지만 참고하고, 모델, 구조, 구현 방식은 따르지 않는다.
 
