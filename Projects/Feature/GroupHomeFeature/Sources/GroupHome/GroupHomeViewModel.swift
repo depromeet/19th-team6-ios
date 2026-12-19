@@ -1,6 +1,5 @@
 import Observation
 
-import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - GroupHomeViewModel
@@ -17,9 +16,6 @@ public final class GroupHomeViewModel {
     /// 카드를 넘기면 갱신되고, 탭을 바꿔도 유지된다.
     var currentPostIndex = 0
 
-    /// 상단에 나열할 그룹.
-    private(set) var groups: [GroupSummary] = []
-
     /// 투표 중인 살까말까.
     private(set) var posts: [ShouldIBuyPost] = []
 
@@ -29,9 +25,6 @@ public final class GroupHomeViewModel {
     /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
     @ObservationIgnored private var hasLoaded = false
 
-    /// 내 그룹을 가져오는 UseCase.
-    private let fetchMyGroups: any FetchMyGroupsUseCase
-
     /// 투표 중인 글을 가져오는 UseCase.
     private let fetchVotingPosts: any FetchVotingPostsUseCase
 
@@ -40,29 +33,23 @@ public final class GroupHomeViewModel {
 
     /// UseCase를 받아 만든다.
     public init(
-        fetchMyGroups: any FetchMyGroupsUseCase,
         fetchVotingPosts: any FetchVotingPostsUseCase,
         vote: any VoteUseCase
     ) {
-        self.fetchMyGroups = fetchMyGroups
         self.fetchVotingPosts = fetchVotingPosts
         self.vote = vote
     }
 
-    /// 아직 안 불러왔으면 그룹과 투표 중인 글을 동시에 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
+    /// 아직 안 불러왔으면 투표 중인 글을 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
     func loadIfNeeded() async {
         // TODO: 서버 도입 후 불러오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
         guard !self.hasLoaded else { return }
         self.hasLoaded = true
 
-        async let fetchedGroups = self.fetchMyGroups.execute()
-        async let fetchedPosts = self.fetchVotingPosts.execute()
+        // TODO: 서버 도입 후 글 조회 실패 처리하기 (공통 에러 처리 논의 필요)
+        guard let posts = try? await self.fetchVotingPosts.execute() else { return }
 
-        // TODO: 서버 도입 후 그룹과 글의 실패를 나눠 처리하기 (공통 에러 처리 논의 필요)
-        guard let result = try? await (groups: fetchedGroups, posts: fetchedPosts) else { return }
-
-        self.groups = result.groups
-        self.posts = result.posts
+        self.posts = posts
     }
 
     /// 탭을 고른다.

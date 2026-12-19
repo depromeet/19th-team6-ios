@@ -1,7 +1,5 @@
 import Foundation
 
-import GroupDataProvider
-import GroupDomain
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
@@ -48,12 +46,10 @@ enum DemoScenario: CaseIterable {
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
-    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 글의 가져오기 · 투표 UseCase는 같은 글 저장소를 쓴다.
+    /// 글의 가져오기 · 투표 UseCase는 같은 글 저장소를 쓴다.
     func makeViewModel() -> GroupHomeViewModel {
-        let groupRepository = InMemoryGroupRepository()
         let postRepository = InMemoryShouldIBuyPostRepository(posts: self.posts)
         return GroupHomeViewModel(
-            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
             fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
             vote: VoteUseCaseImpl(repository: postRepository)
         )
