@@ -21,6 +21,9 @@ public enum Motion: Sendable {
     /// 캐러셀 카드 넘기기. 520ms · 끝에서 천천히 멈추는 ease-out.
     case cardSlide
 
+    /// 입력창처럼 영역이 늘어나고 줄어듦. 모든 변화가 함께 진행된다. 250ms · ease-out.
+    case expand
+
     /// 토스트 등장. 200ms 기다린 뒤 300ms · ease-out.
     case toastIn
 
@@ -47,6 +50,7 @@ extension Motion {
         case .toggle: .timingCurve(0, 0, 0.58, 1, duration: 0.15)
         case .slide: .timingCurve(0.42, 0, 0.58, 1, duration: 0.25)
         case .cardSlide: .timingCurve(0.25, 1, 0.5, 1, duration: 0.52)
+        case .expand: .timingCurve(0, 0, 0.58, 1, duration: 0.25)
         case .toastIn: .timingCurve(0, 0, 0.58, 1, duration: 0.3).delay(0.2)
         case .toastOut: .timingCurve(0.42, 0, 1, 1, duration: 0.25)
         }
