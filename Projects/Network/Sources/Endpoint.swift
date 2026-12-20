@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Endpoint
 
 /// API 하나를 어떻게 부르는지 적은 명세서. 스스로 보내지 않고, `APIClient.send(_:)`에 넘기면 보내진다.
-/// `Response`에는 응답 `{"data": ...}`의 `data` 값 모양을 적는다.
+/// `Response`에는 응답 `{"data": ...}`의 `data` 값 모양을 적는다. 값이 없는 API면 `EmptyResponse`를 적는다.
 ///
 /// ```swift
 /// static func dailyTransactions(date: String) -> Endpoint<DailyTransactionsResponse> {
@@ -42,6 +42,16 @@ public struct Endpoint<Response: Decodable & Sendable>: Sendable {
         self.requiresAuth = requiresAuth
     }
 }
+
+// MARK: - EmptyResponse
+
+/// 응답 `data`에 쓸 값이 없는 API(삭제 등)의 `Response` 자리에 넣는다. 서버가 주는 `{"data": null}`을 성공으로 읽는다.
+///
+/// ```swift
+/// let endpoint = Endpoint<EmptyResponse>(path: "/api/v1/transactions/\(id)", method: .delete)
+/// _ = try await client.send(endpoint)
+/// ```
+public struct EmptyResponse: Decodable, Sendable {}
 
 // MARK: - HTTPMethod
 
