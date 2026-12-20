@@ -32,6 +32,9 @@ public struct GroupHomeView: View {
         }
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
+        .task {
+            await self.viewModel.loadIfNeeded()
+        }
         .overlay(alignment: .bottomTrailing) {
             GlassAddButton(
                 accessibilityLabel: "살까말까 글 작성",
@@ -62,12 +65,12 @@ public struct GroupHomeView: View {
         )
     }
 
-    /// 섹션 제목. 살까말까가 없으면 숫자를 붙이지 않는다.
+    /// 섹션 제목. 받아 오기 전이거나 살까말까가 없으면 숫자를 붙이지 않는다.
     private var sectionHeader: some View {
         HStack(spacing: .s4) {
             self.titleText("투표중인 살까말까")
-            if !self.viewModel.summaries.isEmpty {
-                Text(self.viewModel.summaries.count, format: .number)
+            if let count = self.viewModel.summaries?.count, count > 0 {
+                Text(count, format: .number)
                     .typography(.body2, weight: .medium)
                     .foregroundStyle(.brand600)
             }
