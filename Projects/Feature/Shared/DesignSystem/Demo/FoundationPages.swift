@@ -20,7 +20,8 @@ struct ColorPage: View {
             ("bgPrimary", .bgPrimary),
             ("bgSecondary", .bgSecondary),
             ("bgTertiary", .bgTertiary),
-            ("bgDisabled", .bgDisabled)
+            ("bgDisabled", .bgDisabled),
+            ("bgDanger", .bgDanger)
         ]),
         ("border", [
             ("borderDefault", .borderDefault),
