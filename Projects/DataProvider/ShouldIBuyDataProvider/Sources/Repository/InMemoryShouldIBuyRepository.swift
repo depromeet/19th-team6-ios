@@ -55,6 +55,36 @@ public actor InMemoryShouldIBuyRepository {
     }
 }
 
+// MARK: - 댓글 저장소가 쓰는 서버 흉내
+
+extension InMemoryShouldIBuyRepository {
+
+    /// 내 투표를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
+    func myChoice(id: ShouldIBuy.ID) throws -> Vote.Choice? {
+        guard let summary = self.subject.value.first(where: { $0.shouldIBuy.id == id }) else {
+            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        }
+
+        return summary.myChoice
+    }
+
+    /// 댓글 수를 하나 늘리고 구독하는 쪽에 다시 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다.
+    func increaseCommentCount(id: ShouldIBuy.ID) throws {
+        var summaries = self.subject.value
+        guard let index = summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        }
+
+        let summary = summaries[index]
+        summaries[index] = ShouldIBuySummary(
+            shouldIBuy: summary.shouldIBuy,
+            myChoice: summary.myChoice,
+            commentCount: summary.commentCount + 1
+        )
+        self.subject.send(summaries)
+    }
+}
+
 // MARK: - ShouldIBuyRepository
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
