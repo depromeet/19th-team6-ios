@@ -65,7 +65,7 @@ public struct APIClient: Sendable {
 private extension APIClient {
 
     /// Endpoint를 주소, 메서드, 헤더, 바디가 채워진 `URLRequest`로 바꾼다.
-    func makeRequest(for endpoint: Endpoint<some Any>) async throws(NetworkError) -> URLRequest {
+    func makeRequest<Response>(for endpoint: Endpoint<Response>) async throws(NetworkError) -> URLRequest {
         var url = self.baseURL.appending(path: endpoint.path)
         if !endpoint.queryItems.isEmpty {
             url.append(queryItems: endpoint.queryItems)
