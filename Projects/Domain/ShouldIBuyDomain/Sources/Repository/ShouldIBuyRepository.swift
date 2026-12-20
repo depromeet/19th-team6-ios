@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// 살까말까를 구독하고, 투표하는 저장소 규약.
+/// 살까말까를 구독하고, 투표, 마감, 삭제하는 저장소 규약.
 public protocol ShouldIBuyRepository: Sendable {
 
     /// 투표 중인 살까말까 목록을 구독한다.
@@ -25,4 +25,10 @@ public protocol ShouldIBuyRepository: Sendable {
 
     /// 내 투표가 취소하려는 선택지와 같을 때만 취소한다.
     func cancelVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws
+
+    /// 작성자의 결정을 남기며 투표를 지금 마감한다.
+    func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws
+
+    /// 살까말까를 지운다.
+    func delete(id: ShouldIBuy.ID) async throws
 }

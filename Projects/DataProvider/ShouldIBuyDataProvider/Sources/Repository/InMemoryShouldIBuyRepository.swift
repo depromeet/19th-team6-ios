@@ -11,7 +11,7 @@ import ShouldIBuyDomain
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
 public actor InMemoryShouldIBuyRepository {
 
-    /// 지금 목록. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
+    /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
     /// 샘플을 들고 시작한다.
@@ -24,13 +24,14 @@ public actor InMemoryShouldIBuyRepository {
         self.subject = CurrentValueSubject(summaries)
     }
 
-    /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없는 살까말까면 오류를 던진다.
+    /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없거나 마감한 살까말까면 오류를 던진다.
     private func updateMyChoice(id: ShouldIBuy.ID, _ transform: (Vote.Choice?) -> Vote.Choice?) throws {
-        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
-            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        guard !summary.shouldIBuy.vote.isClosed(at: Date()) else {
+            throw InMemoryShouldIBuyRepositoryError.closed(id: id)
         }
 
-        let summary = self.subject.value[index]
         let newChoice = transform(summary.myChoice)
         guard newChoice != summary.myChoice else { return }
 
@@ -47,6 +48,15 @@ public actor InMemoryShouldIBuyRepository {
             myChoice: newChoice,
             commentCount: summary.commentCount
         )
+    }
+
+    /// 목록에서 살까말까의 위치. 없으면 오류를 던진다.
+    private func index(of id: ShouldIBuy.ID) throws -> Int {
+        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        }
+
+        return index
     }
 }
 
@@ -83,15 +93,20 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
+    /// 투표 중인 글만 골라 목록을 구독한다. 서버가 투표 중인 목록만 주는 일을 흉내 낸다. 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.subject.eraseToAnyPublisher()
+        self.subject
+            .map { summaries in
+                let now = Date()
+                return summaries.filter { !$0.shouldIBuy.vote.isClosed(at: now) }
+            }
+            .eraseToAnyPublisher()
     }
 
     /// 이미 최신 목록을 들고 있어서 하는 일이 없다. 서버 구현에서는 목록을 받아 와 통째로 바꾼다.
     public func loadSummaries() async throws {}
 
-    /// 살까말까 하나를 구독한다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
+    /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.subject
             .compactMap { summaries in
@@ -126,6 +141,32 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             myChoice == choice ? nil : myChoice
         }
     }
+
+    /// 결정을 남기고 마감 시각을 지금으로 당긴 뒤, 바뀐 목록을 내보낸다. 이미 마감했으면 오류를 던진다.
+    public func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws {
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        let now = Date()
+        var shouldIBuy = summary.shouldIBuy
+        guard !shouldIBuy.vote.isClosed(at: now) else {
+            throw InMemoryShouldIBuyRepositoryError.closed(id: id)
+        }
+
+        shouldIBuy.vote.closesAt = now
+        shouldIBuy.vote.decision = decision
+        self.subject.value[index] = ShouldIBuySummary(
+            shouldIBuy: shouldIBuy,
+            isMine: summary.isMine,
+            myChoice: summary.myChoice,
+            commentCount: summary.commentCount
+        )
+    }
+
+    /// 목록에서 지우고, 바뀐 목록을 내보낸다.
+    public func delete(id: ShouldIBuy.ID) async throws {
+        let index = try self.index(of: id)
+        self.subject.value.remove(at: index)
+    }
 }
 
 // MARK: - InMemoryShouldIBuyRepositoryError
@@ -135,4 +176,7 @@ enum InMemoryShouldIBuyRepositoryError: Error {
 
     /// 저장소에 없는 살까말까다.
     case notFound(id: ShouldIBuy.ID)
+
+    /// 이미 마감한 살까말까다.
+    case closed(id: ShouldIBuy.ID)
 }
