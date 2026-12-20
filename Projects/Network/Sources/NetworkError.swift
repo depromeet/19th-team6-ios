@@ -17,21 +17,3 @@ public enum NetworkError: Error {
     /// 응답은 왔지만 `Response` 모양으로 읽지 못했다.
     case decoding(DecodingError)
 }
-
-// MARK: - ErrorResponse
-
-/// 서버가 실패할 때 보내는 `{"code": "A004", "message": "인증이 필요합니다."}`. `NetworkError.server`에 담겨 나간다.
-///
-/// ```swift
-/// catch NetworkError.server(_, let response) where response?.code == "A004" {
-///     // 인증이 필요하다
-/// }
-/// ```
-public struct ErrorResponse: Decodable, Sendable {
-
-    /// 서버가 정한 에러 코드. 예: `A004`(인증 필요), `C001`(입력값 오류).
-    public let code: String?
-
-    /// 서버가 준 에러 설명.
-    public let message: String?
-}
