@@ -4,11 +4,25 @@ import Foundation
 
 /// API 하나를 어떻게 부르는지 적은 명세서. 스스로 보내지 않고, `APIClient.send(_:)`에 넘기면 보내진다.
 /// `Response`에는 응답 `{"data": ...}`의 `data` 값 모양을 적는다. 값이 없는 API면 `EmptyResponse`를 적는다.
+/// Endpoint를 만드는 이름은 부르는 곳에서 무엇을 하는지 보이게 동작 + 대상으로 짓는다. 예: `fetchCategories`, `addTransaction`.
 ///
 /// ```swift
-/// static func dailyTransactions(date: String) -> Endpoint<DailyTransactionsResponse> {
-///     Endpoint(path: "/api/v1/transactions", queryItems: [URLQueryItem(name: "date", value: date)])
+/// enum TransactionAPI {
+///     static func fetchMonthlyTransactions(year: Int, month: Int) -> Endpoint<MonthlyTransactionsResponse> {
+///         Endpoint(
+///             path: "/api/v1/transactions",
+///             queryItems: [
+///                 URLQueryItem(name: "year", value: String(year)),
+///                 URLQueryItem(name: "month", value: String(month))
+///             ]
+///         )
+///     }
 /// }
+///
+/// // 명세서를 만들기만 해서는 보내지 않는다. `send`가 보낸다.
+/// // 받는 쪽에 응답 타입을 적어, 부르는 곳에서 무엇이 오는지 보이게 한다. Endpoint의 타입과 다르면 컴파일되지 않는다.
+/// let endpoint = TransactionAPI.fetchMonthlyTransactions(year: 2026, month: 12)
+/// let response: MonthlyTransactionsResponse = try await client.send(endpoint)
 /// ```
 public struct Endpoint<Response: Decodable & Sendable>: Sendable {
 
