@@ -17,7 +17,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 작성 시각.
     public let createdAt: Date
 
-    /// 댓글 내용. 볼 수 없는 비공개 댓글(`isPrivate`)이면 서버가 내용을 비워 주므로 `nil`이다.
+    /// 댓글 내용.
     public let content: Content?
 
     /// 댓글 작성 시 작성자가 투표한 쪽.
