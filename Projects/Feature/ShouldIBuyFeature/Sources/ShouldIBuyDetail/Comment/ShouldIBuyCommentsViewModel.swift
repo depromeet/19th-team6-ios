@@ -70,12 +70,10 @@ extension ShouldIBuyCommentsViewModel {
     /// 댓글과 작성자 정보를 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
     func reload() async {
         self.commentsTask?.cancel()
-
-        let task = Task {
+        self.commentsTask = Task {
             await self.fetchAll()
         }
-        self.commentsTask = task
-        await task.value
+        await self.commentsTask?.value
     }
 
     /// 댓글과 작성자 정보를 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.

@@ -82,10 +82,15 @@ extension ShouldIBuyPostViewModel {
     /// 구독으로 받은 살까말까를 반영한다. A/B면 처음 한 번 첫 상품을 고르고, 글쓴이가 없으면 가져온다.
     private func didReceiveSummary(_ summary: ShouldIBuySummary) {
         self.summary = summary
-        if case let .choice(products) = summary.shouldIBuy.vote.kind {
-            self.currentOption = self.currentOption ?? products.first?.id
-        }
+        self.selectFirstOptionIfNeeded(summary.shouldIBuy.vote.kind)
         self.loadAuthorIfNeeded(id: summary.shouldIBuy.authorID)
+    }
+
+    /// A/B 투표이고 아직 보는 상품이 없으면 첫 상품을 고른다. 이미 골랐으면 그대로 둔다.
+    private func selectFirstOptionIfNeeded(_ kind: Vote.Kind) {
+        guard self.currentOption == nil, case let .choice(products) = kind else { return }
+
+        self.currentOption = products.first?.id
     }
 
     /// 글쓴이가 없을 때만 가져온다. 응답 전에 살까말까가 다시 오면 같은 요청이 한 번 더 갈 수 있다.
