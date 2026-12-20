@@ -87,6 +87,18 @@ extension InMemoryShouldIBuyRepository {
             commentCount: summary.commentCount + 1
         )
     }
+
+    /// 댓글 수를 하나 줄이고, 바뀐 목록을 내보낸다. 0 밑으로는 내려가지 않는다.
+    func decreaseCommentCount(id: ShouldIBuy.ID) throws {
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        self.subject.value[index] = ShouldIBuySummary(
+            shouldIBuy: summary.shouldIBuy,
+            isMine: summary.isMine,
+            myChoice: summary.myChoice,
+            commentCount: max(summary.commentCount - 1, 0)
+        )
+    }
 }
 
 // MARK: - ShouldIBuyRepository
