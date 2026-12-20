@@ -44,6 +44,10 @@ public enum Module: String {
     /// UserDomain 규약의 구현.
     case userDataProvider = "UserDataProvider"
 
+    /// 여러 DataProvider가 같이 쓰는, 우리 서버의 값 형식과 앱 값 사이의 변환(날짜 문자열 등).
+    /// 도메인 모델은 모른다. 서버 응답을 도메인 모델로 바꾸는 일은 각 DataProvider가 맡는다.
+    case dataProviderUtils = "DataProviderUtils"
+
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
 
@@ -67,6 +71,8 @@ public enum Module: String {
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"
+        case .dataProviderUtils:
+            "DataProvider/Shared"
         case .foundationExtension, .network:
             nil
         }
