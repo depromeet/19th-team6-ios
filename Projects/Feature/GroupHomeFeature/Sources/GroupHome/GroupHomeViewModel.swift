@@ -85,7 +85,7 @@ public final class GroupHomeViewModel {
 
     /// 목록의 작성자 중 아직 없는 프로필을 받는다.
     private func loadAuthorProfiles(in summaries: [ShouldIBuySummary]) {
-        let ids = Set(summaries.map(\.shouldIBuy.authorID)).subtracting(self.profiles.keys)
+        let ids = self.authorIDsWithoutProfile(in: summaries)
         guard !ids.isEmpty else { return }
 
         Task {
@@ -102,7 +102,7 @@ public final class GroupHomeViewModel {
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
-        guard let summary = self.summaries?.first(where: { $0.shouldIBuy.id == id }) else { return }
+        guard let summary = self.summary(id: id) else { return }
 
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
         try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
@@ -121,5 +121,20 @@ extension GroupHomeViewModel {
         guard let summaries = self.summaries, summaries.indices.contains(index) else { return nil }
 
         return summaries[index]
+    }
+}
+
+// MARK: - 목록에서 찾기
+
+extension GroupHomeViewModel {
+
+    /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
+    private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
+        self.summaries?.first { $0.shouldIBuy.id == id }
+    }
+
+    /// 목록의 작성자 중 프로필을 아직 받지 않은 사람의 ID.
+    private func authorIDsWithoutProfile(in summaries: [ShouldIBuySummary]) -> Set<UserProfile.ID> {
+        Set(summaries.map(\.shouldIBuy.authorID)).subtracting(self.profiles.keys)
     }
 }
