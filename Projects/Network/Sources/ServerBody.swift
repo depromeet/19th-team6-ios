@@ -11,7 +11,8 @@ struct SuccessBody<Payload: Decodable>: Decodable {
 
 // MARK: - ErrorBody
 
-/// 서버가 실패할 때 보내는 `{"code": "A004", "message": "인증이 필요합니다."}`. `NetworkError.server`에 담겨 나간다. swagger의 `ErrorResponse` 스키마다.
+/// 서버가 실패할 때 보내는 `{"code": "A004", "message": "인증이 필요합니다."}`. `NetworkError.server`에 담겨 나간다.
+/// swagger의 `ErrorResponse` 스키마다.
 ///
 /// ```swift
 /// catch NetworkError.server(_, let body) where body?.code == "A004" {
