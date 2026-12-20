@@ -11,8 +11,8 @@ public enum NetworkError: Error {
     /// 서버에 닿지 못했다. 오프라인, 타임아웃, 취소 등이다.
     case transport(URLError)
 
-    /// 서버가 2xx가 아닌 응답을 줬다. `response`는 서버가 보낸 에러 내용이고, JSON이 아니어서 읽지 못하면 `nil`이다.
-    case server(statusCode: Int, response: ErrorResponse?)
+    /// 서버가 2xx가 아닌 응답을 줬다. `body`는 서버가 보낸 에러 본문이고, JSON이 아니어서 읽지 못하면 `nil`이다.
+    case server(statusCode: Int, body: ErrorBody?)
 
     /// 응답은 왔지만 `Response` 모양으로 읽지 못했다.
     case decoding(DecodingError)

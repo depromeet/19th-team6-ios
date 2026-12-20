@@ -46,12 +46,12 @@ public struct APIClient: Sendable {
         }
 
         guard (200 ..< 300).contains(httpResponse.statusCode) else {
-            let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
-            throw .server(statusCode: httpResponse.statusCode, response: errorResponse)
+            let errorBody = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            throw .server(statusCode: httpResponse.statusCode, body: errorBody)
         }
 
         do {
-            return try JSONDecoder().decode(APIResponse<Response>.self, from: data).data
+            return try JSONDecoder().decode(SuccessBody<Response>.self, from: data).data
         } catch let error as DecodingError {
             throw .decoding(error)
         } catch {
