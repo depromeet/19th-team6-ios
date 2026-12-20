@@ -182,7 +182,7 @@ struct IconPage: View {
 
 // MARK: - MotionPage
 
-/// 모션 패턴 A~D를 눌러 볼 수 있는 화면.
+/// 모션 패턴 A~E를 눌러 볼 수 있는 화면.
 struct MotionPage: View {
 
     /// 체크 상태.
@@ -193,6 +193,9 @@ struct MotionPage: View {
 
     /// 세그먼트 선택.
     @State private var segment = "지출"
+
+    /// 펼침 예시가 펼쳐졌는지.
+    @State private var isExpanded = false
 
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -221,6 +224,17 @@ struct MotionPage: View {
             }
             DemoSection(title: "D · 슬라이드 (250ms)") {
                 SegmentedControl(selection: self.$segment, options: ["지출", "수입", "이체"], size: .large) { $0 }
+            }
+            DemoSection(title: "E · 펼침 (250ms)") {
+                Button {
+                    self.isExpanded.toggle()
+                } label: {
+                    Color.bgPrimary
+                        .frame(height: self.isExpanded ? 90 : 56)
+                        .clipShape(.rect(cornerRadius: self.isExpanded ? .r12 : .r28))
+                        .dsAnimation(.expand, value: self.isExpanded)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
