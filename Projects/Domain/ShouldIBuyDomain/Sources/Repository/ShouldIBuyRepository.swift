@@ -10,6 +10,12 @@ public protocol ShouldIBuyRepository: Sendable {
     /// 투표 중인 살까말까 목록을 받아 온다. 결과는 구독으로 받는다.
     func loadSummaries() async throws
 
+    /// 살까말까 하나를 구독한다. 목록에 없으면 `nil`을 받는다.
+    func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never>
+
+    /// 살까말까 하나를 다시 받아 온다. 결과는 구독으로 받는다.
+    func refreshSummary(id: ShouldIBuy.ID) async throws
+
     /// 투표하지 않은 살까말까에 투표한다. 결과는 구독으로 받는다.
     func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws
 

@@ -69,6 +69,17 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.send(self.summaries)
     }
 
+    /// 목록에서 하나만 골라 구독한다. 같은 값이면 다시 주지 않는다.
+    nonisolated public func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never> {
+        self.subject
+            .map { summaries in summaries.first { $0.shouldIBuy.id == id } }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
+    /// 메모리 저장소는 항상 최신이라 받아 올 것이 없다.
+    public func refreshSummary(id: ShouldIBuy.ID) async throws {}
+
     /// 투표 전이면 고른 쪽에 표를 더한다.
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
         try self.updateMyChoice(id: id) { myChoice in
