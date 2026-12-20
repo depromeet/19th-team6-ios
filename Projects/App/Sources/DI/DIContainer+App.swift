@@ -6,6 +6,7 @@ import GroupHomeFeature
 import LedgerFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
 import UserDataProvider
@@ -30,6 +31,7 @@ extension DIContainer {
         )
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
         let profileRepository = InMemoryUserProfileRepository()
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
@@ -37,6 +39,7 @@ extension DIContainer {
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
+        self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
         self.register((any UserProfileRepository).self) { _ in profileRepository }
     }
 
@@ -61,8 +64,32 @@ extension DIContainer {
             LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
+        self.register((any ObserveSummaryUseCase).self) { container in
+            ObserveSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any RefreshSummaryUseCase).self) { container in
+            RefreshSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any FetchCommentsUseCase).self) { container in
+            FetchCommentsUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
+        self.register((any PostCommentUseCase).self) { container in
+            PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
+        self.register((any FetchCommonGroupsUseCase).self) { container in
+            FetchCommonGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        }
+
+        self.register((any FetchUserProfileUseCase).self) { container in
+            FetchUserProfileUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
         }
 
         self.register((any FetchUserProfilesUseCase).self) { container in
@@ -84,7 +111,20 @@ extension DIContainer {
                 observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
                 fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
-                vote: container.resolve((any VoteUseCase).self)
+                vote: container.resolve((any VoteUseCase).self),
+                makeShouldIBuyDetailViewModel: { id in
+                    ShouldIBuyDetailViewModel(
+                        id: id,
+                        observeSummary: container.resolve((any ObserveSummaryUseCase).self),
+                        refreshSummary: container.resolve((any RefreshSummaryUseCase).self),
+                        vote: container.resolve((any VoteUseCase).self),
+                        fetchUserProfile: container.resolve((any FetchUserProfileUseCase).self),
+                        fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
+                        fetchCommonGroups: container.resolve((any FetchCommonGroupsUseCase).self),
+                        fetchComments: container.resolve((any FetchCommentsUseCase).self),
+                        postComment: container.resolve((any PostCommentUseCase).self)
+                    )
+                }
             )
         }
     }

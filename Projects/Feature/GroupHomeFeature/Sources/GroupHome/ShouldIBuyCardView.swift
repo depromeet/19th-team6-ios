@@ -45,6 +45,11 @@ struct ShouldIBuyCardView: View {
         }
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
+        // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
+        .contentShape(.rect(cornerRadius: .r20))
+        .onTapGesture {
+            self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
+        }
     }
 
     /// 빈 상태 카드의 옅은 그림자가 있는 바탕색.

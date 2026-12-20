@@ -1,8 +1,11 @@
 import Foundation
 
+import GroupDataProvider
+import GroupDomain
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import UserDataProvider
 import UserDomain
 
@@ -48,16 +51,34 @@ enum DemoScenario: CaseIterable, Hashable {
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
+    /// 홈과 상세의 UseCase는 같은 메모리 저장소를 쓴다. 상세 ViewModel을 만드는 클로저도 여기서 만들어 넘긴다.
     @MainActor
     func makeViewModel() -> GroupHomeViewModel {
+        let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
         let profileRepository = InMemoryUserProfileRepository()
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
+
+        let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel = { id in
+            ShouldIBuyDetailViewModel(
+                id: id,
+                observeSummary: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                refreshSummary: RefreshSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                vote: VoteUseCaseImpl(repository: shouldIBuyRepository),
+                fetchUserProfile: FetchUserProfileUseCaseImpl(repository: profileRepository),
+                fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
+                fetchCommonGroups: FetchCommonGroupsUseCaseImpl(repository: groupRepository),
+                fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
+                postComment: PostCommentUseCaseImpl(repository: commentRepository)
+            )
+        }
 
         return GroupHomeViewModel(
             observeVotingSummaries: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             loadVotingSummaries: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
-            vote: VoteUseCaseImpl(repository: shouldIBuyRepository)
+            vote: VoteUseCaseImpl(repository: shouldIBuyRepository),
+            makeShouldIBuyDetailViewModel: makeShouldIBuyDetailViewModel
         )
     }
 }
