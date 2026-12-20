@@ -12,6 +12,9 @@ public enum Radius: CGFloat, CaseIterable {
     /// `radius/12`.
     case r12 = 12
 
+    /// `radius/16`.
+    case r16 = 16
+
     /// `radius/20`.
     case r20 = 20
 

@@ -69,6 +69,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 링크.
     case link = "ui_link"
 
+    /// 바깥으로 나가는 링크. 누르면 다른 앱이나 웹으로 이동.
+    case externalLink = "ui_external_link"
+
     /// 정보.
     case info = "ui_info"
 
