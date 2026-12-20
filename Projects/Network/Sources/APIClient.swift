@@ -91,12 +91,3 @@ private extension APIClient {
         return request
     }
 }
-
-// MARK: - APIResponse
-
-/// 서버가 모든 성공 응답을 감싸 보내는 `{"data": ...}`. `APIClient`가 `data` 값만 꺼내 돌려준다.
-struct APIResponse<Payload: Decodable>: Decodable {
-
-    /// 실제 응답 값. 예: 카테고리 목록 API면 `{ expense, income }`.
-    let data: Payload
-}
