@@ -190,7 +190,7 @@ public struct ShouldIBuyDetailView: View {
                             .clipShape(.rect(cornerRadius: Radius.r12))
                             .overlay {
                                 RoundedRectangle(cornerRadius: Radius.r12)
-                                    .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                                    .strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
                             }
                     }
                 }
@@ -210,7 +210,7 @@ public struct ShouldIBuyDetailView: View {
                 .clipShape(.rect(cornerRadius: Radius.r8))
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.r8)
-                        .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                        .strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
                 }
             Text(url.linkDisplayText)
                 .typography(.body3, weight: .medium)
@@ -225,7 +225,7 @@ public struct ShouldIBuyDetailView: View {
         .background(Color.bgPrimary, in: .rect(cornerRadius: .r16))
         .overlay {
             RoundedRectangle(cornerRadius: .r16)
-                .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                .strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
         }
     }
 

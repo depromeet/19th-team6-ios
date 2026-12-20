@@ -99,7 +99,7 @@ struct ShouldIBuyCardView: View {
     /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장. 이미지가 없으면 가운데에 캐릭터를 보여 준다.
     @ViewBuilder
     private func productImage(url: URL?, contentMode: ContentMode) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GroupHomeUnlistedValue.productImageRadius)
+        let shape = RoundedRectangle(cornerRadius: .r16)
         Group {
             if let url {
                 RemoteImageView(url: url, contentMode: contentMode)
@@ -113,7 +113,7 @@ struct ShouldIBuyCardView: View {
         .frame(maxWidth: .infinity)
         .clipShape(shape)
         .overlay {
-            shape.strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+            shape.strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
         }
     }
 
@@ -123,7 +123,7 @@ struct ShouldIBuyCardView: View {
             .typography(.caption1, weight: .semibold)
             .foregroundStyle(.textIconPrimaryWt)
             .frame(width: Constants.optionBadgeSize, height: Constants.optionBadgeSize)
-            .background(GroupHomeUnlistedValue.optionBadgeBackground, in: .circle)
+            .background(Color.bgBk, in: .circle)
             .padding(Constants.optionBadgeInset)
             .accessibilityHidden(true)
     }

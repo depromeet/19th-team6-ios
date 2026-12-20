@@ -40,7 +40,7 @@ struct ShouldIBuyOptionTabs: View {
             }
         }
         .overlay(alignment: .bottom) {
-            Color.borderSubtle
+            Color.borderSubtleLight
                 .frame(height: Constants.dividerHeight)
         }
     }

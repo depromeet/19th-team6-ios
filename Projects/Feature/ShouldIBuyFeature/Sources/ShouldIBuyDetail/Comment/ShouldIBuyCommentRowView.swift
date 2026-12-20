@@ -50,7 +50,7 @@ struct ShouldIBuyCommentRowView: View {
                     .foregroundStyle(Color.brand600)
             case .notBuy:
                 IconView(.dislike, size: .s12)
-                    .foregroundStyle(Constants.notBuyColor)
+                    .foregroundStyle(Color.textIconDanger)
             case let .option(index):
                 Text(ShouldIBuyOptionTabs.letter(at: index))
                     .typography(.caption3, weight: .semibold)
@@ -58,7 +58,7 @@ struct ShouldIBuyCommentRowView: View {
             }
         }
         .frame(width: Constants.badgeSize.width, height: Constants.badgeSize.height)
-        .background(badge == .notBuy ? Constants.notBuyBackground : Color.brand50, in: .capsule)
+        .background(badge == .notBuy ? Color.bgDangerSubtle : Color.brand50, in: .capsule)
         .padding(Constants.badgeBorderWidth)
         .background(Color.bgWt, in: .capsule)
     }
@@ -123,7 +123,7 @@ struct ShouldIBuyCommentRowView: View {
             .clipShape(.rect(cornerRadius: Radius.r8))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.r8)
-                    .strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+                    .strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
             }
     }
 
@@ -153,12 +153,6 @@ private enum Constants {
     static let borderWidth: CGFloat = 1
 
     static let justNowSeconds: TimeInterval = 60
-
-    /// Figma 변수가 없는 값: 사지마 배지의 빨강 #EA5455.
-    static let notBuyColor = Color(red: 234 / 255, green: 84 / 255, blue: 85 / 255)
-
-    /// Figma 변수가 없는 값: 사지마 배지의 옅은 빨강 배경.
-    static let notBuyBackground = Color(red: 253 / 255, green: 236 / 255, blue: 236 / 255)
 }
 
 #Preview {

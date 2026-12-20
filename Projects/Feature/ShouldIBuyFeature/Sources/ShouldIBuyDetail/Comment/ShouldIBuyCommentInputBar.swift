@@ -50,7 +50,7 @@ struct ShouldIBuyCommentInputBar: View {
         .padding(.leading, .s16)
         .padding(.trailing, .s8)
         .padding(.vertical, .s8)
-        .background(Color.bgPrimary, in: .rect(cornerRadius: Constants.cornerRadius))
+        .background(Color.bgPrimary, in: .rect(cornerRadius: .r28))
         .padding(.horizontal, .s16)
         .padding(.vertical, .s12)
         .background(Color.bgWt)
@@ -98,7 +98,6 @@ struct ShouldIBuyCommentInputBar: View {
 /// 댓글 입력창의 Figma 값.
 private enum Constants {
 
-    static let cornerRadius: CGFloat = 28
     static let fieldMinHeight: CGFloat = 40
     static let sendButtonSize: CGFloat = 40
     static let maxLines = 4
