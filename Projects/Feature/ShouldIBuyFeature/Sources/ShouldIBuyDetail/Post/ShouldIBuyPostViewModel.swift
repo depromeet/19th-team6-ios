@@ -60,30 +60,10 @@ final class ShouldIBuyPostViewModel {
 
 extension ShouldIBuyPostViewModel {
 
-    /// 살까말까를 다시 받아 오게 하고, 글쓴이가 아직 없으면 가져온다. 살까말까는 구독으로 받는다.
+    /// 살까말까를 다시 받아 오게 한다. 살까말까는 구독으로 받고, 글쓴이는 살까말까가 오면 따라서 가져온다.
     func reload() async {
         // TODO: 서버 도입 후 조회마다 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 값을 유지한다.
         try? await self.refreshSummary.execute(id: self.id)
-        await self.loadAuthorIfNeeded()
-    }
-
-    /// 글쓴이가 없을 때만 가져온다. 글쓴이 ID는 구독 반영과 무관하게 저장소의 지금 값에서 읽는다.
-    private func loadAuthorIfNeeded() async {
-        guard self.author == nil else { return }
-
-        guard let authorID = await self.currentSummary()?.shouldIBuy.authorID else { return }
-
-        // TODO: 서버 도입 후 조회마다 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 다음 새로고침에서 다시 가져온다.
-        self.author = await (try? self.fetchUserProfile.execute(id: authorID)) ?? nil
-    }
-
-    /// 저장소에 있는 살까말까의 지금 값. 없으면 `nil`이다.
-    private func currentSummary() async -> ShouldIBuySummary? {
-        for await summary in self.observeSummary.execute(id: self.id).first().values {
-            return summary
-        }
-        
-        return nil
     }
 
     /// 살까말까 구독을 시작한다. 이미 구독 중이면 아무것도 하지 않는다. 목록에서 사라진 경우는 지금 단계에서 다루지 않고 마지막 값을 유지한다.
@@ -99,11 +79,22 @@ extension ShouldIBuyPostViewModel {
             .store(in: &self.cancellables)
     }
 
-    /// 구독으로 받은 살까말까를 반영한다. A/B면 처음 한 번 첫 상품을 고른다.
+    /// 구독으로 받은 살까말까를 반영한다. A/B면 처음 한 번 첫 상품을 고르고, 글쓴이가 없으면 가져온다.
     private func didReceiveSummary(_ summary: ShouldIBuySummary) {
         self.summary = summary
         if case let .choice(products) = summary.shouldIBuy.vote.kind {
             self.currentOption = self.currentOption ?? products.first?.id
+        }
+        self.loadAuthorIfNeeded(id: summary.shouldIBuy.authorID)
+    }
+
+    /// 글쓴이가 없을 때만 가져온다. 응답 전에 살까말까가 다시 오면 같은 요청이 한 번 더 갈 수 있다.
+    private func loadAuthorIfNeeded(id: UserProfile.ID) {
+        guard self.author == nil else { return }
+
+        Task {
+            // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 살까말까가 다시 올 때 또 가져온다.
+            self.author = await (try? self.fetchUserProfile.execute(id: id)) ?? nil
         }
     }
 }
