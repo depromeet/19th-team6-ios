@@ -120,17 +120,17 @@ extension ShouldIBuyDetailViewModel {
 
     /// 내 글 더보기 메뉴를 띄운다.
     func showPostMenu() {
-        self.destination = .postMenu(isAskingDelete: false)
+        self.destination = .postMenu
     }
 
-    /// 글 메뉴를 둔 채 그 위에 글 삭제 알럿을 띄운다.
+    /// 글 메뉴 대신 글 삭제 알럿을 띄운다. 메뉴가 다 내려간 뒤에 뜬다.
     func askDeletePost() {
-        self.destination = .postMenu(isAskingDelete: true)
+        self.destination = .deletePostAlert
     }
 
     /// 내 댓글 더보기 메뉴를 띄운다. 댓글 ViewModel의 `onOpenMenu`로 들어온다.
     func showCommentMenu(id commentID: ShouldIBuyComment.ID) {
-        self.destination = .commentMenu(commentID, isAskingDelete: false)
+        self.destination = .commentMenu(commentID)
     }
 
     /// 글 메뉴 대신 결정 선택 시트를 띄운다. 살까말까를 받기 전이면 메뉴만 닫는다.
@@ -143,23 +143,11 @@ extension ShouldIBuyDetailViewModel {
         self.destination = .closeVoteSheet(kind)
     }
 
-    /// 댓글 메뉴를 둔 채 그 위에 댓글 삭제 알럿을 띄운다.
+    /// 댓글 메뉴 대신 그 댓글의 삭제 알럿을 띄운다. 메뉴가 다 내려간 뒤에 뜬다.
     func askDeleteComment() {
-        guard case let .commentMenu(commentID, _) = self.destination else { return }
+        guard case let .commentMenu(commentID) = self.destination else { return }
 
-        self.destination = .commentMenu(commentID, isAskingDelete: true)
-    }
-
-    /// 메뉴 위의 삭제 알럿만 닫고 메뉴로 돌아간다.
-    func dismissDeleteAlert() {
-        switch self.destination {
-        case .postMenu:
-            self.destination = .postMenu(isAskingDelete: false)
-        case let .commentMenu(commentID, _):
-            self.destination = .commentMenu(commentID, isAskingDelete: false)
-        case .closeVoteSheet, nil:
-            break
-        }
+        self.destination = .deleteCommentAlert(commentID)
     }
 
     /// 띄운 시트와 알럿을 모두 닫는다. 결정 선택을 닫아도 마감하지 않고 상세 화면에 남는다.
@@ -172,29 +160,33 @@ extension ShouldIBuyDetailViewModel {
 
 extension ShouldIBuyDetailViewModel {
 
-    /// 글 삭제를 확정한다. 알럿과 메뉴를 바로 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
-    /// 닫는 일은 부르는 즉시 끝나므로, View가 닫힘의 움직임을 정할 수 있다.
+    /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
     func confirmDeletePost() {
         self.destination = nil
         Task {
-            guard await (try? self.post.delete()) != nil else { return }
-
-            self.close()
+            do {
+                try await self.post.delete()
+                self.close()
+            } catch {
+                // TODO: 서버 도입 후 삭제 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+            }
         }
     }
 
     /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
     func confirmCloseVote(_ decision: Vote.Decision) async {
         self.destination = nil
-        guard await (try? self.post.closeVote(with: decision)) != nil else { return }
-
-        self.close()
+        do {
+            try await self.post.closeVote(with: decision)
+            self.close()
+        } catch {
+            // TODO: 서버 도입 후 마감 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+        }
     }
 
-    /// 댓글 삭제를 확정한다. 알럿과 메뉴를 바로 닫고 댓글 ViewModel에 지우게 한다.
-    /// 닫는 일은 부르는 즉시 끝나므로, View가 닫힘의 움직임을 정할 수 있다.
+    /// 댓글 삭제를 확정한다. 알럿을 닫고 댓글 ViewModel에 지우게 한다.
     func confirmDeleteComment() {
-        guard case let .commentMenu(commentID, true) = self.destination else { return }
+        guard case let .deleteCommentAlert(commentID) = self.destination else { return }
 
         self.destination = nil
         Task {
@@ -207,16 +199,22 @@ extension ShouldIBuyDetailViewModel {
 
 extension ShouldIBuyDetailViewModel {
 
-    /// 상세 화면에서 띄우는 시트와 알럿. 시트는 한 번에 하나이고, 삭제 알럿은 메뉴 위에만 뜬다.
+    /// 상세 화면에서 띄우는 시트와 알럿. 한 번에 하나만 뜬다.
     enum Destination: Equatable {
 
-        /// 내 글 더보기 메뉴(수정하기, 투표 마감하기, 삭제하기, 닫기). `isAskingDelete`면 메뉴 위에 삭제 알럿을 띄운다.
-        case postMenu(isAskingDelete: Bool)
+        /// 내 글 더보기 메뉴(수정하기, 투표 마감하기, 삭제하기, 닫기).
+        case postMenu
+
+        /// 글 삭제 알럿.
+        case deletePostAlert
 
         /// 결정을 고르며 마감하는 시트. 투표 종류로 선택지를 만든다.
         case closeVoteSheet(Vote.Kind)
 
-        /// 내 댓글 더보기 메뉴(댓글 삭제하기, 닫기). `isAskingDelete`면 메뉴 위에 그 댓글의 삭제 알럿을 띄운다.
-        case commentMenu(ShouldIBuyComment.ID, isAskingDelete: Bool)
+        /// 내 댓글 더보기 메뉴(댓글 삭제하기, 닫기).
+        case commentMenu(ShouldIBuyComment.ID)
+
+        /// 그 댓글의 삭제 알럿.
+        case deleteCommentAlert(ShouldIBuyComment.ID)
     }
 }

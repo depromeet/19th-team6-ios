@@ -52,7 +52,7 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.withoutSlide(self.viewModel.confirmDeletePost)
+            self.viewModel.confirmDeletePost()
         }
         .dsAlert(
             isPresented: self.isAskingDeleteComment,
@@ -61,7 +61,7 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.withoutSlide(self.viewModel.confirmDeleteComment)
+            self.viewModel.confirmDeleteComment()
         }
         .task {
             await self.viewModel.loadIfNeeded()
@@ -156,27 +156,24 @@ public struct ShouldIBuyDetailView: View {
         )
     }
 
-    /// 내 글 더보기 메뉴를 띄웠는지. 삭제 알럿이 위에 떠 있어도 메뉴는 남는다.
+    /// 내 글 더보기 메뉴를 띄웠는지.
     private var isPresentingPostMenu: Binding<Bool> {
-        self.binding({ if case .postMenu = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
+        self.binding({ $0 == .postMenu }, onDismiss: self.viewModel.dismiss)
     }
 
-    /// 글 메뉴 위에 삭제 알럿을 띄웠는지. 취소하면 메뉴로 돌아간다.
+    /// 글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
     private var isAskingDelete: Binding<Bool> {
-        self.binding({ $0 == .postMenu(isAskingDelete: true) }, onDismiss: self.viewModel.dismissDeleteAlert)
+        self.binding({ $0 == .deletePostAlert }, onDismiss: self.viewModel.dismiss)
     }
 
-    /// 내 댓글 더보기 메뉴를 띄웠는지. 삭제 알럿이 위에 떠 있어도 메뉴는 남는다.
+    /// 내 댓글 더보기 메뉴를 띄웠는지.
     private var isPresentingCommentMenu: Binding<Bool> {
         self.binding({ if case .commentMenu = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
     }
 
-    /// 댓글 메뉴 위에 삭제 알럿을 띄웠는지. 취소하면 메뉴로 돌아간다.
+    /// 댓글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
     private var isAskingDeleteComment: Binding<Bool> {
-        self.binding(
-            { if case .commentMenu(_, true) = $0 { true } else { false } },
-            onDismiss: self.viewModel.dismissDeleteAlert
-        )
+        self.binding({ if case .deleteCommentAlert = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
     }
 
     /// 결정 선택 시트에 묶은 값. 닫히는 동안에도 시트 내용이 남도록 `sheet(item:)`에 쓴다.
@@ -193,13 +190,6 @@ public struct ShouldIBuyDetailView: View {
                 }
             }
         )
-    }
-
-    /// 알럿에서 확정해 메뉴와 알럿을 함께 닫을 때 쓴다. 메뉴 시트와 흐린 배경이 아래로 미끄러지지 않고, 시스템 알럿처럼 제자리에서 사라진다.
-    private func withoutSlide(_ action: () -> Void) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction, action)
     }
 
     /// 내 글 더보기 메뉴 시트.
