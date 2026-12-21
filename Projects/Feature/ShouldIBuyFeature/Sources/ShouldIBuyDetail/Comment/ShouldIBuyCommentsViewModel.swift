@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Observation
 
@@ -14,6 +15,9 @@ import UserDomain
 @Observable
 final class ShouldIBuyCommentsViewModel {
 
+    /// 댓글이 달린 살까말까. 글쓴이 표시와 A/B 배지를 정할 때 쓴다. 구독으로 받기 전이면 `nil`이다.
+    private(set) var summary: ShouldIBuySummary?
+
     /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
     private(set) var comments: [ShouldIBuyComment] = []
 
@@ -29,11 +33,17 @@ final class ShouldIBuyCommentsViewModel {
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
 
+    /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
+    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
+
     /// 진행 중인 댓글 조회 작업. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
 
     /// 댓글이 달린 살까말까의 식별자.
     private let id: ShouldIBuy.ID
+
+    /// 살까말까 하나를 구독하는 UseCase.
+    private let observeSummary: any ObserveSummaryUseCase
 
     /// 댓글 작성자들의 프로필을 가져오는 UseCase.
     private let fetchUserProfiles: any FetchUserProfilesUseCase
@@ -47,19 +57,32 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 올리는 UseCase.
     private let postComment: any PostCommentUseCase
 
-    /// 식별자와 UseCase를 받아 만든다.
+    /// 식별자와 UseCase를 받아 만들고, 살까말까 구독을 시작한다.
     init(
         id: ShouldIBuy.ID,
+        observeSummary: any ObserveSummaryUseCase,
         fetchUserProfiles: any FetchUserProfilesUseCase,
         fetchCommonGroups: any FetchCommonGroupsUseCase,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase
     ) {
         self.id = id
+        self.observeSummary = observeSummary
         self.fetchUserProfiles = fetchUserProfiles
         self.fetchCommonGroups = fetchCommonGroups
         self.fetchComments = fetchComments
         self.postComment = postComment
+        self.bind()
+    }
+
+    /// 살까말까 구독을 시작한다. 새로고침은 글 영역이 시키고, 여기서는 결과만 받는다.
+    private func bind() {
+        self.observeSummary.execute(id: self.id)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summary in
+                self?.summary = summary
+            }
+            .store(in: &self.cancellables)
     }
 }
 
@@ -131,9 +154,16 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 글쓴이 표시와 A/B 배지가 글에 따라 정해져서, 글은 화면이 넘긴다.
-    func rows(for shouldIBuy: ShouldIBuy) -> [ShouldIBuyCommentRow] {
-        self.comments.map { self.makeRow($0, shouldIBuy: shouldIBuy) }
+    /// 헤더에 보일 댓글 개수. 살까말까를 받기 전이면 `0`이다.
+    var commentCount: Int {
+        self.summary?.commentCount ?? 0
+    }
+
+    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 살까말까를 받기 전이면 빈 배열이다.
+    var rows: [ShouldIBuyCommentRow] {
+        guard let shouldIBuy = self.summary?.shouldIBuy else { return [] }
+
+        return self.comments.map { self.makeRow($0, shouldIBuy: shouldIBuy) }
     }
 
     /// 댓글 한 줄을 만든다.

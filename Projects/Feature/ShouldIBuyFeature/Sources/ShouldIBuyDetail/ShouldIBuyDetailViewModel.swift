@@ -46,6 +46,7 @@ public final class ShouldIBuyDetailViewModel {
         )
         self.comments = ShouldIBuyCommentsViewModel(
             id: id,
+            observeSummary: observeSummary,
             fetchUserProfiles: fetchUserProfiles,
             fetchCommonGroups: fetchCommonGroups,
             fetchComments: fetchComments,
