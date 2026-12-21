@@ -22,7 +22,7 @@ public final class GroupHomeViewModel {
     /// 불러온 작성자 프로필. 사용자 ID로 찾는다.
     private(set) var profiles: [UserProfile.ID: UserProfile] = [:]
 
-    /// 이동 상태는 이 값 하나로만 나타낸다.
+    /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
 
     /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
@@ -43,7 +43,7 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let vote: any VoteUseCase
 
-    /// 식별자로 상세 ViewModel을 만드는 클로저. 상세에 필요한 UseCase는 이 클로저를 만든 쪽이 안다.
+    /// 식별자로 상세 ViewModel을 만드는 클로저.
     private let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel
 
     /// UseCase와 상세 ViewModel을 만드는 클로저를 받아 만들고, 목록 구독을 시작한다.
@@ -108,7 +108,7 @@ public final class GroupHomeViewModel {
         }
     }
 
-    /// 식별자로 상세 ViewModel을 만들어 상세로 이동한다.
+    /// 살까말까 상세로 이동한다.
     func showShouldIBuyDetail(id: ShouldIBuy.ID) {
         self.show(.shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(id)))
     }
@@ -148,7 +148,6 @@ public final class GroupHomeViewModel {
 extension GroupHomeViewModel {
 
     /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
-    /// 이동 대상이 그 화면의 ViewModel을 들고 있다. 같은 ViewModel 인스턴스끼리만 같은 대상으로 본다.
     public enum Destination: Hashable {
 
         /// 살까말까 상세와 그 ViewModel.

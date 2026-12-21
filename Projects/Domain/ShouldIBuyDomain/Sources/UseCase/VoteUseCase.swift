@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - VoteUseCase
 
-/// 투표 버튼을 눌렀을 때의 투표 정책. 투표 버튼을 쓰는 모든 화면이 이 정책을 쓴다.
+/// 투표 버튼을 눌렀을 때의 투표 정책 규약.
 public protocol VoteUseCase: Sendable {
 
     /// 누른 선택지를 투표, 취소, 바꿔 투표 중 하나로 반영한다.
