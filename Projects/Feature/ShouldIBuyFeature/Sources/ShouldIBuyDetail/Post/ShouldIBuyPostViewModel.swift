@@ -22,7 +22,7 @@ final class ShouldIBuyPostViewModel {
     /// A/B에서 지금 보는 상품. A/B가 아니면 `nil`이다.
     private(set) var currentOption: Vote.Product.ID?
 
-    /// Combine 구독.
+    /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
     /// 보여 줄 살까말까의 식별자.
@@ -40,7 +40,7 @@ final class ShouldIBuyPostViewModel {
     /// 글쓴이의 프로필을 가져오는 UseCase.
     private let fetchUserProfile: any FetchUserProfileUseCase
 
-    /// 식별자와 UseCase를 받아 만든다.
+    /// 식별자와 UseCase를 받아 만들고, 살까말까 구독을 시작한다.
     init(
         id: ShouldIBuy.ID,
         observeSummary: any ObserveSummaryUseCase,
@@ -53,6 +53,17 @@ final class ShouldIBuyPostViewModel {
         self.refreshSummary = refreshSummary
         self.vote = vote
         self.fetchUserProfile = fetchUserProfile
+        self.bind()
+    }
+
+    /// 살까말까 구독을 시작한다.
+    private func bind() {
+        self.observeSummary.execute(id: self.id)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summary in
+                self?.summaryDidChange(summary)
+            }
+            .store(in: &self.cancellables)
     }
 }
 
@@ -60,27 +71,14 @@ final class ShouldIBuyPostViewModel {
 
 extension ShouldIBuyPostViewModel {
 
-    /// 살까말까를 다시 받아 오게 한다. 살까말까는 구독으로 받고, 글쓴이는 살까말까가 오면 따라서 가져온다.
+    /// 살까말까를 다시 받아 오게 한다.
     func reload() async {
         // TODO: 서버 도입 후 조회마다 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 값을 유지한다.
         try? await self.refreshSummary.execute(id: self.id)
     }
 
-    /// 살까말까 구독을 시작한다. 이미 구독 중이면 아무것도 하지 않는다. 목록에서 사라진 경우는 지금 단계에서 다루지 않고 마지막 값을 유지한다.
-    func bind() {
-        guard self.cancellables.isEmpty else { return }
-
-        self.observeSummary.execute(id: self.id)
-            .receive(on: DispatchQueue.main)
-            .compactMap { $0 }
-            .sink { [weak self] summary in
-                self?.didReceiveSummary(summary)
-            }
-            .store(in: &self.cancellables)
-    }
-
-    /// 구독으로 받은 살까말까를 반영한다. A/B면 처음 한 번 첫 상품을 고르고, 글쓴이가 없으면 가져온다.
-    private func didReceiveSummary(_ summary: ShouldIBuySummary) {
+    /// 구독으로 살까말까를 받았을 때. A/B면 처음 한 번 첫 상품을 고르고, 글쓴이가 없으면 가져온다.
+    private func summaryDidChange(_ summary: ShouldIBuySummary) {
         self.summary = summary
         self.selectFirstOptionIfNeeded(summary.shouldIBuy.vote.kind)
         self.loadAuthorIfNeeded(id: summary.shouldIBuy.authorID)
@@ -110,7 +108,7 @@ extension ShouldIBuyPostViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 취소인지 바꾸기인지는 UseCase가 정한다. 판단 기준으로 지금 보고 있는 내 투표를 넘긴다.
-    /// 결과는 구독으로 받아 그룹 홈과 같은 값을 보고, 실패하면 아무것도 바꾸지 않는다.
+    /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: Vote.Choice) async {
         guard let summary = self.summary else { return }
 

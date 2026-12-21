@@ -63,7 +63,6 @@ extension ShouldIBuyDetailViewModel {
         guard !self.didStartLoading else { return }
 
         self.didStartLoading = true
-        self.post.bind()
         await self.reload()
     }
 

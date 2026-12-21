@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// 살까말까 목록을 구독하게 하고, 받아 오기와 투표, 바꾸기, 취소를 받는 저장소 규약.
+/// 살까말까 목록과 하나를 구독하게 하고, 받아 오기와 투표, 바꾸기, 취소를 받는 저장소 규약.
 public protocol ShouldIBuyRepository: Sendable {
 
     /// 투표 중인 살까말까 목록을 구독한다.
@@ -10,8 +10,8 @@ public protocol ShouldIBuyRepository: Sendable {
     /// 투표 중인 살까말까 목록을 받아 온다. 결과는 구독으로 받는다.
     func loadSummaries() async throws
 
-    /// 살까말까 하나를 구독한다. 목록에 없으면 `nil`을 받는다.
-    func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never>
+    /// 살까말까 하나를 구독한다.
+    func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>
 
     /// 살까말까 하나를 다시 받아 온다. 결과는 구독으로 받는다.
     func refreshSummary(id: ShouldIBuy.ID) async throws

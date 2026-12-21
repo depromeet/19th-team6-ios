@@ -6,8 +6,8 @@ import Foundation
 /// 살까말까 하나를 구독하는 규약.
 public protocol ObserveSummaryUseCase: Sendable {
 
-    /// 살까말까 하나를 구독한다. 목록에 없으면 `nil`을 받는다.
-    func execute(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never>
+    /// 살까말까 하나를 구독한다.
+    func execute(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>
 }
 
 // MARK: - ObserveSummaryUseCaseImpl
@@ -29,7 +29,7 @@ public struct ObserveSummaryUseCaseImpl {
 extension ObserveSummaryUseCaseImpl: ObserveSummaryUseCase {
 
     /// 저장소의 살까말까 하나를 구독한다.
-    public func execute(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never> {
+    public func execute(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.repository.summaryPublisher(id: id)
     }
 }

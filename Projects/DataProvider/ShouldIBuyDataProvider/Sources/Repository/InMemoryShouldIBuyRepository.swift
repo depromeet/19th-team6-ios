@@ -6,8 +6,8 @@ import ShouldIBuyDomain
 // MARK: - InMemoryShouldIBuyRepository
 
 /// 살까말까 목록을 메모리에 들고 있는 저장소. 서버가 생기기 전까지 쓴다.
-/// 목록 하나를 원본으로 두고, 받아 오라는 요청이 오면 목록을 내보낸다.
-/// 투표나 취소가 오면 해당 살까말까만 바꿔 다시 내보낸다. 앱을 다시 켜면 처음 넣은 목록으로 돌아간다.
+/// 목록 하나를 원본으로 두고, 다시 받아 오라는 요청이 오면 목록이나 살까말까 하나를 내보낸다.
+/// 투표나 취소가 오면 해당 살까말까만 바꿔 목록과 그 살까말까를 다시 내보낸다. 앱을 다시 켜면 처음 넣은 목록으로 돌아간다.
 ///
 /// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
@@ -18,6 +18,9 @@ public actor InMemoryShouldIBuyRepository {
 
     /// 목록을 구독하는 쪽에 내보내는 통로. 구독하기 전에 내보낸 목록은 받지 못한다.
     private nonisolated(unsafe) let subject = PassthroughSubject<[ShouldIBuySummary], Never>()
+
+    /// 살까말까 하나를 구독하는 쪽에 내보내는 통로. 구독하는 쪽이 식별자로 골라 받는다.
+    private nonisolated(unsafe) let summarySubject = PassthroughSubject<ShouldIBuySummary, Never>()
 
     /// 샘플을 들고 시작한다.
     public init() {
@@ -46,12 +49,18 @@ public actor InMemoryShouldIBuyRepository {
         if let newChoice {
             shouldIBuy.vote.counts[newChoice, default: 0] += 1
         }
-        self.summaries[index] = ShouldIBuySummary(
+        self.replace(ShouldIBuySummary(
             shouldIBuy: shouldIBuy,
             myChoice: newChoice,
             commentCount: summary.commentCount
-        )
+        ), at: index)
+    }
+
+    /// 목록의 한 자리를 바꾸고, 목록과 바뀐 살까말까를 내보낸다.
+    private func replace(_ summary: ShouldIBuySummary, at index: Int) {
+        self.summaries[index] = summary
         self.subject.send(self.summaries)
+        self.summarySubject.send(summary)
     }
 }
 
@@ -61,7 +70,7 @@ extension InMemoryShouldIBuyRepository {
 
     /// 내 투표를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
     func myChoice(id: ShouldIBuy.ID) throws -> Vote.Choice? {
-        guard let summary = self.subject.value.first(where: { $0.shouldIBuy.id == id }) else {
+        guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
@@ -70,18 +79,16 @@ extension InMemoryShouldIBuyRepository {
 
     /// 댓글 수를 하나 늘리고 구독하는 쪽에 다시 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다.
     func increaseCommentCount(id: ShouldIBuy.ID) throws {
-        var summaries = self.subject.value
-        guard let index = summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+        guard let index = self.summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
-        let summary = summaries[index]
-        summaries[index] = ShouldIBuySummary(
+        let summary = self.summaries[index]
+        self.replace(ShouldIBuySummary(
             shouldIBuy: summary.shouldIBuy,
             myChoice: summary.myChoice,
             commentCount: summary.commentCount + 1
-        )
-        self.subject.send(summaries)
+        ), at: index)
     }
 }
 
@@ -99,16 +106,21 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.send(self.summaries)
     }
 
-    /// 목록에서 하나만 골라 구독한다. 같은 값이면 다시 주지 않는다.
-    nonisolated public func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary?, Never> {
-        self.subject
-            .map { summaries in summaries.first { $0.shouldIBuy.id == id } }
-            .removeDuplicates()
+    /// 살까말까 하나를 구독한다. 다시 받아 오거나 투표, 댓글로 바뀔 때 받는다.
+    public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
+        self.summarySubject
+            .filter { $0.shouldIBuy.id == id }
             .eraseToAnyPublisher()
     }
 
-    /// 메모리 저장소는 항상 최신이라 받아 올 것이 없다.
-    public func refreshSummary(id: ShouldIBuy.ID) async throws {}
+    /// 들고 있는 살까말까 하나를 서버에서 받아 온 것처럼 내보낸다. 없으면 오류를 던진다.
+    public func refreshSummary(id: ShouldIBuy.ID) async throws {
+        guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
+            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        }
+
+        self.summarySubject.send(summary)
+    }
 
     /// 투표 전이면 고른 쪽에 표를 더한다.
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
