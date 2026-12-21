@@ -69,7 +69,10 @@ enum DemoScenario: CaseIterable, Hashable {
                 fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
                 fetchCommonGroups: FetchCommonGroupsUseCaseImpl(repository: groupRepository),
                 fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
-                postComment: PostCommentUseCaseImpl(repository: commentRepository)
+                postComment: PostCommentUseCaseImpl(
+                    commentRepository: commentRepository,
+                    shouldIBuyRepository: shouldIBuyRepository
+                )
             )
         }
 

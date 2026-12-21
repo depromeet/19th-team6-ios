@@ -81,7 +81,10 @@ extension DIContainer {
         }
 
         self.register((any PostCommentUseCase).self) { container in
-            PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+            PostCommentUseCaseImpl(
+                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
+                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
+            )
         }
 
         self.register((any FetchCommonGroupsUseCase).self) { container in

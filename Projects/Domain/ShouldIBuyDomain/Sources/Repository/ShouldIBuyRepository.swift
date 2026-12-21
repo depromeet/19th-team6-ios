@@ -13,15 +13,15 @@ public protocol ShouldIBuyRepository: Sendable {
     /// 살까말까 하나를 구독한다.
     func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>
 
-    /// 살까말까 하나를 다시 받아 온다. 결과는 구독으로 받는다.
+    /// 살까말까 하나를 다시 받아 온다. 결과는 그 살까말까와 목록 구독으로 받는다.
     func refreshSummary(id: ShouldIBuy.ID) async throws
 
-    /// 투표하지 않은 살까말까에 투표한다. 결과는 구독으로 받는다.
+    /// 투표하지 않은 살까말까에 투표한다.
     func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws
 
-    /// 내 투표를 다른 선택지로 바꾼다. 결과는 구독으로 받는다.
+    /// 내 투표를 다른 선택지로 바꾼다.
     func changeVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws
 
-    /// 내 투표가 취소하려는 선택지와 같을 때만 취소한다. 결과는 구독으로 받는다.
+    /// 내 투표가 취소하려는 선택지와 같을 때만 취소한다.
     func cancelVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws
 }

@@ -52,7 +52,7 @@ private struct ShouldIBuyDemoDetailPage: View {
             fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: InMemoryUserProfileRepository()),
             fetchCommonGroups: FetchCommonGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
             fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
-            postComment: PostCommentUseCaseImpl(repository: commentRepository)
+            postComment: PostCommentUseCaseImpl(commentRepository: commentRepository, shouldIBuyRepository: repository)
         ))
     }
 

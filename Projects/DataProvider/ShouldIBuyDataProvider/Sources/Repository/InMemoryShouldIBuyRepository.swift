@@ -6,8 +6,6 @@ import ShouldIBuyDomain
 // MARK: - InMemoryShouldIBuyRepository
 
 /// 살까말까 목록을 메모리에 들고 있는 저장소. 서버가 생기기 전까지 쓴다.
-/// 목록 하나를 원본으로 두고, 다시 받아 오라는 요청이 오면 목록이나 살까말까 하나를 내보낸다.
-/// 투표나 취소가 오면 해당 살까말까만 바꿔 목록과 그 살까말까를 다시 내보낸다. 앱을 다시 켜면 처음 넣은 목록으로 돌아간다.
 ///
 /// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
@@ -32,7 +30,7 @@ public actor InMemoryShouldIBuyRepository {
         self.summaries = summaries
     }
 
-    /// 내 표를 `transform`이 돌려준 선택지로 옮긴다. 그대로면 내보내지 않고, 없는 살까말까면 오류를 던진다.
+    /// 내 표를 `transform`이 돌려준 선택지로 옮긴다. 원본만 바꾸고 내보내지 않는다. 없는 살까말까면 오류를 던진다.
     private func updateMyChoice(id: ShouldIBuy.ID, _ transform: (Vote.Choice?) -> Vote.Choice?) throws {
         guard let index = self.summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
@@ -49,18 +47,11 @@ public actor InMemoryShouldIBuyRepository {
         if let newChoice {
             shouldIBuy.vote.counts[newChoice, default: 0] += 1
         }
-        self.replace(ShouldIBuySummary(
+        self.summaries[index] = ShouldIBuySummary(
             shouldIBuy: shouldIBuy,
             myChoice: newChoice,
             commentCount: summary.commentCount
-        ), at: index)
-    }
-
-    /// 목록의 한 자리를 바꾸고, 목록과 바뀐 살까말까를 내보낸다.
-    private func replace(_ summary: ShouldIBuySummary, at index: Int) {
-        self.summaries[index] = summary
-        self.subject.send(self.summaries)
-        self.summarySubject.send(summary)
+        )
     }
 }
 
@@ -77,18 +68,18 @@ extension InMemoryShouldIBuyRepository {
         return summary.myChoice
     }
 
-    /// 댓글 수를 하나 늘리고 구독하는 쪽에 다시 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다.
+    /// 댓글 수를 하나 늘린다. 원본만 바꾸고 내보내지 않는다. 서버가 댓글 수를 세는 일을 흉내 낸다.
     func increaseCommentCount(id: ShouldIBuy.ID) throws {
         guard let index = self.summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
         let summary = self.summaries[index]
-        self.replace(ShouldIBuySummary(
+        self.summaries[index] = ShouldIBuySummary(
             shouldIBuy: summary.shouldIBuy,
             myChoice: summary.myChoice,
             commentCount: summary.commentCount + 1
-        ), at: index)
+        )
     }
 }
 
@@ -96,7 +87,7 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 받아 오거나 투표로 목록이 바뀔 때 받는다.
+    /// 목록을 구독한다. 목록이나 살까말까 하나를 다시 받아 올 때 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
         self.subject.eraseToAnyPublisher()
     }
@@ -106,20 +97,21 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.send(self.summaries)
     }
 
-    /// 살까말까 하나를 구독한다. 다시 받아 오거나 투표, 댓글로 바뀔 때 받는다.
+    /// 살까말까 하나를 구독한다. 그 살까말까를 다시 받아 올 때 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.summarySubject
             .filter { $0.shouldIBuy.id == id }
             .eraseToAnyPublisher()
     }
 
-    /// 들고 있는 살까말까 하나를 서버에서 받아 온 것처럼 내보낸다. 없으면 오류를 던진다.
+    /// 들고 있는 살까말까 하나를 서버에서 받아 온 것처럼 내보내고, 목록에도 반영해 내보낸다. 없으면 오류를 던진다.
     public func refreshSummary(id: ShouldIBuy.ID) async throws {
         guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
         self.summarySubject.send(summary)
+        self.subject.send(self.summaries)
     }
 
     /// 투표 전이면 고른 쪽에 표를 더한다.
