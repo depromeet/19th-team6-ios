@@ -44,7 +44,12 @@ public struct ShouldIBuyVoteButtons: View {
                 Button(choice: .buy, item: .init(title: "사", icon: .like, count: self.vote.count(for: .buy))),
                 Button(
                     choice: .notBuy,
-                    item: .init(title: "사지마", icon: .dislike, count: self.vote.count(for: .notBuy))
+                    item: .init(
+                        title: "사지마",
+                        icon: .dislike,
+                        count: self.vote.count(for: .notBuy),
+                        tone: .red
+                    )
                 )
             )
         case let .choice(products):
