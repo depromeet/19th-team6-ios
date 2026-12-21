@@ -53,6 +53,7 @@ public struct ShouldIBuyVoteButtons: View {
                 )
             )
         case let .choice(products):
+            // TODO: VoteButtonGroup이 여러 개를 받게 되면 상품 개수만큼 선택지를 만든다. 지금은 앞의 두 개만 쓴다.
             guard products.count >= 2 else { return nil }
 
             let optionA = Vote.Choice.product(products[0].id)
