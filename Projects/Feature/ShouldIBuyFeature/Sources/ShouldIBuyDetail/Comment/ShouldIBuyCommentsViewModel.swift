@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Observation
 
@@ -15,14 +14,14 @@ import UserDomain
 @Observable
 final class ShouldIBuyCommentsViewModel {
 
-    /// 댓글이 달린 살까말까. 글쓴이 표시와 A/B 배지를 정할 때 쓴다. 구독으로 받기 전이면 `nil`이다.
+    /// 살까말까 요약. 받기 전이면 `nil`이다.
     private(set) var summary: ShouldIBuySummary?
 
     /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
     private(set) var comments: [ShouldIBuyComment] = []
 
-    /// 댓글 작성자들의 프로필. 불러오기 전이거나 가져오지 못했으면 빈 배열이다.
-    private(set) var profiles: [UserProfile] = []
+    /// 댓글 작성자들의 프로필. 사용자 ID로 찾는다. 불러오기 전이거나 가져오지 못했으면 빈 딕셔너리다.
+    private(set) var profiles: [UserProfile.ID: UserProfile] = [:]
 
     /// 댓글 작성자별로 나와 함께 속한 그룹. 불러오기 전이거나 가져오지 못했으면 빈 딕셔너리다.
     private(set) var commonGroups: [UserProfile.ID: [GroupSummary]] = [:]
@@ -33,17 +32,11 @@ final class ShouldIBuyCommentsViewModel {
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
 
-    /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
-    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
-
     /// 진행 중인 댓글 조회 작업. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
 
     /// 댓글이 달린 살까말까의 식별자.
     private let id: ShouldIBuy.ID
-
-    /// 살까말까 하나를 구독하는 UseCase.
-    private let observeSummary: any ObserveSummaryUseCase
 
     /// 댓글 작성자들의 프로필을 가져오는 UseCase.
     private let fetchUserProfiles: any FetchUserProfilesUseCase
@@ -57,38 +50,30 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 올리는 UseCase.
     private let postComment: any PostCommentUseCase
 
-    /// 식별자와 UseCase를 받아 만들고, 살까말까 구독을 시작한다.
+    /// 식별자와 UseCase를 받아 만든다.
     init(
         id: ShouldIBuy.ID,
-        observeSummary: any ObserveSummaryUseCase,
         fetchUserProfiles: any FetchUserProfilesUseCase,
         fetchCommonGroups: any FetchCommonGroupsUseCase,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase
     ) {
         self.id = id
-        self.observeSummary = observeSummary
         self.fetchUserProfiles = fetchUserProfiles
         self.fetchCommonGroups = fetchCommonGroups
         self.fetchComments = fetchComments
         self.postComment = postComment
-        self.bind()
-    }
-
-    /// 살까말까 구독을 시작한다. 새로고침은 글 영역이 시키고, 여기서는 결과만 받는다.
-    private func bind() {
-        self.observeSummary.execute(id: self.id)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] summary in
-                self?.summary = summary
-            }
-            .store(in: &self.cancellables)
     }
 }
 
 // MARK: - 불러오기
 
 extension ShouldIBuyCommentsViewModel {
+
+    /// 상세 화면이 받은 살까말까로 바꾼다.
+    func update(_ summary: ShouldIBuySummary) {
+        self.summary = summary
+    }
 
     /// 댓글과 작성자 정보를 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
     func reload() async {
@@ -112,7 +97,7 @@ extension ShouldIBuyCommentsViewModel {
         guard !Task.isCancelled else { return }
 
         self.comments = comments
-        self.profiles = profiles ?? []
+        self.profiles = Dictionary((profiles ?? []).map { ($0.id, $0) }) { _, latest in latest }
         self.commonGroups = commonGroups ?? [:]
     }
 }
@@ -171,7 +156,7 @@ extension ShouldIBuyCommentsViewModel {
         let isWriter = comment.authorID == shouldIBuy.authorID
         return ShouldIBuyCommentRow(
             comment: comment,
-            author: self.profiles.first { $0.id == comment.authorID },
+            author: self.profiles[comment.authorID],
             groupText: GroupNamesFormat.text(names: (self.commonGroups[comment.authorID] ?? []).map(\.name)),
             isWriter: isWriter,
             voteBadge: isWriter ? nil : self.voteBadge(comment.authorVotedChoice, kind: shouldIBuy.vote.kind)
