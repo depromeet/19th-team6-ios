@@ -66,7 +66,7 @@ extension ShouldIBuyPostViewModel {
 
         Task {
             // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 살까말까가 다시 올 때 또 가져온다.
-            self.author = await (try? self.fetchUserProfile.execute(id: id)) ?? nil
+            self.author = try? await self.fetchUserProfile.execute(id: id)
         }
     }
 }

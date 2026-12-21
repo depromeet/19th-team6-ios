@@ -25,8 +25,26 @@ public struct InMemoryUserProfileRepository {
 
 extension InMemoryUserProfileRepository: UserProfileRepository {
 
+    /// ID에 해당하는 프로필을 돌려준다. 없으면 오류를 던진다.
+    public func fetchProfile(id: UserProfile.ID) async throws -> UserProfile {
+        guard let profile = self.profiles.first(where: { $0.id == id }) else {
+            throw InMemoryUserProfileRepositoryError.notFound(id: id)
+        }
+
+        return profile
+    }
+
     /// ID에 해당하는 프로필을 돌려준다.
     public func fetchProfiles(ids: Set<UserProfile.ID>) async throws -> [UserProfile] {
         self.profiles.filter { ids.contains($0.id) }
     }
+}
+
+// MARK: - InMemoryUserProfileRepositoryError
+
+/// 메모리 저장소가 던지는 오류.
+enum InMemoryUserProfileRepositoryError: Error {
+
+    /// 저장소에 없는 사용자다.
+    case notFound(id: UserProfile.ID)
 }

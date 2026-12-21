@@ -5,8 +5,8 @@ import Foundation
 /// 사용자 프로필 한 명을 가져오는 규약.
 public protocol FetchUserProfileUseCase: Sendable {
 
-    /// ID에 해당하는 프로필을 가져온다. 없으면 `nil`이다.
-    func execute(id: UserProfile.ID) async throws -> UserProfile?
+    /// ID에 해당하는 프로필을 가져온다.
+    func execute(id: UserProfile.ID) async throws -> UserProfile
 }
 
 // MARK: - FetchUserProfileUseCaseImpl
@@ -27,8 +27,8 @@ public struct FetchUserProfileUseCaseImpl {
 
 extension FetchUserProfileUseCaseImpl: FetchUserProfileUseCase {
 
-    /// 저장소에서 프로필을 가져온다.
-    public func execute(id: UserProfile.ID) async throws -> UserProfile? {
-        try await self.repository.fetchProfiles(ids: [id]).first
+    /// ID에 해당하는 프로필을 가져온다.
+    public func execute(id: UserProfile.ID) async throws -> UserProfile {
+        try await self.repository.fetchProfile(id: id)
     }
 }
