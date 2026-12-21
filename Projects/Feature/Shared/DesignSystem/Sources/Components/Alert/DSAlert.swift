@@ -130,6 +130,7 @@ public extension View {
 // MARK: - DSAlertPresenter
 
 /// 알럿을 화면 맨 위에 모달로 띄우고 닫는다. 모달은 움직임 없이 붙이고 떼며, 나타남과 사라짐은 알럿이 직접 그린다.
+/// 시트가 내려가는 중이면 다 내려간 뒤에 띄우므로, 시트를 닫으면서 같은 갱신에 알럿을 띄워도 된다.
 /// `fullScreenCover`는 아래에서 올라오고 내려가는 움직임을 끌 수 없어서 UIKit으로 띄운다.
 private struct DSAlertPresenter: UIViewControllerRepresentable {
 
@@ -163,25 +164,31 @@ private struct DSAlertPresenter: UIViewControllerRepresentable {
 extension DSAlertPresenter {
 
     /// 띄운 모달과 나타남 상태를 들고, `isPresented`가 바뀔 때 띄우거나 닫는다.
+    /// 맨 위 화면이 내려가는 중이면 시스템 알럿처럼 그 전환이 끝난 뒤에 띄운다.
     @MainActor
     final class Coordinator {
 
-        /// 띄워 둔 모달. 띄우지 않았으면 `nil`.
+        /// 띄울 모달. 띄우기 전이거나 닫았으면 `nil`.
         private var host: UIHostingController<DSAlertContainer>?
+
+        /// 모달을 화면에 붙였는지. 내려가는 화면을 기다리는 동안은 `false`다.
+        private var isAttached = false
+
+        /// 페이드가 끝나면 모달을 떼는 작업. 그사이 다시 띄우면 취소한다.
+        private var closeTask: Task<Void, Never>?
 
         /// 알럿이 보이는 정도를 들고 있는 상태.
         private let appearance = DSAlertAppearance()
 
-        /// 닫는 작업의 번호. 닫는 도중에 다시 띄우면 늦게 끝난 닫기를 버리려고 둔다.
-        private var closeToken = 0
-
-        /// 값이 바뀔 때마다 부른다. 띄워야 하는데 없으면 띄우고, 닫아야 하는데 떠 있으면 닫는다.
+        /// 값이 바뀔 때마다 부른다. 띄워야 하는데 없으면 띄우고, 닫아야 하는데 있으면 닫는다.
         func update(isPresented: Bool, alert: DSAlert, anchor: UIViewController) {
             if isPresented {
-                self.closeToken += 1
                 if let host = self.host {
                     host.rootView = DSAlertContainer(appearance: self.appearance, alert: alert)
-                    self.appearance.isShown = true
+                    if self.isAttached {
+                        self.closeTask?.cancel()
+                        self.appearance.isShown = true
+                    }
                 } else {
                     self.present(alert: alert, anchor: anchor)
                 }
@@ -190,49 +197,91 @@ extension DSAlertPresenter {
             }
         }
 
-        /// 움직임 없이 모달을 붙이고, 알럿이 나타나게 한다.
+        /// 모달을 만들고, 지금 갱신이 끝난 뒤에 화면에 붙인다.
+        /// 같은 갱신에서 SwiftUI가 시트를 내리기 시작하므로, 그 뒤에 맨 위 화면을 본다.
         private func present(alert: DSAlert, anchor: UIViewController) {
-            guard let top = Self.topController(from: anchor) else { return }
-
             let host = UIHostingController(rootView: DSAlertContainer(appearance: self.appearance, alert: alert))
             host.view.backgroundColor = .clear
             host.modalPresentationStyle = .overFullScreen
             self.host = host
             self.appearance.isShown = false
-            top.present(host, animated: false) {
-                withAnimation(.easeOut(duration: Constants.appearDuration)) {
-                    self.appearance.isShown = true
-                }
+            Task {
+                await self.attach(anchor: anchor)
             }
         }
 
-        /// 알럿이 사라진 뒤에 모달을 움직임 없이 뗀다.
+        /// 맨 위 화면이 내려가는 중이면 끝나기를 기다린 뒤, 움직임 없이 모달을 붙이고 알럿이 나타나게 한다.
+        /// 기다리는 사이에 닫혔거나 이미 붙였으면 아무것도 하지 않는다.
+        private func attach(anchor: UIViewController) async {
+            while let host = self.host, !self.isAttached, let top = Self.topController(from: anchor) {
+                if let dismissing = top.presentedViewController {
+                    await Self.waitForTransition(of: dismissing)
+                    continue
+                }
+
+                self.isAttached = true
+                top.present(host, animated: false) {
+                    withAnimation(.easeOut(duration: Constants.appearDuration)) {
+                        self.appearance.isShown = true
+                    }
+                }
+                return
+            }
+        }
+
+        /// 알럿이 사라진 뒤에 모달을 움직임 없이 뗀다. 아직 붙이기 전이면 띄우지 않고 끝낸다.
         private func close() {
-            self.closeToken += 1
-            let token = self.closeToken
+            guard self.isAttached else {
+                self.host = nil
+                return
+            }
+
             withAnimation(.easeIn(duration: Constants.disappearDuration)) {
                 self.appearance.isShown = false
             }
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(Constants.disappearDuration))
-                guard token == self.closeToken else { return }
+            self.closeTask?.cancel()
+            self.closeTask = Task {
+                do {
+                    try await Task.sleep(for: .seconds(Constants.disappearDuration))
+                } catch {
+                    return
+                }
 
                 self.host?.dismiss(animated: false)
                 self.host = nil
+                self.isAttached = false
             }
         }
 
         /// 뷰가 사라질 때 남은 모달을 바로 뗀다.
         func teardown() {
-            self.closeToken += 1
-            self.host?.dismiss(animated: false)
+            self.closeTask?.cancel()
+            if self.isAttached {
+                self.host?.dismiss(animated: false)
+            }
             self.host = nil
+            self.isAttached = false
         }
 
-        /// 지금 맨 위에 떠 있는 화면. 이 위에 알럿을 붙인다.
+        /// 내려가는 중인 화면의 전환이 끝나기를 기다린다. 전환 정보가 없으면 한 차례만 양보한다.
+        private static func waitForTransition(of controller: UIViewController) async {
+            guard let coordinator = controller.transitionCoordinator else {
+                await Task.yield()
+                return
+            }
+
+            await withCheckedContinuation { continuation in
+                coordinator.animate(alongsideTransition: nil) { _ in
+                    continuation.resume()
+                }
+            }
+        }
+
+        /// 내려가는 중이 아닌 화면 가운데 맨 위의 것. 이 위에 알럿을 붙인다.
+        /// 이 화면의 `presentedViewController`가 남아 있으면 그것은 내려가는 중인 화면이다.
         private static func topController(from anchor: UIViewController) -> UIViewController? {
             var top = anchor.view.window?.rootViewController
-            while let presented = top?.presentedViewController {
+            while let presented = top?.presentedViewController, !presented.isBeingDismissed {
                 top = presented
             }
             return top
