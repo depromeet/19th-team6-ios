@@ -42,31 +42,13 @@ struct ShouldIBuyDecisionDraft {
 
         self.outcome = outcome
     }
-}
 
-// MARK: - ShouldIBuyDecisionDraft.Submission
+    /// 마감 요청으로 보낼 결정이다. 결정을 고르기 전이면 `nil`이다. 한마디는 "  추천해요  " → "추천해요"처럼 앞뒤 공백을 빼고, 비었으면 남기지 않는다.
+    var decision: Vote.Decision? {
+        guard let outcome = self.outcome else { return nil }
 
-extension ShouldIBuyDecisionDraft {
-
-    /// 마감 요청에 보낸 결정과 실패했을 때 되돌릴 입력이다.
-    struct Submission {
-
-        /// 제출을 누를 때 입력한 값이다.
-        let draft: ShouldIBuyDecisionDraft
-
-        /// 마감 요청으로 보낼 결정이다.
-        let decision: Vote.Decision
-
-        /// 결정을 골랐을 때만 제출할 값을 만든다. "  추천해요  "는 "추천해요"로 보낸다.
-        init?(_ draft: ShouldIBuyDecisionDraft) {
-            guard let outcome = draft.outcome else {
-                return nil
-            }
-
-            let message = draft.message.trimmingCharacters(in: .whitespacesAndNewlines)
-            self.draft = draft
-            self.decision = Vote.Decision(outcome: outcome, message: message.isEmpty ? nil : message)
-        }
+        let message = self.message.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Vote.Decision(outcome: outcome, message: message.isEmpty ? nil : message)
     }
 }
 

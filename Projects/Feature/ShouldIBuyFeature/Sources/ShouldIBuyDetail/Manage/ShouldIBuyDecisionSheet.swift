@@ -8,26 +8,21 @@ import ShouldIBuyDomain
 /// 어떻게 결정했는지 고르며 투표를 마감하는 시트. 처음엔 아무것도 고르지 않은 채로 뜨고, 결정을 골라야 마감하기를 누를 수 있다.
 struct ShouldIBuyDecisionSheet: View {
 
-    /// 고를 수 있는 결정.
-    let options: [ShouldIBuyManageViewModel.DecisionOption]
+    /// 고르고 있는 결정과 한마디. 시트를 열 때마다 비어 있는 상태로 만든다.
+    @State private var draft: ShouldIBuyDecisionDraft
 
-    /// 고른 결정. 고르기 전이면 `nil`이다.
-    let selectedOutcome: Vote.Decision.Outcome?
-
-    /// 마감하기를 누를 수 있는지. 결정을 고르기 전이면 `false`다.
-    let canCloseVote: Bool
-
-    /// 멤버들에게 남길 한마디.
-    @Binding var message: String
-
-    /// 결정을 눌렀을 때 할 일.
-    let onSelect: (Vote.Decision.Outcome) -> Void
-
-    /// 마감하기를 눌렀을 때 할 일.
-    let onCloseVote: () -> Void
+    /// 마감하기를 눌렀을 때 고른 결정을 넘길 곳.
+    let onConfirm: (Vote.Decision) -> Void
 
     /// 닫기(×)를 눌렀을 때 할 일.
     let onDismiss: () -> Void
+
+    /// 투표 종류로 선택지를 만들어 시트를 만든다.
+    init(kind: Vote.Kind, onConfirm: @escaping (Vote.Decision) -> Void, onDismiss: @escaping () -> Void) {
+        self._draft = State(initialValue: ShouldIBuyDecisionDraft(kind: kind))
+        self.onConfirm = onConfirm
+        self.onDismiss = onDismiss
+    }
 
     /// 뷰 본문.
     var body: some View {
@@ -38,13 +33,13 @@ struct ShouldIBuyDecisionSheet: View {
                 onClose: self.onDismiss
             )
             VStack(spacing: .s8) {
-                ForEach(self.options) { option in
-                    OptionRow(option: option, isSelected: option.outcome == self.selectedOutcome) {
-                        self.onSelect(option.outcome)
+                ForEach(self.draft.options) { option in
+                    OptionRow(option: option, isSelected: option.outcome == self.draft.outcome) {
+                        self.draft.select(option.outcome)
                     }
                 }
             }
-            TextField("멤버들에게 한마디 남기기 (선택)", text: self.$message, axis: .vertical)
+            TextField("멤버들에게 한마디 남기기 (선택)", text: self.$draft.message, axis: .vertical)
                 .typography(.body3, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
                 .padding(.s16)
@@ -52,9 +47,13 @@ struct ShouldIBuyDecisionSheet: View {
                     RoundedRectangle(cornerRadius: .r8)
                         .strokeBorder(Color.borderDefault, lineWidth: Constants.borderWidth)
                 }
-            Button("마감하기", action: self.onCloseVote)
-                .buttonStyle(.ds(.primary))
-                .disabled(!self.canCloseVote)
+            Button("마감하기") {
+                guard let decision = self.draft.decision else { return }
+
+                self.onConfirm(decision)
+            }
+            .buttonStyle(.ds(.primary))
+            .disabled(self.draft.outcome == nil)
         }
         .padding(.horizontal, .s16)
         .padding(.top, .s24)
@@ -68,7 +67,7 @@ struct ShouldIBuyDecisionSheet: View {
 private struct OptionRow: View {
 
     /// 보여 줄 결정.
-    let option: ShouldIBuyManageViewModel.DecisionOption
+    let option: ShouldIBuyDecisionDraft.Option
 
     /// 골랐는지.
     let isSelected: Bool
@@ -160,19 +159,9 @@ private enum Constants {
 }
 
 #Preview {
-    @Previewable @State var message = ""
-    @Previewable @State var selected: Vote.Decision.Outcome?
-
     ShouldIBuyDecisionSheet(
-        options: [
-            .init(outcome: .bought("product"), title: "샀어요", symbol: .like),
-            .init(outcome: .notBought, title: "안 샀어요", symbol: .dislike)
-        ],
-        selectedOutcome: selected,
-        canCloseVote: selected != nil,
-        message: $message,
-        onSelect: { selected = $0 },
-        onCloseVote: {},
+        kind: .single(.init(id: "product", price: 10000, imageURLs: [], link: nil)),
+        onConfirm: { _ in },
         onDismiss: {}
     )
 }

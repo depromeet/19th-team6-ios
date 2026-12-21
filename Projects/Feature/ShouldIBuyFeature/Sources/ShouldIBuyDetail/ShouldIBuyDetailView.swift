@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailView
 
@@ -35,20 +36,32 @@ public struct ShouldIBuyDetailView: View {
             self.toolbarContent
         }
         .toolbar(.hidden, for: .tabBar)
-        .sheet(isPresented: self.isPresenting(.menu), onDismiss: self.viewModel.manage.showPendingPresentation) {
-            self.manageMenu
+        .sheet(isPresented: self.isPresentingPostMenu) {
+            self.postMenu
+        }
+        .sheet(item: self.closeVoteSheetItem) { item in
+            self.closeVoteSheet(item.kind)
+        }
+        .sheet(isPresented: self.isPresentingCommentMenu) {
+            self.commentMenu
         }
         .dsAlert(
-            isPresented: self.isPresenting(.deleteConfirmation),
+            isPresented: self.isAskingDelete,
             title: "살까말까를 삭제할까요?",
             message: "공유된 방 \(self.viewModel.post.sharedGroupCount)곳에서 모두 삭제돼요",
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            Task { await self.viewModel.manage.delete() }
+            self.withoutSlide(self.viewModel.confirmDeletePost)
         }
-        .sheet(isPresented: self.isPresenting(.decision)) {
-            self.decisionSheet
+        .dsAlert(
+            isPresented: self.isAskingDeleteComment,
+            title: "댓글을 삭제할까요?",
+            message: "삭제한 댓글은 되돌릴 수 없어요",
+            confirmTitle: "삭제하기",
+            confirmVariant: .danger
+        ) {
+            self.withoutSlide(self.viewModel.confirmDeleteComment)
         }
         .task {
             await self.viewModel.loadIfNeeded()
@@ -106,10 +119,9 @@ public struct ShouldIBuyDetailView: View {
     /// 더보기 버튼. 내 글이고 마감 시각 전일 때만 보인다.
     @ViewBuilder
     private var moreButton: some View {
-        if let summary = self.viewModel.post.summary,
-           self.viewModel.manage.canManage(summary, now: Date()) {
+        if self.viewModel.post.canManage(now: Date()) {
             IconButton(.more, accessibilityLabel: "더보기") {
-                self.viewModel.manage.showMenu()
+                self.viewModel.showPostMenu()
             }
         }
     }
@@ -127,48 +139,111 @@ public struct ShouldIBuyDetailView: View {
         }
     }
 
-    // MARK: 내 글 관리
+    // MARK: 시트와 알럿
 
-    /// 띄운 화면이 `presentation`인지에 묶은 값. 사용자가 끌어내려 닫으면 ViewModel에 닫기를 알린다.
-    private func isPresenting(_ presentation: ShouldIBuyManageViewModel.Presentation) -> Binding<Bool> {
+    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 `onDismiss`를 부른다.
+    private func binding(
+        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool,
+        onDismiss: @escaping () -> Void
+    ) -> Binding<Bool> {
         Binding(
-            get: { self.viewModel.manage.presentation == presentation },
+            get: { matches(self.viewModel.destination) },
             set: { isPresented in
-                if !isPresented, self.viewModel.manage.presentation == presentation {
-                    self.viewModel.manage.dismiss()
+                if !isPresented, matches(self.viewModel.destination) {
+                    onDismiss()
                 }
             }
         )
     }
 
-    /// 더보기 메뉴 시트.
-    private var manageMenu: some View {
+    /// 내 글 더보기 메뉴를 띄웠는지. 삭제 알럿이 위에 떠 있어도 메뉴는 남는다.
+    private var isPresentingPostMenu: Binding<Bool> {
+        self.binding({ if case .postMenu = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
+    }
+
+    /// 글 메뉴 위에 삭제 알럿을 띄웠는지. 취소하면 메뉴로 돌아간다.
+    private var isAskingDelete: Binding<Bool> {
+        self.binding({ $0 == .postMenu(isAskingDelete: true) }, onDismiss: self.viewModel.dismissDeleteAlert)
+    }
+
+    /// 내 댓글 더보기 메뉴를 띄웠는지. 삭제 알럿이 위에 떠 있어도 메뉴는 남는다.
+    private var isPresentingCommentMenu: Binding<Bool> {
+        self.binding({ if case .commentMenu = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
+    }
+
+    /// 댓글 메뉴 위에 삭제 알럿을 띄웠는지. 취소하면 메뉴로 돌아간다.
+    private var isAskingDeleteComment: Binding<Bool> {
+        self.binding(
+            { if case .commentMenu(_, true) = $0 { true } else { false } },
+            onDismiss: self.viewModel.dismissDeleteAlert
+        )
+    }
+
+    /// 결정 선택 시트에 묶은 값. 닫히는 동안에도 시트 내용이 남도록 `sheet(item:)`에 쓴다.
+    private var closeVoteSheetItem: Binding<CloseVoteSheetItem?> {
+        Binding(
+            get: {
+                guard case let .closeVoteSheet(kind) = self.viewModel.destination else { return nil }
+
+                return CloseVoteSheetItem(kind: kind)
+            },
+            set: { item in
+                if item == nil, case .closeVoteSheet = self.viewModel.destination {
+                    self.viewModel.dismiss()
+                }
+            }
+        )
+    }
+
+    /// 알럿에서 확정해 메뉴와 알럿을 함께 닫을 때 쓴다. 메뉴 시트와 흐린 배경이 아래로 미끄러지지 않고, 시스템 알럿처럼 제자리에서 사라진다.
+    private func withoutSlide(_ action: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction, action)
+    }
+
+    /// 내 글 더보기 메뉴 시트.
+    private var postMenu: some View {
         ShouldIBuyManageMenu(
-            onCloseVote: self.viewModel.manage.showDecision,
-            onDelete: self.viewModel.manage.askDelete,
-            onDismiss: self.viewModel.manage.dismiss
+            onCloseVote: self.viewModel.showCloseVoteSheet,
+            onDelete: self.viewModel.askDeletePost,
+            onDismiss: self.viewModel.dismiss
         )
         .dsFittedSheet(showsDragIndicator: true)
     }
 
     /// 결정을 고르며 마감하는 시트.
-    @ViewBuilder
-    private var decisionSheet: some View {
-        if let kind = self.viewModel.post.summary?.shouldIBuy.vote.kind {
-            ShouldIBuyDecisionSheet(
-                options: self.viewModel.manage.decisionOptions(for: kind),
-                selectedOutcome: self.viewModel.manage.selectedOutcome,
-                canCloseVote: self.viewModel.manage.canCloseVote,
-                message: Bindable(self.viewModel.manage).decisionMessage,
-                onSelect: self.viewModel.manage.selectOutcome,
-                onCloseVote: {
-                    Task { await self.viewModel.manage.closeVoteWithDecision() }
-                },
-                onDismiss: self.viewModel.manage.dismiss
-            )
-            .dsFittedSheet()
-        }
+    private func closeVoteSheet(_ kind: Vote.Kind) -> some View {
+        ShouldIBuyDecisionSheet(
+            kind: kind,
+            onConfirm: { decision in
+                Task { await self.viewModel.confirmCloseVote(decision) }
+            },
+            onDismiss: self.viewModel.dismiss
+        )
+        .dsFittedSheet()
     }
+
+    /// 내 댓글 더보기 메뉴 시트.
+    private var commentMenu: some View {
+        ShouldIBuyCommentMenu(
+            onDelete: self.viewModel.askDeleteComment,
+            onDismiss: self.viewModel.dismiss
+        )
+        .dsFittedSheet(showsDragIndicator: true)
+    }
+}
+
+// MARK: - CloseVoteSheetItem
+
+/// 결정 선택 시트를 `sheet(item:)`으로 띄우려고 투표 종류를 감싼 값.
+private struct CloseVoteSheetItem: Identifiable {
+
+    /// 선택지를 만들 투표 종류.
+    let kind: Vote.Kind
+
+    /// 시트는 한 번에 하나라 늘 같은 값이다.
+    var id: String { "closeVoteSheet" }
 }
 
 // MARK: - ShouldIBuyDetailView.Constants

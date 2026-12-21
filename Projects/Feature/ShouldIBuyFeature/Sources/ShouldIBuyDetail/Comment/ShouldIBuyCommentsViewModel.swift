@@ -7,7 +7,8 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentsViewModel
 
-/// 살까말까 상세 화면의 댓글 영역(목록, 입력창)의 상태와 사용자 액션을 담당한다.
+/// 살까말까 상세 화면의 댓글 영역(목록, 입력창)의 상태와 동작을 담당한다. 내 댓글 삭제도 한다.
+/// 메뉴, 알럿은 모른다. 내 댓글 더보기를 누르면 `onOpenMenu`로 상세 ViewModel에 알린다.
 @MainActor
 @Observable
 final class ShouldIBuyCommentsViewModel {
@@ -24,11 +25,8 @@ final class ShouldIBuyCommentsViewModel {
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
 
-    /// 지금 띄운 댓글 메뉴나 삭제 확인 팝업. 아무것도 띄우지 않았으면 `nil`이다.
-    private(set) var presentation: Presentation?
-
-    /// 메뉴가 다 닫힌 뒤 띄울 화면. 없으면 `nil`이다.
-    @ObservationIgnored private var pendingPresentation: Presentation?
+    /// 내 댓글 더보기를 눌렀을 때 부르는 동작. 상세 ViewModel이 넣어 준다.
+    @ObservationIgnored var onOpenMenu: ((ShouldIBuyComment.ID) -> Void)?
 
     /// 진행 중인 댓글 조회 작업. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
@@ -124,41 +122,17 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 내 댓글의 더보기 메뉴를 띄운다.
-    func showMenu(for commentID: ShouldIBuyComment.ID) {
-        self.presentation = .menu(commentID)
+    /// 내 댓글의 더보기를 눌렀다고 상세 ViewModel에 알린다.
+    func openMenu(for commentID: ShouldIBuyComment.ID) {
+        self.onOpenMenu?(commentID)
     }
 
-    /// 더보기 메뉴를 닫고, 다 닫힌 뒤 `showPendingPresentation()`이 삭제 확인 팝업을 띄우게 한다.
-    /// 메뉴가 닫히는 도중에 띄우면 팝업이 메뉴가 닫힌 뒤로 미뤄지면서 아래에서 올라오는 움직임이 붙는다.
-    func askDelete() {
-        guard case let .menu(commentID) = self.presentation else { return }
-
-        self.pendingPresentation = .deleteConfirmation(commentID)
-        self.presentation = nil
-    }
-
-    /// 미뤄 둔 화면이 있으면 띄운다. 메뉴 시트가 다 닫힌 뒤 부른다.
-    func showPendingPresentation() {
-        guard let pending = self.pendingPresentation else { return }
-
-        self.pendingPresentation = nil
-        self.presentation = pending
-    }
-
-    /// 띄운 메뉴나 팝업을 닫는다.
-    func dismiss() {
-        self.pendingPresentation = nil
-        self.presentation = nil
-    }
-
-    /// 확인한 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 댓글 수는 구독으로 받는다.
-    func delete() async {
-        guard case let .deleteConfirmation(commentID) = self.presentation else { return }
+    /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
+    func delete(id commentID: ShouldIBuyComment.ID) async {
+        guard self.comments.contains(where: { $0.id == commentID }) else { return }
 
         let previousComments = self.comments
         self.comments.removeAll { $0.id == commentID }
-        self.presentation = nil
 
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
@@ -166,21 +140,6 @@ extension ShouldIBuyCommentsViewModel {
             // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 목록만 되돌린다.
             self.comments = previousComments
         }
-    }
-}
-
-// MARK: - ShouldIBuyCommentsViewModel.Presentation
-
-extension ShouldIBuyCommentsViewModel {
-
-    /// 지금 띄운 화면. 어느 댓글에 대한 것인지 함께 담는다.
-    enum Presentation: Equatable {
-
-        /// 내 댓글의 더보기 메뉴.
-        case menu(ShouldIBuyComment.ID)
-
-        /// 삭제 확인 팝업.
-        case deleteConfirmation(ShouldIBuyComment.ID)
     }
 }
 

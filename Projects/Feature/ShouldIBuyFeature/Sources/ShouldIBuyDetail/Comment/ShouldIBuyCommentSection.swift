@@ -24,67 +24,13 @@ struct ShouldIBuyCommentSection: View {
             .padding(.bottom, .s8)
             ForEach(self.viewModel.rows) { row in
                 ShouldIBuyCommentRowView(row: row) {
-                    self.viewModel.showMenu(for: row.id)
+                    self.viewModel.openMenu(for: row.id)
                 }
             }
         }
         .padding(.horizontal, .s16)
         .padding(.bottom, .s24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: self.isPresentingMenu, onDismiss: self.viewModel.showPendingPresentation) {
-            self.menu
-        }
-        .dsAlert(
-            isPresented: self.isPresentingDeleteConfirmation,
-            title: "댓글을 삭제할까요?",
-            message: "삭제한 댓글은 되돌릴 수 없어요",
-            confirmTitle: "삭제하기",
-            confirmVariant: .danger
-        ) {
-            Task { await self.viewModel.delete() }
-        }
-    }
-}
-
-// MARK: - 내 댓글 관리
-
-private extension ShouldIBuyCommentSection {
-
-    /// 내 댓글의 더보기 메뉴를 띄웠는지에 묶은 값. 사용자가 끌어내려 닫으면 ViewModel에 닫기를 알린다.
-    var isPresentingMenu: Binding<Bool> {
-        Binding(
-            get: {
-                if case .menu = self.viewModel.presentation { true } else { false }
-            },
-            set: { isPresented in
-                if !isPresented, case .menu = self.viewModel.presentation {
-                    self.viewModel.dismiss()
-                }
-            }
-        )
-    }
-
-    /// 댓글 삭제 확인 팝업을 띄웠는지에 묶은 값.
-    var isPresentingDeleteConfirmation: Binding<Bool> {
-        Binding(
-            get: {
-                if case .deleteConfirmation = self.viewModel.presentation { true } else { false }
-            },
-            set: { isPresented in
-                if !isPresented, case .deleteConfirmation = self.viewModel.presentation {
-                    self.viewModel.dismiss()
-                }
-            }
-        )
-    }
-
-    /// 내 댓글의 더보기 메뉴 시트.
-    var menu: some View {
-        ShouldIBuyCommentMenu(
-            onDelete: self.viewModel.askDelete,
-            onDismiss: self.viewModel.dismiss
-        )
-        .dsFittedSheet(showsDragIndicator: true)
     }
 }
 
