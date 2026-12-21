@@ -126,7 +126,12 @@ private enum VoteSample: CaseIterable {
         let isBuyOrNot = self == .buyOrNot
         return VoteButtonGroup(
             left: .init(title: isBuyOrNot ? "사" : "A", icon: isBuyOrNot ? .like : nil, count: leftCount),
-            right: .init(title: isBuyOrNot ? "사지마" : "B", icon: isBuyOrNot ? .dislike : nil, count: rightCount),
+            right: .init(
+                title: isBuyOrNot ? "사지마" : "B",
+                icon: isBuyOrNot ? .dislike : nil,
+                count: rightCount,
+                tone: isBuyOrNot ? .red : .green
+            ),
             selection: selection,
             action: action
         )
