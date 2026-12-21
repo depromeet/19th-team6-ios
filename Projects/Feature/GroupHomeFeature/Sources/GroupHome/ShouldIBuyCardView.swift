@@ -76,6 +76,7 @@ struct ShouldIBuyCardView: View {
             self.productImage(url: product.imageURLs.first, contentMode: .fit)
         case let .choice(products):
             HStack(alignment: .top, spacing: .s8) {
+                // TODO: 상품이 셋 이상일 때의 배지 문구가 정해지면 개수만큼 그린다. 지금은 A, B 두 개만 그린다.
                 ForEach(Array(zip(["A", "B"], products)), id: \.1.id) { badge, product in
                     self.choiceOption(product, badge: LocalizedStringKey(badge))
                 }
