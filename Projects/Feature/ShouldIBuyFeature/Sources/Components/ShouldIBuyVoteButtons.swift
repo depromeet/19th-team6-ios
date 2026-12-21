@@ -25,24 +25,24 @@ public struct ShouldIBuyVoteButtons: View {
     }
 
     public var body: some View {
-        if let buttons = self.buttons {
+        if let options = self.options {
             VoteButtonGroup(
-                left: buttons.left.item,
-                right: buttons.right.item,
-                selection: self.selection(left: buttons.left.choice, right: buttons.right.choice)
+                left: options.left.item,
+                right: options.right.item,
+                selection: self.selection(left: options.left.choice, right: options.right.choice)
             ) { side in
-                self.onSelect(side == .left ? buttons.left.choice : buttons.right.choice)
+                self.onSelect(side == .left ? options.left.choice : options.right.choice)
             }
         }
     }
 
     /// 왼쪽, 오른쪽 버튼의 선택지와 표시 값. 고를 상품이 둘보다 적으면 `nil`.
-    private var buttons: (left: Button, right: Button)? {
+    private var options: (left: Option, right: Option)? {
         switch self.vote.kind {
         case .single:
             return (
-                Button(choice: .buy, item: .init(title: "사", icon: .like, count: self.vote.count(for: .buy))),
-                Button(
+                Option(choice: .buy, item: .init(title: "사", icon: .like, count: self.vote.count(for: .buy))),
+                Option(
                     choice: .notBuy,
                     item: .init(
                         title: "사지마",
@@ -58,8 +58,8 @@ public struct ShouldIBuyVoteButtons: View {
             let optionA = Vote.Choice.product(products[0].id)
             let optionB = Vote.Choice.product(products[1].id)
             return (
-                Button(choice: optionA, item: .init(title: "A", count: self.vote.count(for: optionA))),
-                Button(choice: optionB, item: .init(title: "B", count: self.vote.count(for: optionB)))
+                Option(choice: optionA, item: .init(title: "A", count: self.vote.count(for: optionA))),
+                Option(choice: optionB, item: .init(title: "B", count: self.vote.count(for: optionB)))
             )
         }
     }
@@ -77,12 +77,12 @@ public struct ShouldIBuyVoteButtons: View {
     }
 }
 
-// MARK: - ShouldIBuyVoteButtons.Button
+// MARK: - ShouldIBuyVoteButtons.Option
 
 private extension ShouldIBuyVoteButtons {
 
     /// 버튼 하나의 선택지와 표시 값.
-    struct Button {
+    struct Option {
 
         /// 누르면 고르는 선택지.
         let choice: Vote.Choice
