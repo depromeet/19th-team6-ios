@@ -11,6 +11,7 @@ let project = Project.app(
         .module(.budgetDomain),
         .module(.transactionDataProvider),
         .module(.budgetDataProvider),
+        .module(.network),
         .module(.groupHomeFeature),
         .module(.shouldIBuyFeature),
         .module(.groupDomain),
