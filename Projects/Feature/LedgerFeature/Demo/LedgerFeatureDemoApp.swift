@@ -14,18 +14,13 @@ struct LedgerFeatureDemoApp: App {
     @State private var homeViewModel: LedgerHomeViewModel = {
         let transactionRepository = MockTransactionRepository()
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
-        let budgetRepository = MockBudgetRepository()
-
-        let fetchMonthlyDailySummaries = FetchMonthlyDailySummariesUseCaseImpl(
+        let budgetRepository = MockBudgetRepository(
             transactionRepository: transactionRepository,
             categoryRepository: categoryRepository
         )
 
         return LedgerHomeViewModel(
-            fetchMonthlyAchievement: FetchMonthlyAchievementUseCaseImpl(
-                fetchMonthlyDailySummaries: fetchMonthlyDailySummaries,
-                budgetRepository: budgetRepository
-            ),
+            fetchDailyAchievements: FetchDailyAchievementsUseCaseImpl(budgetRepository: budgetRepository),
             fetchDailyTransactions: FetchDailyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository,
                 categoryRepository: categoryRepository

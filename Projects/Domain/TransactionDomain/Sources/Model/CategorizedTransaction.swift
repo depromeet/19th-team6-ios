@@ -22,7 +22,7 @@ public struct CategorizedTransaction: Identifiable, Sendable {
     }
 }
 
-extension CategorizedTransaction {
+public extension CategorizedTransaction {
 
     /// 내역마다 `categories`에서 카테고리를 찾아 묶는다.
     static func make(_ transactions: [Transaction], categories: [TransactionCategory]) -> [CategorizedTransaction] {

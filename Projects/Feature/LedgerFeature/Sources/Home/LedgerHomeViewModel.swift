@@ -37,8 +37,8 @@ public final class LedgerHomeViewModel {
     /// 지금까지 불러온 날짜별 요약과 달성 여부. 키는 그날 0시다. 아직 못 불러온 날은 없다.
     private(set) var achievementByDate: [Date: DailyAchievement] = [:]
 
-    /// 한 달의 달성 결과를 가져오는 곳.
-    @ObservationIgnored private let fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase
+    /// 한 달 하루하루의 달성 결과를 가져오는 곳.
+    @ObservationIgnored private let fetchDailyAchievements: any FetchDailyAchievementsUseCase
 
     /// 달성 결과 조회마다 새로 매기는 번호. 조회가 겹쳤을 때 어느 응답이 최신인지 가리려고 둔다.
     /// 먼저 시작한 조회가 늦게 끝나면 이전 값으로 덮어쓰기 때문이다(스와이프를 빠르게 하거나 `refresh()`가 겹칠 때).
@@ -64,11 +64,11 @@ public final class LedgerHomeViewModel {
 
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
-        fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
+        fetchDailyAchievements: any FetchDailyAchievementsUseCase,
         fetchDailyTransactions: any FetchDailyTransactionsUseCase,
         now: Date = Date()
     ) {
-        self.fetchMonthlyAchievement = fetchMonthlyAchievement
+        self.fetchDailyAchievements = fetchDailyAchievements
         self.fetchDailyTransactions = fetchDailyTransactions
 
         let today = Calendar.gregorian.startOfDay(for: now)
@@ -243,7 +243,7 @@ extension LedgerHomeViewModel {
     /// 실패한 달과, 그 사이 더 나중에 시작한 조회가 있는 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
     private func fetchAchievements(aroundWeekContaining date: Date) async {
         let months = self.months(aroundWeekContaining: date)
-        let fetchMonthlyAchievement = self.fetchMonthlyAchievement
+        let fetchDailyAchievements = self.fetchDailyAchievements
 
         self.achievementsRequestID += 1
         let requestID = self.achievementsRequestID
@@ -254,8 +254,8 @@ extension LedgerHomeViewModel {
         let results = await withTaskGroup(of: (year: Int, month: Int, days: [DailyAchievement]?).self) { group in
             for month in months {
                 group.addTask {
-                    let result = try? await fetchMonthlyAchievement.execute(year: month.year, month: month.month)
-                    return (month.year, month.month, result?.days)
+                    let days = try? await fetchDailyAchievements.execute(year: month.year, month: month.month)
+                    return (month.year, month.month, days)
                 }
             }
 
@@ -275,7 +275,7 @@ extension LedgerHomeViewModel {
             }
 
             for day in result.days ?? [] {
-                self.achievementByDate[Calendar.gregorian.startOfDay(for: day.summary.date)] = day
+                self.achievementByDate[Calendar.gregorian.startOfDay(for: day.date)] = day
             }
         }
     }
