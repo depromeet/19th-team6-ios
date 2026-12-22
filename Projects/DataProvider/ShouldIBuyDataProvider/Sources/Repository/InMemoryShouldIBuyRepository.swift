@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 // MARK: - InMemoryShouldIBuyRepository
 
 /// 살까말까 목록을 메모리에 들고 있는 저장소. 서버가 생기기 전까지 쓴다.
-/// 목록 하나를 원본으로 두고, 다시 받아 오라는 요청이 오면 목록을 내보낸다.
+/// 목록 하나를 원본으로 두고, 받아 오라는 요청이 오면 목록을 내보낸다.
 /// 투표나 취소가 오면 해당 살까말까만 바꿔 다시 내보낸다. 앱을 다시 켜면 처음 넣은 목록으로 돌아간다.
 ///
 /// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
@@ -59,13 +59,13 @@ public actor InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 다시 받아 오거나 투표로 목록이 바뀔 때 받는다.
+    /// 목록을 구독한다. 받아 오거나 투표로 목록이 바뀔 때 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
         self.subject.eraseToAnyPublisher()
     }
 
     /// 들고 있는 목록을 서버에서 받아 온 것처럼 내보낸다.
-    public func refreshSummaries() async throws {
+    public func loadSummaries() async throws {
         self.subject.send(self.summaries)
     }
 

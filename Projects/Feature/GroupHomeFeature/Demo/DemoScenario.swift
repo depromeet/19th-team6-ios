@@ -55,7 +55,7 @@ enum DemoScenario: CaseIterable, Hashable {
 
         return GroupHomeViewModel(
             observeVotingSummaries: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            refreshVotingSummaries: RefreshVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            loadVotingSummaries: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
             vote: VoteUseCaseImpl(repository: shouldIBuyRepository)
         )

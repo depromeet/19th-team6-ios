@@ -64,8 +64,8 @@ extension DIContainer {
             ObserveVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
-        self.register((any RefreshVotingSummariesUseCase).self) { container in
-            RefreshVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        self.register((any LoadVotingSummariesUseCase).self) { container in
+            LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
         self.register((any VoteUseCase).self) { container in
@@ -89,7 +89,7 @@ extension DIContainer {
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
                 observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
-                refreshVotingSummaries: container.resolve((any RefreshVotingSummariesUseCase).self),
+                loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
                 fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
                 vote: container.resolve((any VoteUseCase).self)
             )
