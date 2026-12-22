@@ -67,6 +67,7 @@ public final class GroupHomeViewModel {
     func loadIfNeeded() async {
         guard !self.didStartLoading else { return }
 
+        // TODO: 서버 도입 후 처음 받아 오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
         self.didStartLoading = true
         await self.reload()
     }
@@ -79,6 +80,7 @@ public final class GroupHomeViewModel {
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
     private func summariesDidChange(_ summaries: [ShouldIBuySummary]) {
+        // TODO: 서버 도입 후 목록이 줄어 currentSummaryIndex가 범위를 벗어나면 보던 카드 위치 맞추기. 지금은 개수가 고정이라 벗어나지 않는다.
         self.summaries = summaries
         self.loadAuthorProfiles(in: summaries)
     }
