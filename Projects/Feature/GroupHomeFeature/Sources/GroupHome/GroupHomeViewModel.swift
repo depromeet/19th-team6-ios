@@ -30,8 +30,8 @@ public final class GroupHomeViewModel {
     /// 투표 중인 살까말까 목록을 구독하는 UseCase.
     private let observeVotingSummaries: any ObserveVotingSummariesUseCase
 
-    /// 투표 중인 살까말까 목록을 다시 받아 오게 하는 UseCase.
-    private let refreshVotingSummaries: any RefreshVotingSummariesUseCase
+    /// 투표 중인 살까말까 목록을 받아 오게 하는 UseCase.
+    private let loadVotingSummaries: any LoadVotingSummariesUseCase
 
     /// 작성자 프로필을 가져오는 UseCase.
     private let fetchUserProfiles: any FetchUserProfilesUseCase
@@ -42,12 +42,12 @@ public final class GroupHomeViewModel {
     /// UseCase를 받아 만들고, 목록 구독을 시작한다.
     public init(
         observeVotingSummaries: any ObserveVotingSummariesUseCase,
-        refreshVotingSummaries: any RefreshVotingSummariesUseCase,
+        loadVotingSummaries: any LoadVotingSummariesUseCase,
         fetchUserProfiles: any FetchUserProfilesUseCase,
         vote: any VoteUseCase
     ) {
         self.observeVotingSummaries = observeVotingSummaries
-        self.refreshVotingSummaries = refreshVotingSummaries
+        self.loadVotingSummaries = loadVotingSummaries
         self.fetchUserProfiles = fetchUserProfiles
         self.vote = vote
         self.bind()
@@ -74,7 +74,7 @@ public final class GroupHomeViewModel {
     /// 목록을 다시 받아 오게 한다.
     func reload() async {
         // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.refreshVotingSummaries.execute()
+        try? await self.loadVotingSummaries.execute()
     }
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
