@@ -30,7 +30,7 @@ struct ShouldIBuyCommentRowView: View {
 
     /// 프로필 이미지와 그 아래에 걸친 투표 배지.
     private var avatar: some View {
-        RemoteImageView(url: self.row.author?.imageURL, placeholderIcon: .person)
+        RemoteImageView(url: self.row.comment.author?.imageURL, placeholderIcon: .person)
             .frame(width: Constants.avatarSize, height: Constants.avatarSize)
             .clipShape(.circle)
             .overlay(alignment: .bottom) {
@@ -65,13 +65,15 @@ struct ShouldIBuyCommentRowView: View {
 
     // MARK: 본문
 
-    /// 이름, 작성자 표시, 그룹, 시간, 멤버 공개 표시.
+    /// 이름, 작성자 표시, 그룹, 시간, 멤버 공개 표시. 볼 수 없는 댓글이면 이름과 그룹이 없다.
     private var meta: some View {
         HStack(spacing: .s6) {
-            Text(self.row.author?.nickname ?? " ")
-                .typography(.caption1, weight: .semibold)
-                .foregroundStyle(.textIconPrimaryBk)
-            if self.row.isWriter {
+            if let author = self.row.comment.author {
+                Text(author.nickname)
+                    .typography(.caption1, weight: .semibold)
+                    .foregroundStyle(.textIconPrimaryBk)
+            }
+            if self.row.comment.isPostAuthor {
                 Text("작성자")
                     .typography(.caption2, weight: .medium)
                     .foregroundStyle(Color.brand600)
@@ -99,7 +101,7 @@ struct ShouldIBuyCommentRowView: View {
     /// 댓글 내용. 볼 수 없는 비공개 댓글이면 자리 표시만 보여 준다.
     @ViewBuilder
     private var content: some View {
-        if self.row.comment.isPrivate {
+        if self.row.comment.isHidden {
             // TODO: 볼 수 없는 비공개 댓글의 문구와 모양은 디자인 확정 후 맞춘다.
             Text("비공개 댓글이에요")
                 .typography(.caption1)
@@ -159,17 +161,17 @@ private enum Constants {
     ShouldIBuyCommentRowView(row: .init(
         comment: .init(
             id: "c",
-            authorID: "u",
+            author: .init(id: "u", nickname: "지우", imageURL: nil),
+            isPostAuthor: false,
+            authorGroups: [],
             shouldIBuyID: "p",
             createdAt: .now.addingTimeInterval(-3600),
             content: .init(text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때", imageURL: nil),
             authorVotedChoice: .notBuy,
             visibility: .members,
-            isPrivate: false
+            isHidden: false
         ),
-        author: nil,
         groupText: "우리의 절약방 외 1개",
-        isWriter: false,
         voteBadge: .notBuy
     ))
     .padding(.horizontal, .s16)

@@ -3,6 +3,7 @@ import SwiftUI
 import DesignSystem
 import FeatureUtils
 import ShouldIBuyDomain
+import UserDomain
 
 // MARK: - ShouldIBuyPostSection
 
@@ -28,7 +29,7 @@ struct ShouldIBuyPostSection: View {
     /// 작성자, 제목, 본문.
     private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s16) {
-            self.author
+            self.author(shouldIBuy.author)
             VStack(alignment: .leading, spacing: .s8) {
                 Text(shouldIBuy.title)
                     .typography(.body1, weight: .semibold)
@@ -45,13 +46,13 @@ struct ShouldIBuyPostSection: View {
     }
 
     /// 작성자 프로필 이미지, 닉네임, 남은 시간. 마감했으면 남은 시간 자리는 비워 둔다.
-    private var author: some View {
+    private func author(_ author: UserProfile) -> some View {
         HStack(spacing: .s12) {
-            RemoteImageView(url: self.viewModel.author?.imageURL, placeholderIcon: .person)
+            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
             VStack(alignment: .leading, spacing: 0) {
-                Text(self.viewModel.author?.nickname ?? " ")
+                Text(author.nickname)
                     .typography(.body3, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
                 Text(self.viewModel.remainingTimeText ?? " ")

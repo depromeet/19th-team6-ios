@@ -1,11 +1,10 @@
 import Foundation
 
 import ShouldIBuyDomain
-import UserDomain
 
 // MARK: - ShouldIBuyCommentRow
 
-/// 댓글 목록의 한 줄. 댓글에 작성자와 그룹 이름을 붙여 화면에 보여 줄 모양으로 만든 값이다.
+/// 댓글 목록의 한 줄. 댓글에 화면용 그룹 글과 투표 배지를 붙인 값이다.
 struct ShouldIBuyCommentRow: Identifiable, Equatable {
 
     /// 댓글 작성 당시 작성자가 투표한 쪽을 나타내는 배지.
@@ -24,14 +23,8 @@ struct ShouldIBuyCommentRow: Identifiable, Equatable {
     /// 댓글.
     let comment: ShouldIBuyComment
 
-    /// 작성자 프로필. 가져오지 못했으면 `nil`.
-    let author: UserProfile?
-
-    /// 글 작성자와 댓글 작성자가 함께 속한 그룹을 줄인 글. 함께 속한 그룹이 없으면 `nil`.
+    /// 댓글 작성자의 그룹을 줄인 글. 예: "우리의 절약방 외 1개". 그룹이 없으면 `nil`이다.
     let groupText: String?
-
-    /// 글 작성자가 쓴 댓글인지.
-    let isWriter: Bool
 
     /// 작성자의 투표 배지. 투표하지 않았거나 글 작성자면 `nil`.
     let voteBadge: VoteBadge?

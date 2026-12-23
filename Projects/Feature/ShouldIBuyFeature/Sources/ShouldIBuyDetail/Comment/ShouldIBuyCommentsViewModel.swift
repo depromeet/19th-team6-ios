@@ -3,9 +3,7 @@ import Observation
 
 import FeatureUtils
 import FoundationExtension
-import GroupDomain
 import ShouldIBuyDomain
-import UserDomain
 
 // MARK: - ShouldIBuyCommentsViewModel
 
@@ -20,12 +18,6 @@ final class ShouldIBuyCommentsViewModel {
     /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
     private(set) var comments: [ShouldIBuyComment] = []
 
-    /// 댓글 작성자들의 프로필. 사용자 ID로 찾는다. 불러오기 전이거나 가져오지 못했으면 빈 딕셔너리다.
-    private(set) var profiles: [UserProfile.ID: UserProfile] = [:]
-
-    /// 댓글 작성자별로 나와 함께 속한 그룹. 불러오기 전이거나 가져오지 못했으면 빈 딕셔너리다.
-    private(set) var commonGroups: [UserProfile.ID: [GroupSummary]] = [:]
-
     /// 입력창에 쓰고 있는 댓글.
     var commentText = ""
 
@@ -38,12 +30,6 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글이 달린 살까말까의 식별자.
     private let id: ShouldIBuy.ID
 
-    /// 댓글 작성자들의 프로필을 가져오는 UseCase.
-    private let fetchUserProfiles: any FetchUserProfilesUseCase
-
-    /// 나와 댓글 작성자가 함께 속한 그룹을 가져오는 UseCase.
-    private let fetchCommonGroups: any FetchCommonGroupsUseCase
-
     /// 댓글을 가져오는 UseCase.
     private let fetchComments: any FetchCommentsUseCase
 
@@ -53,14 +39,10 @@ final class ShouldIBuyCommentsViewModel {
     /// 식별자와 UseCase를 받아 만든다.
     init(
         id: ShouldIBuy.ID,
-        fetchUserProfiles: any FetchUserProfilesUseCase,
-        fetchCommonGroups: any FetchCommonGroupsUseCase,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase
     ) {
         self.id = id
-        self.fetchUserProfiles = fetchUserProfiles
-        self.fetchCommonGroups = fetchCommonGroups
         self.fetchComments = fetchComments
         self.postComment = postComment
     }
@@ -75,30 +57,22 @@ extension ShouldIBuyCommentsViewModel {
         self.summary = summary
     }
 
-    /// 댓글과 작성자 정보를 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
+    /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
     func reload() async {
         self.commentsTask?.cancel()
         self.commentsTask = Task {
-            await self.fetchAll()
+            await self.loadComments()
         }
         await self.commentsTask?.value
     }
 
-    /// 댓글과 작성자 정보를 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
-    private func fetchAll() async {
-        // TODO: 서버 도입 후 조회마다 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 빈 값으로 둔다.
+    /// 댓글을 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
+    private func loadComments() async {
+        // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 빈 값으로 둔다.
         let comments = await (try? self.fetchComments.execute(shouldIBuyID: self.id)) ?? []
-        let commenterIDs = Set(comments.map(\.authorID))
-        // TODO: 서버 도입 후 프로필, 공통 그룹 실패 처리하기. 지금은 실패하면 닉네임과 그룹 없이 댓글만 보인다.
-        async let profilesRequest = try? self.fetchUserProfiles.execute(ids: commenterIDs)
-        async let commonGroupsRequest = try? self.fetchCommonGroups.execute(with: commenterIDs)
-        let (profiles, commonGroups) = await (profilesRequest, commonGroupsRequest)
-
         guard !Task.isCancelled else { return }
 
         self.comments = comments
-        self.profiles = Dictionary((profiles ?? []).map { ($0.id, $0) }) { _, latest in latest }
-        self.commonGroups = commonGroups ?? [:]
     }
 }
 
@@ -146,20 +120,17 @@ extension ShouldIBuyCommentsViewModel {
 
     /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 살까말까를 받기 전이면 빈 배열이다.
     var rows: [ShouldIBuyCommentRow] {
-        guard let shouldIBuy = self.summary?.shouldIBuy else { return [] }
+        guard let kind = self.summary?.shouldIBuy.vote.kind else { return [] }
 
-        return self.comments.map { self.makeRow($0, shouldIBuy: shouldIBuy) }
+        return self.comments.map { self.makeRow($0, kind: kind) }
     }
 
-    /// 댓글 한 줄을 만든다.
-    private func makeRow(_ comment: ShouldIBuyComment, shouldIBuy: ShouldIBuy) -> ShouldIBuyCommentRow {
-        let isWriter = comment.authorID == shouldIBuy.authorID
-        return ShouldIBuyCommentRow(
+    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다.
+    private func makeRow(_ comment: ShouldIBuyComment, kind: Vote.Kind) -> ShouldIBuyCommentRow {
+        ShouldIBuyCommentRow(
             comment: comment,
-            author: self.profiles[comment.authorID],
-            groupText: GroupNamesFormat.text(names: (self.commonGroups[comment.authorID] ?? []).map(\.name)),
-            isWriter: isWriter,
-            voteBadge: isWriter ? nil : self.voteBadge(comment.authorVotedChoice, kind: shouldIBuy.vote.kind)
+            groupText: GroupNamesFormat.text(names: comment.authorGroups.map(\.name)),
+            voteBadge: comment.isPostAuthor ? nil : self.voteBadge(comment.authorVotedChoice, kind: kind)
         )
     }
 

@@ -1,5 +1,7 @@
 import Foundation
 
+import UserDomain
+
 // MARK: - ShouldIBuy
 
 /// 친구들에게 살지 말지 묻는 고민 하나.
@@ -8,8 +10,8 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     /// 식별자.
     public let id: String
 
-    /// 작성자 ID.
-    public let authorID: String
+    /// 작성자 프로필.
+    public let author: UserProfile
 
     /// 공유한 그룹 ID.
     public let groupIDs: Set<String>
@@ -29,7 +31,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     /// 살까말까를 만든다.
     public init(
         id: String,
-        authorID: String,
+        author: UserProfile,
         groupIDs: Set<String>,
         createdAt: Date,
         title: String,
@@ -37,7 +39,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
         vote: Vote
     ) {
         self.id = id
-        self.authorID = authorID
+        self.author = author
         self.groupIDs = groupIDs
         self.createdAt = createdAt
         self.title = title

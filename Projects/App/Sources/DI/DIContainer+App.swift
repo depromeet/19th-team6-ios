@@ -9,8 +9,6 @@ import ShouldIBuyDomain
 import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
-import UserDataProvider
-import UserDomain
 
 extension DIContainer {
 
@@ -32,7 +30,6 @@ extension DIContainer {
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
         let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
-        let profileRepository = InMemoryUserProfileRepository()
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
@@ -40,7 +37,6 @@ extension DIContainer {
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
-        self.register((any UserProfileRepository).self) { _ in profileRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -86,18 +82,6 @@ extension DIContainer {
                 shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
             )
         }
-
-        self.register((any FetchCommonGroupsUseCase).self) { container in
-            FetchCommonGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
-        }
-
-        self.register((any FetchUserProfileUseCase).self) { container in
-            FetchUserProfileUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
-        }
-
-        self.register((any FetchUserProfilesUseCase).self) { container in
-            FetchUserProfilesUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
-        }
     }
 
     /// 화면 상태를 등록한다.
@@ -113,7 +97,6 @@ extension DIContainer {
             GroupHomeViewModel(
                 observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
-                fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
                 vote: container.resolve((any VoteUseCase).self),
                 makeShouldIBuyDetailViewModel: { id in
                     ShouldIBuyDetailViewModel(
@@ -121,9 +104,6 @@ extension DIContainer {
                         observeSummary: container.resolve((any ObserveSummaryUseCase).self),
                         loadSummary: container.resolve((any LoadSummaryUseCase).self),
                         vote: container.resolve((any VoteUseCase).self),
-                        fetchUserProfile: container.resolve((any FetchUserProfileUseCase).self),
-                        fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
-                        fetchCommonGroups: container.resolve((any FetchCommonGroupsUseCase).self),
                         fetchComments: container.resolve((any FetchCommentsUseCase).self),
                         postComment: container.resolve((any PostCommentUseCase).self)
                     )

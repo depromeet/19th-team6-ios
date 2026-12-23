@@ -1,12 +1,8 @@
 import SwiftUI
 
-import GroupDataProvider
-import GroupDomain
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
-import UserDataProvider
-import UserDomain
 
 // MARK: - ShouldIBuyDemoView
 
@@ -48,9 +44,6 @@ private struct ShouldIBuyDemoDetailPage: View {
             observeSummary: ObserveSummaryUseCaseImpl(repository: repository),
             loadSummary: LoadSummaryUseCaseImpl(repository: repository),
             vote: VoteUseCaseImpl(repository: repository),
-            fetchUserProfile: FetchUserProfileUseCaseImpl(repository: InMemoryUserProfileRepository()),
-            fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: InMemoryUserProfileRepository()),
-            fetchCommonGroups: FetchCommonGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
             fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
             postComment: PostCommentUseCaseImpl(commentRepository: commentRepository, shouldIBuyRepository: repository)
         ))

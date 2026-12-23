@@ -56,13 +56,13 @@ public actor InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository {
 
-    /// 내 투표를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
-    func myChoice(id: ShouldIBuy.ID) throws -> Vote.Choice? {
+    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표와 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    func summary(id: ShouldIBuy.ID) throws -> ShouldIBuySummary {
         guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
-        return summary.myChoice
+        return summary
     }
 
     /// 댓글 수를 하나 늘린다. 원본만 바꾸고 내보내지 않는다. 서버가 댓글 수를 세는 일을 흉내 낸다.

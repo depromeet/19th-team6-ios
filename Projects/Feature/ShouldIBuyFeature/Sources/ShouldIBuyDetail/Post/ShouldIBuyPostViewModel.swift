@@ -3,7 +3,6 @@ import Observation
 
 import FeatureUtils
 import ShouldIBuyDomain
-import UserDomain
 
 // MARK: - ShouldIBuyPostViewModel
 
@@ -15,9 +14,6 @@ final class ShouldIBuyPostViewModel {
     /// 보여 줄 살까말까. 받기 전이면 `nil`이다.
     private(set) var summary: ShouldIBuySummary?
 
-    /// 글쓴이 프로필. 불러오기 전이거나 가져오지 못했으면 `nil`이다.
-    private(set) var author: UserProfile?
-
     /// A/B에서 지금 보는 상품. A/B가 아니면 `nil`이다.
     private(set) var currentOption: Vote.Product.ID?
 
@@ -27,18 +23,13 @@ final class ShouldIBuyPostViewModel {
     /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase.
     private let vote: any VoteUseCase
 
-    /// 글쓴이의 프로필을 가져오는 UseCase.
-    private let fetchUserProfile: any FetchUserProfileUseCase
-
     /// 식별자와 UseCase를 받아 만든다.
     init(
         id: ShouldIBuy.ID,
-        vote: any VoteUseCase,
-        fetchUserProfile: any FetchUserProfileUseCase
+        vote: any VoteUseCase
     ) {
         self.id = id
         self.vote = vote
-        self.fetchUserProfile = fetchUserProfile
     }
 }
 
@@ -46,11 +37,10 @@ final class ShouldIBuyPostViewModel {
 
 extension ShouldIBuyPostViewModel {
 
-    /// 상세 화면이 받은 살까말까로 바꾼다. A/B면 처음 한 번 첫 상품을 고르고, 글쓴이가 없으면 가져온다.
+    /// 상세 화면이 받은 살까말까로 바꾼다. A/B면 처음 한 번 첫 상품을 고른다.
     func update(_ summary: ShouldIBuySummary) {
         self.summary = summary
         self.selectFirstOptionIfNeeded(summary.shouldIBuy.vote.kind)
-        self.loadAuthorIfNeeded(id: summary.shouldIBuy.authorID)
     }
 
     /// A/B 투표이고 아직 보는 상품이 없으면 첫 상품을 고른다. 이미 골랐으면 그대로 둔다.
@@ -58,16 +48,6 @@ extension ShouldIBuyPostViewModel {
         guard self.currentOption == nil, case let .choice(products) = kind else { return }
 
         self.currentOption = products.first?.id
-    }
-
-    /// 글쓴이가 없을 때만 가져온다. 응답 전에 살까말까가 다시 오면 같은 요청이 한 번 더 갈 수 있다.
-    private func loadAuthorIfNeeded(id: UserProfile.ID) {
-        guard self.author == nil else { return }
-
-        Task {
-            // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 살까말까가 다시 올 때 또 가져온다.
-            self.author = try? await self.fetchUserProfile.execute(id: id)
-        }
     }
 }
 

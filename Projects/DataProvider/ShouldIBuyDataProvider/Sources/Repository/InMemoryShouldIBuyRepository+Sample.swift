@@ -6,11 +6,11 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyRepository {
 
-    /// 샘플 살까말까 여덟 개. 작성자와 그룹 ID는 프로필, 그룹 저장소의 샘플과 맞춘다.
+    /// 샘플 살까말까 여덟 개. 작성자는 `SampleMember`이고, 그룹 ID는 그룹 저장소의 샘플과 맞춘다.
     static let sampleSummaries: [ShouldIBuySummary] = [
         choiceSample(
             number: 0,
-            groupID: "group-0",
+            groupIDs: ["group-0", "group-1", "group-5"],
             title: "헤드폰 둘 중에 뭐가 나아?",
             content: "B가 7만 원 더 비싼데 그만한 값 할까?",
             optionA: product(id: "post-0-a", price: 389_000, seed: "headphone-white", link: "headphone-white"),
@@ -20,7 +20,7 @@ public extension InMemoryShouldIBuyRepository {
         ),
         singleSample(
             number: 1,
-            groupID: "group-1",
+            groupIDs: ["group-0", "group-1"],
             title: "통학용 헤드폰 이거 질러도 돼?",
             content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 쓰는 게 아직 멀쩡해서 고민이야. 통학이 왕복 세 시간이라 노이즈 캔슬링이 필요하긴 한데, 지금 건 오른쪽 소리가 가끔 끊겨.",
             product: product(
@@ -37,7 +37,7 @@ public extension InMemoryShouldIBuyRepository {
         ),
         choiceSample(
             number: 2,
-            groupID: "group-2",
+            groupIDs: ["group-2"],
             title: "키보드 둘 중에 뭐가 나아?",
             content: "회사용으로 하나 더 두고 싶어",
             optionA: product(id: "post-2-a", price: 159_000, seed: "keyboard-a", link: "keyboard-a"),
@@ -58,7 +58,7 @@ public extension InMemoryShouldIBuyRepository {
             guard number.isMultiple(of: 2) else {
                 return singleSample(
                     number: number,
-                    groupID: item.0,
+                    groupIDs: [item.0],
                     title: item.1,
                     content: item.2,
                     product: product(
@@ -78,7 +78,7 @@ public extension InMemoryShouldIBuyRepository {
             // B는 A보다 3만 원 비싸게 둔다.
             return choiceSample(
                 number: number,
-                groupID: item.0,
+                groupIDs: [item.0],
                 title: item.1,
                 content: item.2,
                 optionA: product(
@@ -106,7 +106,7 @@ private extension InMemoryShouldIBuyRepository {
     /// 사, 사지마를 묻는 샘플을 만든다. `counts`는 (사, 사지마) 순서다.
     static func singleSample(
         number: Int,
-        groupID: String,
+        groupIDs: Set<String>,
         title: String,
         content: String,
         product: Vote.Product,
@@ -116,7 +116,7 @@ private extension InMemoryShouldIBuyRepository {
     ) -> ShouldIBuySummary {
         self.sample(
             number: number,
-            groupID: groupID,
+            groupIDs: groupIDs,
             title: title,
             content: content,
             kind: .single(product),
@@ -129,7 +129,7 @@ private extension InMemoryShouldIBuyRepository {
     /// 두 상품 중 하나를 고르는 샘플을 만든다. `counts`는 (A, B) 순서다.
     static func choiceSample(
         number: Int,
-        groupID: String,
+        groupIDs: Set<String>,
         title: String,
         content: String,
         optionA: Vote.Product,
@@ -139,7 +139,7 @@ private extension InMemoryShouldIBuyRepository {
     ) -> ShouldIBuySummary {
         self.sample(
             number: number,
-            groupID: groupID,
+            groupIDs: groupIDs,
             title: title,
             content: content,
             kind: .choice([optionA, optionB]),
@@ -152,7 +152,7 @@ private extension InMemoryShouldIBuyRepository {
     /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다.
     static func sample(
         number: Int,
-        groupID: String,
+        groupIDs: Set<String>,
         title: String,
         content: String,
         kind: Vote.Kind,
@@ -163,8 +163,8 @@ private extension InMemoryShouldIBuyRepository {
         ShouldIBuySummary(
             shouldIBuy: ShouldIBuy(
                 id: "post-\(number)",
-                authorID: "user-\(number)",
-                groupIDs: [groupID],
+                author: SampleMember.all[number].profile,
+                groupIDs: groupIDs,
                 createdAt: Date(),
                 title: title,
                 content: content,

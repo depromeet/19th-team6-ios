@@ -139,13 +139,13 @@ struct ShouldIBuyCardView: View {
 
     /// 작성자, 댓글 수.
     private func header(_ summary: ShouldIBuySummary) -> some View {
-        let profile = self.viewModel.profiles[summary.shouldIBuy.authorID]
+        let author = summary.shouldIBuy.author
 
         return HStack(spacing: .s8) {
-            RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
+            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
-            Text(profile?.nickname ?? " ")
+            Text(author.nickname)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)

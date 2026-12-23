@@ -13,29 +13,16 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 들고 있는 댓글. 오래된 순이다.
     private var comments: [ShouldIBuyComment]
 
-    /// 댓글을 올리는 나의 ID.
-    private let currentUserID: String
+    /// 댓글을 올리는 나.
+    private let me: SampleMember
 
     /// 댓글 수와 내 투표를 맞추는 살까말까 저장소.
     private let summaryRepository: InMemoryShouldIBuyRepository
 
     /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
     public init(summaryRepository: InMemoryShouldIBuyRepository) {
-        self.init(
-            comments: Self.sampleComments,
-            currentUserID: Self.sampleCurrentUserID,
-            summaryRepository: summaryRepository
-        )
-    }
-
-    /// 댓글, 나의 ID, 살까말까 저장소를 받아 만든다.
-    public init(
-        comments: [ShouldIBuyComment],
-        currentUserID: String,
-        summaryRepository: InMemoryShouldIBuyRepository
-    ) {
-        self.comments = comments
-        self.currentUserID = currentUserID
+        self.comments = Self.sampleComments
+        self.me = .me
         self.summaryRepository = summaryRepository
     }
 }
@@ -57,16 +44,19 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         text: String,
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
-        let votedChoice = try await self.summaryRepository.myChoice(id: shouldIBuyID)
+        let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
+        let isMyPost = summary.shouldIBuy.author.id == self.me.profile.id
         self.comments.append(ShouldIBuyComment(
             id: UUID().uuidString,
-            authorID: self.currentUserID,
+            author: self.me.profile,
+            isPostAuthor: isMyPost,
+            authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: isMyPost),
             shouldIBuyID: shouldIBuyID,
             createdAt: Date(),
             content: .init(text: text, imageURL: nil),
-            authorVotedChoice: votedChoice,
+            authorVotedChoice: summary.myChoice,
             visibility: visibility,
-            isPrivate: false
+            isHidden: false
         ))
         try await self.summaryRepository.increaseCommentCount(id: shouldIBuyID)
     }

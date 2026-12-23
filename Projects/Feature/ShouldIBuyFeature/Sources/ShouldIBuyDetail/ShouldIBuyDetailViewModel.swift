@@ -2,9 +2,7 @@ import Combine
 import Foundation
 import Observation
 
-import GroupDomain
 import ShouldIBuyDomain
-import UserDomain
 
 // MARK: - ShouldIBuyDetailViewModel
 
@@ -44,9 +42,6 @@ public final class ShouldIBuyDetailViewModel {
         observeSummary: any ObserveSummaryUseCase,
         loadSummary: any LoadSummaryUseCase,
         vote: any VoteUseCase,
-        fetchUserProfile: any FetchUserProfileUseCase,
-        fetchUserProfiles: any FetchUserProfilesUseCase,
-        fetchCommonGroups: any FetchCommonGroupsUseCase,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase
     ) {
@@ -55,13 +50,10 @@ public final class ShouldIBuyDetailViewModel {
         self.loadSummary = loadSummary
         self.post = ShouldIBuyPostViewModel(
             id: id,
-            vote: vote,
-            fetchUserProfile: fetchUserProfile
+            vote: vote
         )
         self.comments = ShouldIBuyCommentsViewModel(
             id: id,
-            fetchUserProfiles: fetchUserProfiles,
-            fetchCommonGroups: fetchCommonGroups,
             fetchComments: fetchComments,
             postComment: postComment
         )
