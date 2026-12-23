@@ -7,6 +7,7 @@ import TransactionDomain
 // MARK: - DailyTransactionsCard
 
 /// 선택 날짜의 지출 합계와 내역 목록. 수입은 절취선 아래 따로 구역을 두고 합계에는 더하지 않는다.
+/// 수입만 있는 날은 지출 목록 구역 없이 합계 바로 아래에 수입 구역이 온다.
 struct DailyTransactionsCard: View {
 
     /// 그날 내역을 어디까지 불러왔는지와 불러온 내역. `loaded`가 아니면 합계와 목록 대신 안내 문구를 보여 준다.
@@ -27,7 +28,9 @@ struct DailyTransactionsCard: View {
             case let .loaded(expenses, incomes):
                 if expenses.isEmpty, incomes.isEmpty {
                     self.emptyState
-                } else {
+                }
+
+                if !expenses.isEmpty {
                     self.rows(expenses)
                 }
 
