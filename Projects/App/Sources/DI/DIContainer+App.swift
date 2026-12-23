@@ -90,6 +90,13 @@ extension DIContainer {
                 shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
             )
         }
+
+        self.register((any DeleteCommentUseCase).self) { container in
+            DeleteCommentUseCaseImpl(
+                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
+                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
+            )
+        }
     }
 
     /// 화면 상태를 등록한다.
@@ -114,6 +121,7 @@ extension DIContainer {
                         vote: container.resolve((any VoteUseCase).self),
                         fetchComments: container.resolve((any FetchCommentsUseCase).self),
                         postComment: container.resolve((any PostCommentUseCase).self),
+                        deleteComment: container.resolve((any DeleteCommentUseCase).self),
                         closeVote: container.resolve((any CloseVoteUseCase).self),
                         deleteShouldIBuy: container.resolve((any DeleteShouldIBuyUseCase).self)
                     )

@@ -46,6 +46,10 @@ private struct ShouldIBuyDemoDetailPage: View {
             vote: VoteUseCaseImpl(repository: repository),
             fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
             postComment: PostCommentUseCaseImpl(commentRepository: commentRepository, shouldIBuyRepository: repository),
+            deleteComment: DeleteCommentUseCaseImpl(
+                commentRepository: commentRepository,
+                shouldIBuyRepository: repository
+            ),
             closeVote: CloseVoteUseCaseImpl(repository: repository),
             deleteShouldIBuy: DeleteShouldIBuyUseCaseImpl(repository: repository)
         ))

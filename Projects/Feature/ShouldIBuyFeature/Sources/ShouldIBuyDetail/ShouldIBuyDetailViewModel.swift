@@ -47,6 +47,7 @@ public final class ShouldIBuyDetailViewModel {
         vote: any VoteUseCase,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase,
+        deleteComment: any DeleteCommentUseCase,
         closeVote: any CloseVoteUseCase,
         deleteShouldIBuy: any DeleteShouldIBuyUseCase
     ) {
@@ -60,7 +61,8 @@ public final class ShouldIBuyDetailViewModel {
         self.comments = ShouldIBuyCommentsViewModel(
             id: id,
             fetchComments: fetchComments,
-            postComment: postComment
+            postComment: postComment,
+            deleteComment: deleteComment
         )
         self.manage = ShouldIBuyManageViewModel(
             id: id,
