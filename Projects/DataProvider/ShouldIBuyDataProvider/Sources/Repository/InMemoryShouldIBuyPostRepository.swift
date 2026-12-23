@@ -1,5 +1,6 @@
 import Foundation
 
+import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyPostRepository
@@ -18,14 +19,32 @@ public actor InMemoryShouldIBuyPostRepository {
     /// 카드에 생략된 사진과 링크, 전체 공개 대상을 유지한다.
     private var submissions: [String: VoteSubmission] = [:]
 
-    /// 샘플 글을 들고 시작한다.
-    public init() {
-        self.init(posts: Self.samplePosts)
+    /// 등록 시 그룹 홈 카드에 필요한 그룹 정보를 조회한다.
+    private let groupRepository: (any GroupRepository)?
+
+    /// 샘플 글로 시작하며 작성 화면에서는 그룹 홈과 그룹 저장소를 공유한다.
+    public init(groupRepository: (any GroupRepository)? = nil) {
+        self.init(posts: Self.samplePosts, groupRepository: groupRepository)
     }
 
     /// 처음 글 목록을 받아 만든다.
-    public init(posts: [ShouldIBuyPost]) {
+    public init(posts: [ShouldIBuyPost], groupRepository: (any GroupRepository)? = nil) {
+        self.groupRepository = groupRepository
         self.posts = posts
+    }
+
+    /// 작성 화면과 같은 가입 목록 순서로 대표 그룹을 정한다.
+    private func representativeGroup(for audience: VoteAudience) async throws -> GroupSummary? {
+        guard !audience.ids.isEmpty else {
+            return nil
+        }
+
+        guard let groups = try await self.groupRepository?.fetchMyGroups(),
+              audience.ids.isSubset(of: groups.map(\.id)) else {
+            throw InMemoryShouldIBuyPostRepositoryError.groupUnavailable
+        }
+
+        return groups.first { audience.ids.contains($0.id) }
     }
 
     /// 글의 위치를 찾는다. 없으면 오류를 던진다.
@@ -71,16 +90,16 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
 
     /// 그룹 홈은 첫 사진과 대표 그룹만 보여 준다.
     public func create(_ submission: VoteSubmission) async throws -> ShouldIBuyPost {
+        let group = try await self.representativeGroup(for: submission.audience)
         let id = UUID().uuidString
         let url = try submission.photos.first.map { data in
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(id + ".jpg")
             try data.write(to: file, options: .atomic)
             return file
         }
-        let group = submission.groups.keys.sorted().first
         let post = ShouldIBuyPost(id: id, author: .init(id: "me", nickname: "나", profileImageURL: nil),
-                                  groupID: group ?? "community",
-                                  groupName: group.flatMap { submission.groups[$0] } ?? "커뮤니티",
+                                  groupID: group?.id ?? "community",
+                                  groupName: group?.name ?? "커뮤니티",
                                   commentCount: 0, voteType: .single(.init(imageURL: url, price: submission.price)),
                                   title: submission.title, content: submission.content, voteStatus: .init(
                                       firstCount: 0,
@@ -132,6 +151,9 @@ extension InMemoryShouldIBuyPostRepository: ShouldIBuyPostRepository {
 
 /// 메모리 저장소가 던지는 오류.
 enum InMemoryShouldIBuyPostRepositoryError: Error {
+
+    /// 선택한 그룹을 더 이상 조회할 수 없다.
+    case groupUnavailable
 
     /// 저장소에 없는 글이다.
     case postNotFound(postID: ShouldIBuyPost.ID)

@@ -25,7 +25,7 @@ extension DIContainer {
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
         let budgetRepository = MockBudgetRepository()
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyPostRepository = InMemoryShouldIBuyPostRepository()
+        let shouldIBuyPostRepository = InMemoryShouldIBuyPostRepository(groupRepository: groupRepository)
 
         self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any TransactionRepository).self) { _ in transactionRepository }

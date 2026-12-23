@@ -41,7 +41,7 @@ public struct ShouldIBuyCreateView: View {
             HStack(spacing: .s4) {
                 IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
                     self.editing = false
-                    guard self.viewModel.hasDraft else {
+                    guard self.viewModel.draft.hasDraft else {
                         self.dismiss()
                         return
                     }
@@ -80,14 +80,17 @@ public struct ShouldIBuyCreateView: View {
         .sheet(isPresented: self.$showingVisibility) {
             VisibilitySheet(
                 groups: self.viewModel.groups,
-                selection: self.viewModel.visibility,
+                selection: self.viewModel.draft.visibility,
                 confirm: self.viewModel.selectVisibility
             )
             .presentationBackground(Color.bgWt)
         }
         .sheet(isPresented: self.$showingDeadline) {
-            VoteDeadlineSheet(selection: self.viewModel.deadline ?? .oneDay, confirm: self.viewModel.selectDeadline)
-                .presentationBackground(Color.bgWt)
+            VoteDeadlineSheet(
+                selection: self.viewModel.draft.deadline ?? .oneDay,
+                confirm: self.viewModel.selectDeadline
+            )
+            .presentationBackground(Color.bgWt)
         }
         .alert(
             self.errorMessage ?? "",
@@ -100,26 +103,28 @@ public struct ShouldIBuyCreateView: View {
     /// 절취선은 영수증 카드가 구역 사이에 추가한다.
     private var receipt: some View {
         ReceiptCard {
-            VoteContentSection(title: Binding(get: { self.viewModel.title }, set: { self.viewModel.updateTitle($0) }),
-                               content: Binding(
-                                   get: { self.viewModel.content },
-                                   set: { self.viewModel.updateContent($0) }
-                               ))
-            ProductInputView(product: self.viewModel.product, onPrice: self.viewModel.updatePrice,
+            VoteContentSection(
+                title: Binding(get: { self.viewModel.draft.title }, set: { self.viewModel.updateTitle($0) }),
+                content: Binding(
+                    get: { self.viewModel.draft.content },
+                    set: { self.viewModel.updateContent($0) }
+                )
+            )
+            ProductInputView(product: self.viewModel.draft.product, onPrice: self.viewModel.updatePrice,
                              name: Binding(
-                                 get: { self.viewModel.product.name },
+                                 get: { self.viewModel.draft.product.name },
                                  set: { self.viewModel.updateProductName($0) }
                              ),
                              onLink: {
                                  self.linkEditor = self.viewModel.makeLinkEditor()
                              },
                              picker: PhotoPickerView(
-                                 photos: self.viewModel.product.photos,
+                                 photos: self.viewModel.draft.product.photos,
                                  onAdd: self.viewModel.addPhotos,
                                  onRemove: self.viewModel.removePhoto,
                                  isLoading: self.$loadingPhotos
                              ))
-            VoteSettingsSection(visibility: self.viewModel.visibilityTitle, deadline: self.viewModel.deadline) {
+            VoteSettingsSection(visibility: self.viewModel.visibilityTitle, deadline: self.viewModel.draft.deadline) {
                 self.editing = false
                 Task { await self.load(open: true) }
             } onDeadline: {

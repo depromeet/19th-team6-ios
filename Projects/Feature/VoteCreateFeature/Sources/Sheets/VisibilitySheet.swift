@@ -2,6 +2,7 @@ import SwiftUI
 
 import DesignSystem
 import GroupDomain
+import ShouldIBuyDomain
 
 // MARK: - VisibilitySheet
 
@@ -11,9 +12,9 @@ struct VisibilitySheet: View {
     /// 사용자가 가입한 그룹이다.
     let groups: [GroupSummary]
     /// 선택하기를 누르기 전에는 원본을 바꾸지 않는다.
-    @State var selection: VoteVisibility
+    @State var selection: VoteAudience
     /// 공개 범위를 확정한다.
-    let confirm: (VoteVisibility) -> Void
+    let confirm: (VoteAudience) -> Void
     /// 선택을 확정하거나 편집을 취소하면 창을 닫는다.
     @Environment(\.dismiss) private var dismiss
     /// 현재 너비에서 줄바꿈까지 반영한 전체 칩 높이다.
@@ -53,7 +54,9 @@ struct VisibilitySheet: View {
                 Divider()
             }
             .layoutPriority(-1)
-            Toggle(isOn: self.$selection.community) {
+            Toggle(isOn: Binding(get: { self.selection.community }, set: {
+                self.selection = VoteAudience(ids: self.selection.ids, community: $0)
+            })) {
                 VStack(alignment: .leading, spacing: .s4) {
                     Text("커뮤니티에도 올리기").typography(.body3, weight: .semibold)
                     Text("익명의 사람들도 보고 투표할 수 있어요").typography(.caption2).foregroundStyle(.textIconTertiary)
@@ -74,8 +77,7 @@ struct VisibilitySheet: View {
     private func chip(_ group: GroupSummary) -> some View {
         let selected = self.selection.ids.contains(group.id)
         return Button {
-            if selected { self.selection.ids.remove(group.id) }
-            else { self.selection.ids.insert(group.id) }
+            self.selection = self.selection.toggling(groupID: group.id)
         } label: {
             HStack(spacing: .s6) {
                 AsyncImage(url: group.thumbnailURL) { image in

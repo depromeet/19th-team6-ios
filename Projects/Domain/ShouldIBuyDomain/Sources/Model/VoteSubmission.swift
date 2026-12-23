@@ -5,7 +5,7 @@ import Foundation
 /// 작성자가 등록을 확정한 단일 상품 투표다.
 public struct VoteSubmission: Sendable {
 
-    /// 그룹 홈에 표시할 제목이다.
+    /// 작성자가 등록한 질문이다.
     public let title: String
     /// 공백과 줄바꿈만으로는 등록할 수 없는 필수 본문이다.
     public let content: String
@@ -17,10 +17,8 @@ public struct VoteSubmission: Sendable {
     public let price: Int
     /// 첨부하지 않으면 nil이다.
     public let link: URL?
-    /// 공개할 그룹의 식별자와 표시 이름이다.
-    public let groups: [String: String]
-    /// 커뮤니티에도 게시할지 나타낸다.
-    public let community: Bool
+    /// 등록할 그룹의 식별자와 커뮤니티 공개 여부를 담는다.
+    public let audience: VoteAudience
     /// 등록 시점에 계산한 마감 시각이다.
     public let closesAt: Date
 
@@ -32,26 +30,27 @@ public struct VoteSubmission: Sendable {
         productName: String? = nil,
         price: Int,
         link: URL?,
-        groups: [String: String],
-        community: Bool,
+        audience: VoteAudience,
         duration: VoteDuration,
         now: Date = Date()
     ) {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = productName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              price > 0, !groups.isEmpty || community else {
+        guard Self.isValid(title: title, content: content, price: price, audience: audience) else {
             return nil
         }
 
         self.title = title
         self.content = content
         self.photos = photos
-        self.productName = name?.isEmpty == true ? nil : name
+        self.productName = productName
         self.price = price
         self.link = link
-        self.groups = groups
-        self.community = community
+        self.audience = audience
         self.closesAt = duration.closingDate(from: now)
+    }
+
+    /// 등록 가능한 질문인지 검사한다. 검사만 할 때는 마감 시각을 계산하지 않는다.
+    public static func isValid(title: String, content: String, price: Int, audience: VoteAudience) -> Bool {
+        title.contains { !$0.isWhitespace } && content.contains { !$0.isWhitespace }
+            && price > 0 && audience.isValid
     }
 }

@@ -11,7 +11,17 @@ import VoteCreateFeature
 struct VoteCreateFeatureDemoApp: App {
 
     /// 등록한 글을 유지하는 저장소다.
-    private let repository = InMemoryShouldIBuyPostRepository()
+    private let repository: InMemoryShouldIBuyPostRepository
+    /// 작성 화면과 저장소가 같은 그룹 목록을 사용한다.
+    private let groups: InMemoryGroupRepository
+
+    /// 앱과 동일하게 그룹 저장소를 한 번만 만든다.
+    init() {
+        let groups = InMemoryGroupRepository()
+        self.groups = groups
+        self.repository = InMemoryShouldIBuyPostRepository(groupRepository: groups)
+    }
+
     /// 화면을 닫으면 새 글을 시작할 수 있다.
     @State private var composer: VoteCreateViewModel?
     /// 등록 결과를 확인할 수 있는 제목이다.
@@ -39,7 +49,7 @@ struct VoteCreateFeatureDemoApp: App {
     /// 새 작성 상태를 만들고 등록 저장소는 유지한다.
     private func startWriting() {
         self.composer = VoteCreateViewModel(
-            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: InMemoryGroupRepository()),
+            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: self.groups),
             createShouldIBuy: CreateShouldIBuyUseCaseImpl(repository: self.repository),
             fetchPreview: FetchProductPreviewUseCaseImpl(repository: LinkPresentationPreviewRepository())
         )
