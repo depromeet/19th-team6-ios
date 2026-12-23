@@ -24,7 +24,10 @@ extension DIContainer {
     private func registerRepositories() {
         let transactionRepository = MockTransactionRepository()
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
-        let budgetRepository = MockBudgetRepository()
+        let budgetRepository = MockBudgetRepository(
+            transactionRepository: transactionRepository,
+            categoryRepository: categoryRepository
+        )
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
         let profileRepository = InMemoryUserProfileRepository()
@@ -39,18 +42,8 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
-        self.register((any FetchMonthlyDailySummariesUseCase).self) { container in
-            FetchMonthlyDailySummariesUseCaseImpl(
-                transactionRepository: container.resolve((any TransactionRepository).self),
-                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
-            )
-        }
-
-        self.register((any FetchMonthlyAchievementUseCase).self) { container in
-            FetchMonthlyAchievementUseCaseImpl(
-                fetchMonthlyDailySummaries: container.resolve((any FetchMonthlyDailySummariesUseCase).self),
-                budgetRepository: container.resolve((any BudgetRepository).self)
-            )
+        self.register((any FetchDailyAchievementsUseCase).self) { container in
+            FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
         self.register((any FetchDailyTransactionsUseCase).self) { container in
@@ -81,7 +74,7 @@ extension DIContainer {
     private func registerViewModels() {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
-                fetchMonthlyAchievement: container.resolve((any FetchMonthlyAchievementUseCase).self),
+                fetchDailyAchievements: container.resolve((any FetchDailyAchievementsUseCase).self),
                 fetchDailyTransactions: container.resolve((any FetchDailyTransactionsUseCase).self)
             )
         }

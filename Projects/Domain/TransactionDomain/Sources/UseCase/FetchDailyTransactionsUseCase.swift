@@ -13,10 +13,10 @@ public protocol FetchDailyTransactionsUseCase: Sendable {
 
 // MARK: - FetchDailyTransactionsUseCaseImpl
 
-/// 내역과 카테고리를 각 Repository에서 받아 묶는 구현.
+/// 그날이 속한 달의 내역과 카테고리를 각 Repository에서 받아, 그날 내역만 골라 묶는 구현.
 public struct FetchDailyTransactionsUseCaseImpl {
 
-    /// 그날의 내역을 가져오는 곳.
+    /// 그날이 속한 달의 내역을 가져오는 곳.
     private let transactionRepository: any TransactionRepository
 
     /// 내역에 붙일 카테고리 목록을 가져오는 곳.
@@ -37,15 +37,18 @@ public struct FetchDailyTransactionsUseCaseImpl {
 extension FetchDailyTransactionsUseCaseImpl: FetchDailyTransactionsUseCase {
 
     public func execute(date: Date) async throws -> [CategorizedTransaction] {
-        guard let interval = Calendar.gregorian.dateInterval(of: .day, for: date) else {
+        let components = Calendar.gregorian.dateComponents([.year, .month], from: date)
+        guard let year = components.year, let month = components.month else {
             return []
         }
 
-        async let transactions = self.transactionRepository.fetchTransactions(in: interval)
+        async let transactions = self.transactionRepository.fetchMonthlyTransactions(year: year, month: month)
         async let categories = self.categoryRepository.fetchCategories()
 
         let (fetchedTransactions, fetchedCategories) = try await (transactions, categories)
 
-        return CategorizedTransaction.make(fetchedTransactions, categories: fetchedCategories)
+        let dailyTransactions = fetchedTransactions.filter { Calendar.gregorian.isDate($0.date, inSameDayAs: date) }
+
+        return CategorizedTransaction.make(dailyTransactions, categories: fetchedCategories)
     }
 }

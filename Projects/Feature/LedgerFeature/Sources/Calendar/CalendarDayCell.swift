@@ -34,8 +34,8 @@ struct CalendarDayCell: View {
     /// 고른 날짜인지. 고르면 날짜 표시 모양을 따라 바깥에 링을 두른다.
     let isSelected: Bool
 
-    /// 그날 요약. 불러오기 전이면 `nil`.
-    let summary: DailyAchievement?
+    /// 그날의 합계와 달성 결과. 불러오기 전이면 `nil`.
+    let achievement: DailyAchievement?
 
     var body: some View {
         VStack(spacing: .s2) {
@@ -47,14 +47,14 @@ struct CalendarDayCell: View {
                     }
                 }
 
-            if self.style != .future, let summary = self.summary?.summary {
+            if self.style != .future, let achievement = self.achievement {
                 VStack(spacing: 0) {
-                    Text(AmountFormat.expense(summary.expense))
+                    Text(AmountFormat.expense(achievement.expense))
                         .typography(.caption3, weight: .medium)
                         .foregroundStyle(.textIconSecondary)
 
-                    if summary.income > 0 {
-                        Text(AmountFormat.compactIncome(summary.income))
+                    if achievement.income > 0 {
+                        Text(AmountFormat.compactIncome(achievement.income))
                             .typography(.caption3, weight: .semibold)
                             .foregroundStyle(.brand600)
                     }
