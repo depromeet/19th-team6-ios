@@ -74,8 +74,9 @@ private extension InMemoryShouldIBuyCommentRepository {
             isPostAuthor: author.profile.id == post?.shouldIBuy.author.id,
             authorGroups: isPrivate ? [] : author.groups(
                 in: post?.shouldIBuy.groupIDs ?? [],
-                isMyPost: post?.shouldIBuy.author.id == SampleMember.me.profile.id
+                isMyPost: post?.isMine ?? false
             ),
+            isMine: author.profile.id == SampleMember.me.profile.id,
             shouldIBuyID: shouldIBuyID,
             createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
             content: isPrivate ? nil : .init(text: text, imageURL: imageURL),

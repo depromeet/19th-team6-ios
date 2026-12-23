@@ -164,6 +164,7 @@ private enum Constants {
             author: .init(id: "u", nickname: "지우", imageURL: nil),
             isPostAuthor: false,
             authorGroups: [],
+            isMine: true,
             shouldIBuyID: "p",
             createdAt: .now.addingTimeInterval(-3600),
             content: .init(text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때", imageURL: nil),

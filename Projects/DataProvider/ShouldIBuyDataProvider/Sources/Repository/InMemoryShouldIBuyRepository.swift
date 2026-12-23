@@ -43,6 +43,7 @@ public actor InMemoryShouldIBuyRepository {
         }
         self.subject.value[index] = ShouldIBuySummary(
             shouldIBuy: shouldIBuy,
+            isMine: summary.isMine,
             myChoice: newChoice,
             commentCount: summary.commentCount
         )
@@ -71,6 +72,7 @@ extension InMemoryShouldIBuyRepository {
         let summary = self.subject.value[index]
         self.subject.value[index] = ShouldIBuySummary(
             shouldIBuy: summary.shouldIBuy,
+            isMine: summary.isMine,
             myChoice: summary.myChoice,
             commentCount: summary.commentCount + 1
         )
