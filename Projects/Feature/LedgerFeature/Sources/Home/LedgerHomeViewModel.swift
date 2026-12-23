@@ -2,6 +2,7 @@ import Foundation
 import Observation
 
 import BudgetDomain
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - LedgerHomeViewModel
@@ -68,7 +69,7 @@ public final class LedgerHomeViewModel {
     public init(
         fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
         fetchDailyTransactions: any FetchDailyTransactionsUseCase,
-        calendar: Calendar = .current,
+        calendar: Calendar = .gregorian,
         now: Date = Date()
     ) {
         self.fetchMonthlyAchievement = fetchMonthlyAchievement
