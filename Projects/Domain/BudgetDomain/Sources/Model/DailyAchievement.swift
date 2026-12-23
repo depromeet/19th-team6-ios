@@ -14,7 +14,8 @@ public struct DailyAchievement: Sendable {
     /// 그날 수입 합계(원).
     public let income: Int
 
-    /// 하루 목표를 지켰는지. 그 달 목표가 없으면 `nil`. 오늘과 미래 날짜를 어떻게 보여 줄지는 화면이 정한다.
+    /// 하루 목표를 지켰는지. 그 달 목표가 없으면 `nil`.
+    /// 기록이 없는 날은 지출 0원으로 판정해서 미래 날짜도 `true`일 수 있다. 오늘과 미래 날짜를 어떻게 보여 줄지는 화면이 정한다.
     public let isAchieved: Bool?
 
     /// 하루 달성 결과를 만든다.
