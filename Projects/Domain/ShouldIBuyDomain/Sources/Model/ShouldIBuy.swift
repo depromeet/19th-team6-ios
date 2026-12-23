@@ -14,6 +14,9 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     /// 공유한 그룹 ID.
     public let groupIDs: Set<String>
 
+    /// 커뮤니티에도 공개하는지 나타낸다.
+    public let isPublic: Bool
+
     /// 올린 시각.
     public let createdAt: Date
 
@@ -31,6 +34,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
         id: String,
         authorID: String,
         groupIDs: Set<String>,
+        isPublic: Bool = false,
         createdAt: Date,
         title: String,
         content: String,
@@ -39,6 +43,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
         self.id = id
         self.authorID = authorID
         self.groupIDs = groupIDs
+        self.isPublic = isPublic
         self.createdAt = createdAt
         self.title = title
         self.content = content

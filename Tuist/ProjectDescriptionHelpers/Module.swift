@@ -26,16 +26,25 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
+    /// 사용자 프로필의 모델과 규약.
+    case userDomain = "UserDomain"
+
     /// 그룹 홈 화면을 담는 기능 모듈.
     case groupHomeFeature = "GroupHomeFeature"
     /// 투표 작성 화면을 제공한다.
     case voteCreateFeature = "VoteCreateFeature"
+
+    /// 살까말까 상세 화면을 담는 기능 모듈.
+    case shouldIBuyFeature = "ShouldIBuyFeature"
 
     /// ShouldIBuyDomain 규약의 구현.
     case shouldIBuyDataProvider = "ShouldIBuyDataProvider"
 
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
+
+    /// UserDomain 규약의 구현.
+    case userDataProvider = "UserDataProvider"
 
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
@@ -46,18 +55,21 @@ public enum Module: String {
     /// 여러 모듈이 같이 쓰는 Foundation·Swift 표준 타입의 익스텐션. 그 밖의 것(도메인 개념, UI, 우리 모듈 타입의 익스텐션)은 넣지 않는다.
     case foundationExtension = "FoundationExtension"
 
+    /// 서버 API를 부르는 통로(요청 만들기, 토큰 붙이기, 응답에서 `data` 값 꺼내기). DataProvider만 의존하고, 도메인 모델은 모른다.
+    case network = "Network"
+
     /// 모듈 프로젝트가 들어 있는 `Projects/` 아래 계층 폴더 이름입니다. 어느 계층에도 속하지 않는 모듈은 `nil`입니다.
     var layer: String? {
         switch self {
-        case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain:
+        case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .ledgerFeature, .groupHomeFeature, .voteCreateFeature:
+        case .ledgerFeature, .groupHomeFeature, .voteCreateFeature, .shouldIBuyFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"
-        case .foundationExtension:
+        case .foundationExtension, .network:
             nil
         }
     }

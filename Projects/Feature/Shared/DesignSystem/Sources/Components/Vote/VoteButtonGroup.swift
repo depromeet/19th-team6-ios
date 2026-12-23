@@ -2,11 +2,21 @@ import SwiftUI
 
 // MARK: - VoteButtonGroup
 
-/// 투표 버튼 두 개.
+/// 투표 버튼 두 개. 가운데 얇은 틈만 두고 한 알약처럼 이어지며, 바깥쪽 모서리만 둥글다.
 public struct VoteButtonGroup: View {
 
     /// 버튼 하나에 보여 줄 값.
     public struct Item: Sendable {
+
+        /// 선택했을 때의 배경 톤.
+        public enum Tone: Sendable {
+
+            /// 초록.
+            case green
+
+            /// 빨강.
+            case red
+        }
 
         /// 버튼 글자.
         let title: String
@@ -17,11 +27,15 @@ public struct VoteButtonGroup: View {
         /// 버튼 숫자.
         let count: Int
 
+        /// 선택했을 때의 배경 톤.
+        let tone: Tone
+
         /// 버튼에 보여 줄 값을 만든다.
-        public init(title: String, icon: Icon? = nil, count: Int) {
+        public init(title: String, icon: Icon? = nil, count: Int, tone: Tone = .green) {
             self.title = title
             self.icon = icon
             self.count = count
+            self.tone = tone
         }
     }
 
@@ -65,7 +79,7 @@ public struct VoteButtonGroup: View {
     public var body: some View {
         GeometryReader { proxy in
             let widths = self.buttonWidths(totalWidth: proxy.size.width)
-            HStack(spacing: .s8) {
+            HStack(spacing: Constants.gap) {
                 self.button(.left, width: widths.left)
                 self.button(.right, width: widths.right)
             }
@@ -79,7 +93,7 @@ public struct VoteButtonGroup: View {
 
     /// 두 버튼의 너비.
     private func buttonWidths(totalWidth: CGFloat) -> (left: CGFloat, right: CGFloat) {
-        let availableWidth = max(totalWidth - Space.s8.rawValue, 0)
+        let availableWidth = max(totalWidth - Constants.gap, 0)
         let totalCount = self.left.count + self.right.count
         guard self.selection != nil, totalCount > 0 else {
             return (availableWidth / 2, availableWidth / 2)
@@ -95,7 +109,7 @@ public struct VoteButtonGroup: View {
 
     /// 투표 버튼 하나.
     private func button(_ side: Side, width: CGFloat) -> some View {
-        let item = side == .left ? self.left : self.right
+        let item = self.item(side)
         let isSelected = self.selection == side
         let isUnselected = self.selection != nil && !isSelected
         return Button {
@@ -117,12 +131,23 @@ public struct VoteButtonGroup: View {
             .fixedSize()
             .foregroundStyle(self.foreground(side))
             .frame(width: width, height: Constants.height)
-            .background(self.background(side), in: .capsule)
-            .contentShape(.capsule)
+            .background(self.background(side), in: self.shape(side))
+            .contentShape(self.shape(side))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(self.selection == nil ? Text(item.title) : Text("\(item.title) \(item.count)표"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 버튼 모양. 바깥쪽 모서리만 둥글고 가운데 쪽은 각져 있다.
+    private func shape(_ side: Side) -> UnevenRoundedRectangle {
+        let outer = Constants.height / 2
+        return UnevenRoundedRectangle(
+            topLeadingRadius: side == .left ? outer : 0,
+            bottomLeadingRadius: side == .left ? outer : 0,
+            bottomTrailingRadius: side == .right ? outer : 0,
+            topTrailingRadius: side == .right ? outer : 0
+        )
     }
 
     /// 글자 · 아이콘 색.
@@ -138,11 +163,21 @@ public struct VoteButtonGroup: View {
         guard self.selection == side else {
             return .bgSecondary
         }
+        switch self.item(side).tone {
+        case .green:
+            return .brand500
+        case .red:
+            return Constants.redBackground
+        }
+    }
+
+    /// 자리에 놓인 버튼의 값.
+    private func item(_ side: Side) -> Item {
         switch side {
         case .left:
-            return .brand500
+            self.left
         case .right:
-            return Constants.rightSelectedBackground
+            self.right
         }
     }
 }
@@ -157,6 +192,9 @@ private extension VoteButtonGroup {
         /// 버튼의 높이.
         static let height = 48.0
 
+        /// 두 버튼 사이의 틈.
+        static let gap: CGFloat = Space.s2.rawValue
+
         /// 아이콘 버튼의 최소 너비.
         static let iconMinWidth = 80.0
 
@@ -166,8 +204,8 @@ private extension VoteButtonGroup {
         /// 애니메이션 시간(초).
         static let animationDuration = 0.25
 
-        /// Figma 변수가 없는 값: 오른쪽을 선택한 버튼의 빨강 #EA5455.
-        static let rightSelectedBackground = Color(red: 234 / 255, green: 84 / 255, blue: 85 / 255)
+        /// Figma 변수가 없는 값: 빨강 톤 버튼을 선택했을 때의 배경 #EA5455.
+        static let redBackground = Color(red: 234 / 255, green: 84 / 255, blue: 85 / 255)
     }
 }
 
@@ -193,8 +231,8 @@ private extension VoteButtonGroup {
     VStack(spacing: .s16) {
         VoteButtonGroup(
             left: .init(title: "사", icon: .like, count: 3),
-            right: .init(title: "사지마", icon: .dislike, count: 1),
-            selection: .left
+            right: .init(title: "사지마", icon: .dislike, count: 1, tone: .red),
+            selection: .right
         ) { _ in }
         VoteButtonGroup(
             left: .init(title: "A", count: 1),

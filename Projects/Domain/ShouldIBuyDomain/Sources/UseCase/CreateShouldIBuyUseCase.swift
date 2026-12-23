@@ -5,8 +5,8 @@ import Foundation
 /// 단일 상품 투표를 등록한다.
 public protocol CreateShouldIBuyUseCase: Sendable {
 
-    /// 등록된 그룹 홈 카드를 돌려준다.
-    func execute(_ submission: VoteSubmission) async throws -> ShouldIBuyPost
+    /// 작성한 투표를 저장한다.
+    func execute(_ submission: VoteSubmission) async throws
 }
 
 // MARK: - CreateShouldIBuyUseCaseImpl
@@ -15,10 +15,10 @@ public protocol CreateShouldIBuyUseCase: Sendable {
 public struct CreateShouldIBuyUseCaseImpl {
 
     /// 등록한 글과 기존 글의 투표 상태를 보관한다.
-    private let repository: any ShouldIBuyPostRepository
+    private let repository: any ShouldIBuyRepository
 
     /// 앱에서 사용하는 글 저장소를 받는다.
-    public init(repository: any ShouldIBuyPostRepository) {
+    public init(repository: any ShouldIBuyRepository) {
         self.repository = repository
     }
 }
@@ -28,7 +28,7 @@ public struct CreateShouldIBuyUseCaseImpl {
 extension CreateShouldIBuyUseCaseImpl: CreateShouldIBuyUseCase {
 
     /// 작성자가 확정한 투표를 저장한다.
-    public func execute(_ submission: VoteSubmission) async throws -> ShouldIBuyPost {
+    public func execute(_ submission: VoteSubmission) async throws {
         try await self.repository.create(submission)
     }
 }

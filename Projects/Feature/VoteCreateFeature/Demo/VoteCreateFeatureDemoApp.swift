@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 import GroupDataProvider
@@ -11,7 +12,7 @@ import VoteCreateFeature
 struct VoteCreateFeatureDemoApp: App {
 
     /// 등록한 글을 유지하는 저장소다.
-    private let repository: InMemoryShouldIBuyPostRepository
+    private let repository: InMemoryShouldIBuyRepository
     /// 작성 화면과 저장소가 같은 그룹 목록을 사용한다.
     private let groups: InMemoryGroupRepository
 
@@ -19,7 +20,7 @@ struct VoteCreateFeatureDemoApp: App {
     init() {
         let groups = InMemoryGroupRepository()
         self.groups = groups
-        self.repository = InMemoryShouldIBuyPostRepository(groupRepository: groups)
+        self.repository = InMemoryShouldIBuyRepository()
     }
 
     /// 화면을 닫으면 새 글을 시작할 수 있다.
@@ -39,8 +40,10 @@ struct VoteCreateFeatureDemoApp: App {
                 if self.title.isEmpty && self.composer == nil {
                     self.startWriting()
                 }
+            }.onReceive(self.repository.summariesPublisher().receive(on: RunLoop.main)) { summaries in
+                self.title = summaries.first?.shouldIBuy.title ?? ""
             }.fullScreenCover(item: self.$composer) { model in
-                ShouldIBuyCreateView(viewModel: model) { self.title = $0.title }
+                ShouldIBuyCreateView(viewModel: model)
                     .id(model.id)
             }
         }

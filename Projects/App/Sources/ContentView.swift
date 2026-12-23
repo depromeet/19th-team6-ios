@@ -59,7 +59,7 @@ struct ContentView: View {
         }
         .tint(.textIconPrimaryBk)
         .fullScreenCover(item: self.$composer) { model in
-            ShouldIBuyCreateView(viewModel: model, onPublish: self.groupHomeViewModel.showPublishedPost)
+            ShouldIBuyCreateView(viewModel: model)
                 .id(model.id)
         }
         .environment(\.showToast, self.showToast)

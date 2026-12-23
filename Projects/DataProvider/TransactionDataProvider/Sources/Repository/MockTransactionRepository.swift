@@ -1,5 +1,6 @@
 import Foundation
 
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - MockTransactionRepository
@@ -25,9 +26,9 @@ public actor MockTransactionRepository {
     /// `categories`에서 이름으로 카테고리를 찾아 가리킨다.
     private static func sampleTransactions(
         categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
-        now: Date = Date(),
-        calendar: Calendar = .current
+        now: Date = Date()
     ) -> [Transaction] {
+        let calendar = Calendar.gregorian
         let today = calendar.startOfDay(for: now)
         let categoryIDByName = Dictionary(categories.map { ($0.name, $0.id) }) { first, _ in first }
 

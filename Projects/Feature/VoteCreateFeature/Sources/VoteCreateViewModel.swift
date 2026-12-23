@@ -122,13 +122,14 @@ extension VoteCreateViewModel {
     var canPublish: Bool { !self.isPublishing && self.draft.isReady }
 
     /// 등록을 요청하는 순간에만 마감 시각이 있는 투표를 만든다.
-    func publish() async throws -> ShouldIBuyPost? {
+    func publish() async throws -> Bool {
         guard !self.isPublishing, let submission = self.draft.makeSubmission() else {
-            return nil
+            return false
         }
 
         self.isPublishing = true
         defer { self.isPublishing = false }
-        return try await self.createShouldIBuy.execute(submission)
+        try await self.createShouldIBuy.execute(submission)
+        return true
     }
 }

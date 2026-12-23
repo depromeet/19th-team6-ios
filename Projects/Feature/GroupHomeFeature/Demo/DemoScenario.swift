@@ -1,15 +1,15 @@
 import Foundation
 
-import GroupDataProvider
-import GroupDomain
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import UserDataProvider
+import UserDomain
 
 // MARK: - DemoScenario
 
 /// 데모 목록에서 고를 수 있는 살까말까 데이터 구성.
-enum DemoScenario: CaseIterable {
+enum DemoScenario: CaseIterable, Hashable {
 
     /// 여덟 개. page control의 5칸 모양을 확인한다.
     case eight
@@ -24,14 +24,14 @@ enum DemoScenario: CaseIterable {
     case empty
 
     /// 구성에 해당하는 살까말까.
-    var posts: [ShouldIBuyPost] {
+    var summaries: [ShouldIBuySummary] {
         switch self {
         case .eight:
-            InMemoryShouldIBuyPostRepository.samplePosts
+            InMemoryShouldIBuyRepository.sampleSummaries
         case .many:
-            Array(InMemoryShouldIBuyPostRepository.samplePosts.prefix(3))
+            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(3))
         case .single:
-            Array(InMemoryShouldIBuyPostRepository.samplePosts.prefix(1))
+            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(1))
         case .empty:
             []
         }
@@ -41,21 +41,33 @@ enum DemoScenario: CaseIterable {
     var title: String {
         switch self {
         case .eight, .many, .single:
-            "카드 \(self.posts.count.formatted())개"
+            "카드 \(self.summaries.count.formatted())개"
         case .empty:
             "카드 없음"
         }
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
-    /// 그룹과 글은 각각 메모리 저장소에 넣는다. 글의 가져오기 · 투표 UseCase는 같은 글 저장소를 쓴다.
+    @MainActor
     func makeViewModel() -> GroupHomeViewModel {
-        let groupRepository = InMemoryGroupRepository()
-        let postRepository = InMemoryShouldIBuyPostRepository(posts: self.posts)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
+        let profileRepository = InMemoryUserProfileRepository()
+
         return GroupHomeViewModel(
-            fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: groupRepository),
-            fetchVotingPosts: FetchVotingPostsUseCaseImpl(repository: postRepository),
-            vote: VoteUseCaseImpl(repository: postRepository)
+            observeVotingSummaries: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            loadVotingSummaries: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
+            vote: VoteUseCaseImpl(repository: shouldIBuyRepository)
         )
+    }
+}
+
+// MARK: - Identifiable
+
+extension DemoScenario: Identifiable {
+
+    /// 목록 식별자.
+    var id: Self {
+        self
     }
 }

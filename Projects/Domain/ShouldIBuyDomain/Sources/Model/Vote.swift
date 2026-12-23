@@ -64,17 +64,21 @@ public extension Vote {
         /// 가격(원).
         public let price: Int
 
-        /// 상품 사진 주소.
-        public let imageURL: URL?
+        /// 작성자가 입력한 상품명.
+        public let name: String?
+
+        /// 상품 사진 주소. 보여 줄 순서대로이고, 없으면 빈 배열이다.
+        public let imageURLs: [URL]
 
         /// 상품 링크.
         public let link: URL?
 
         /// 상품을 만든다.
-        public init(id: String, price: Int, imageURL: URL?, link: URL?) {
+        public init(id: String, price: Int, imageURLs: [URL], link: URL?, name: String? = nil) {
             self.id = id
             self.price = price
-            self.imageURL = imageURL
+            self.name = name
+            self.imageURLs = imageURLs
             self.link = link
         }
     }

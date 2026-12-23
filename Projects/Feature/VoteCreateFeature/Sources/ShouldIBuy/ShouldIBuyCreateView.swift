@@ -10,8 +10,6 @@ public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
     private let viewModel: VoteCreateViewModel
-    /// 등록 성공 후 그룹 홈에 글을 전달한다.
-    private let onPublish: (ShouldIBuyPost) -> Void
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -29,10 +27,9 @@ public struct ShouldIBuyCreateView: View {
     /// 시트를 열기 전에 키보드를 닫는다.
     @FocusState private var editing: Bool
 
-    /// 앱에서 주입한 작성 상태와 등록 후 동작을 받는다.
-    public init(viewModel: VoteCreateViewModel, onPublish: @escaping (ShouldIBuyPost) -> Void) {
+    /// 앱에서 주입한 작성 상태를 받는다.
+    public init(viewModel: VoteCreateViewModel) {
         self.viewModel = viewModel
-        self.onPublish = onPublish
     }
 
     /// 상단 제목과 등록 버튼을 고정하고 영수증만 스크롤한다.
@@ -147,8 +144,7 @@ public struct ShouldIBuyCreateView: View {
     /// 등록에 실패하면 작성한 내용을 유지한다.
     private func publish() async {
         do {
-            if let post = try await self.viewModel.publish() {
-                self.onPublish(post)
+            if try await self.viewModel.publish() {
                 self.dismiss()
             }
         } catch {

@@ -8,6 +8,8 @@ import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
 import TransactionDomain
+import UserDataProvider
+import UserDomain
 import VoteCreateFeature
 
 extension DIContainer {
@@ -25,14 +27,16 @@ extension DIContainer {
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
         let budgetRepository = MockBudgetRepository()
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyPostRepository = InMemoryShouldIBuyPostRepository(groupRepository: groupRepository)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository()
+        let profileRepository = InMemoryUserProfileRepository()
 
         self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
-        self.register((any ShouldIBuyPostRepository).self) { _ in shouldIBuyPostRepository }
+        self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
+        self.register((any UserProfileRepository).self) { _ in profileRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -58,22 +62,30 @@ extension DIContainer {
             )
         }
 
-        self.register((any FetchMyGroupsUseCase).self) { container in
-            FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        self.register((any ObserveVotingSummariesUseCase).self) { container in
+            ObserveVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
-        self.register((any FetchVotingPostsUseCase).self) { container in
-            FetchVotingPostsUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+        self.register((any LoadVotingSummariesUseCase).self) { container in
+            LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any FetchMyGroupsUseCase).self) { container in
+            FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
         }
 
         self.register((any FetchProductPreviewUseCase).self) { container in
             FetchProductPreviewUseCaseImpl(repository: container.resolve((any ProductPreviewRepository).self))
         }
         self.register((any CreateShouldIBuyUseCase).self) { container in
-            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
         self.register((any VoteUseCase).self) { container in
-            VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyPostRepository).self))
+            VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any FetchUserProfilesUseCase).self) { container in
+            FetchUserProfilesUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
         }
     }
 
@@ -93,8 +105,9 @@ extension DIContainer {
         }
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
-                fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
-                fetchVotingPosts: container.resolve((any FetchVotingPostsUseCase).self),
+                observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
+                loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
+                fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
                 vote: container.resolve((any VoteUseCase).self)
             )
         }

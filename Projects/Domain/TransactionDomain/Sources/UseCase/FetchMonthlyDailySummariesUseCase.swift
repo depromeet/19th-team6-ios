@@ -22,18 +22,13 @@ public struct FetchMonthlyDailySummariesUseCaseImpl {
     /// 내역이 지출인지 수입인지 가리기 위한 카테고리 목록을 가져오는 곳.
     private let categoryRepository: any TransactionCategoryRepository
 
-    /// 날짜를 하루 단위로 나누는 기준.
-    private let calendar: Calendar
-
     /// 구현을 만든다.
     public init(
         transactionRepository: any TransactionRepository,
-        categoryRepository: any TransactionCategoryRepository,
-        calendar: Calendar = .current
+        categoryRepository: any TransactionCategoryRepository
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
-        self.calendar = calendar
     }
 }
 
@@ -42,8 +37,8 @@ public struct FetchMonthlyDailySummariesUseCaseImpl {
 extension FetchMonthlyDailySummariesUseCaseImpl: FetchMonthlyDailySummariesUseCase {
 
     public func execute(year: Int, month: Int) async throws -> [DailySummary] {
-        guard let interval = self.calendar.dateInterval(year: year, month: month),
-              let numberOfDays = self.calendar.numberOfDays(year: year, month: month)
+        guard let interval = Calendar.gregorian.dateInterval(year: year, month: month),
+              let numberOfDays = Calendar.gregorian.numberOfDays(year: year, month: month)
         else {
             return []
         }
@@ -57,11 +52,11 @@ extension FetchMonthlyDailySummariesUseCaseImpl: FetchMonthlyDailySummariesUseCa
         let entries = CategorizedTransaction.make(fetchedTransactions, categories: fetchedCategories)
 
         // 날짜(0시)별로 묶는다.
-        let entriesByDay = Dictionary(grouping: entries) { self.calendar.startOfDay(for: $0.transaction.date) }
+        let entriesByDay = Dictionary(grouping: entries) { Calendar.gregorian.startOfDay(for: $0.transaction.date) }
 
         // 내역이 없는 날도 빠지지 않게 1일부터 말일까지 하루씩 합계를 만든다.
         return (0 ..< numberOfDays).compactMap { offset -> DailySummary? in
-            guard let date = self.calendar.date(byAdding: .day, value: offset, to: interval.start) else {
+            guard let date = Calendar.gregorian.date(byAdding: .day, value: offset, to: interval.start) else {
                 return nil
             }
 

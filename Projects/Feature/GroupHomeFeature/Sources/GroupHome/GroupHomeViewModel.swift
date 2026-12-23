@@ -1,7 +1,9 @@
+import Combine
+import Foundation
 import Observation
 
-import GroupDomain
 import ShouldIBuyDomain
+import UserDomain
 
 // MARK: - GroupHomeViewModel
 
@@ -10,101 +12,130 @@ import ShouldIBuyDomain
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 토글에서 선택한 탭.
-    private(set) var selectedTab = GroupHomeTab.shouldIBuy
+    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기면 카드 스택이 바꾼다.
+    var currentSummaryIndex = 0
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스.
-    /// 카드를 넘기면 갱신되고, 탭을 바꿔도 유지된다.
-    var currentPostIndex = 0
+    /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
+    private(set) var summaries: [ShouldIBuySummary]?
 
-    /// 상단에 나열할 그룹.
-    private(set) var groups: [GroupSummary] = []
+    /// 불러온 작성자 프로필. 사용자 ID로 찾는다.
+    private(set) var profiles: [UserProfile.ID: UserProfile] = [:]
 
-    /// 투표 중인 살까말까.
-    private(set) var posts: [ShouldIBuyPost] = []
+    /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
+    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
-    /// 투표나 취소 응답을 기다리는 글의 식별자. 이 글의 투표 버튼 탭은 응답이 올 때까지 무시한다.
-    private var votingPostIDs: Set<ShouldIBuyPost.ID> = []
+    /// 처음 받아 오기를 시작했는지.
+    @ObservationIgnored private var didStartLoading = false
 
-    /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
-    @ObservationIgnored private var hasLoaded = false
+    /// 투표 중인 살까말까 목록을 구독하는 UseCase.
+    private let observeVotingSummaries: any ObserveVotingSummariesUseCase
 
-    /// 내 그룹을 가져오는 UseCase.
-    private let fetchMyGroups: any FetchMyGroupsUseCase
+    /// 투표 중인 살까말까 목록을 받아 오게 하는 UseCase.
+    private let loadVotingSummaries: any LoadVotingSummariesUseCase
 
-    /// 투표 중인 글을 가져오는 UseCase.
-    private let fetchVotingPosts: any FetchVotingPostsUseCase
+    /// 작성자 프로필을 가져오는 UseCase.
+    private let fetchUserProfiles: any FetchUserProfilesUseCase
 
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let vote: any VoteUseCase
 
-    /// UseCase를 받아 만든다.
+    /// UseCase를 받아 만들고, 목록 구독을 시작한다.
     public init(
-        fetchMyGroups: any FetchMyGroupsUseCase,
-        fetchVotingPosts: any FetchVotingPostsUseCase,
+        observeVotingSummaries: any ObserveVotingSummariesUseCase,
+        loadVotingSummaries: any LoadVotingSummariesUseCase,
+        fetchUserProfiles: any FetchUserProfilesUseCase,
         vote: any VoteUseCase
     ) {
-        self.fetchMyGroups = fetchMyGroups
-        self.fetchVotingPosts = fetchVotingPosts
+        self.observeVotingSummaries = observeVotingSummaries
+        self.loadVotingSummaries = loadVotingSummaries
+        self.fetchUserProfiles = fetchUserProfiles
         self.vote = vote
+        self.bind()
     }
 
-    /// 아직 안 불러왔으면 그룹과 투표 중인 글을 동시에 가져온다. 여러 번 불러도 처음 한 번만 불러온다.
+    /// 목록 구독을 시작한다.
+    private func bind() {
+        self.observeVotingSummaries.execute()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summaries in
+                self?.summariesDidChange(summaries)
+            }
+            .store(in: &self.cancellables)
+    }
+
+    /// 처음 한 번만 목록을 받아 온다.
     func loadIfNeeded() async {
-        // TODO: 서버 도입 후 불러오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
-        guard !self.hasLoaded else { return }
-        self.hasLoaded = true
+        guard !self.didStartLoading else { return }
 
-        async let fetchedGroups = self.fetchMyGroups.execute()
-        async let fetchedPosts = self.fetchVotingPosts.execute()
-
-        // TODO: 서버 도입 후 그룹과 글의 실패를 나눠 처리하기 (공통 에러 처리 논의 필요)
-        guard let result = try? await (groups: fetchedGroups, posts: fetchedPosts) else { return }
-
-        self.groups = result.groups
-        self.posts = result.posts
+        // TODO: 서버 도입 후 처음 받아 오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
+        self.didStartLoading = true
+        await self.reload()
     }
 
-    /// 탭을 고른다.
-    func selectTab(_ tab: GroupHomeTab) {
-        self.selectedTab = tab
+    /// 목록을 다시 받아 오게 한다.
+    func reload() async {
+        // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
+        try? await self.loadVotingSummaries.execute()
+    }
+
+    /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
+    private func summariesDidChange(_ summaries: [ShouldIBuySummary]) {
+        if self.summaries?.first?.shouldIBuy.id != summaries.first?.shouldIBuy.id {
+            self.currentSummaryIndex = 0
+        }
+        self.summaries = summaries
+        self.loadAuthorProfiles(in: summaries)
+    }
+
+    /// 목록의 작성자 중 아직 없는 프로필을 받는다.
+    private func loadAuthorProfiles(in summaries: [ShouldIBuySummary]) {
+        let ids = self.authorIDsWithoutProfile(in: summaries)
+        guard !ids.isEmpty else { return }
+
+        Task {
+            // TODO: 서버 도입 후 프로필 조회 실패 처리하기 (공통 에러 처리 논의 필요)
+            guard let fetchedProfiles = try? await self.fetchUserProfiles.execute(ids: ids) else { return }
+
+            for profile in fetchedProfiles {
+                self.profiles[profile.id] = profile
+            }
+        }
     }
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 응답을 기다리는 글의 선택은 무시한다. 응답을 받은 뒤 투표 현황을 바꾸고, 실패하면 아무것도 바꾸지 않는다.
-    func selectVoteOption(_ choice: VoteStatus.Choice, postID: ShouldIBuyPost.ID) async {
-        guard let post = self.posts.first(where: { $0.id == postID }),
-              self.votingPostIDs.insert(postID).inserted else { return }
-        defer { self.votingPostIDs.remove(postID) }
+    /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
+    func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
+        guard let summary = self.summary(id: id) else { return }
 
-        // TODO: 서버 도입 후 낙관적 업데이트 적용하기 (먼저 반영하고 실패하면 되돌리기)
-        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기
-        guard let status = try? await self.vote.execute(
-            postID: postID,
-            choice: choice,
-            currentChoice: post.voteStatus.myChoice
-        ),
-              let index = self.posts.firstIndex(where: { $0.id == postID }) else { return }
-
-        self.posts[index].voteStatus = status
-    }
-
-    /// 방금 등록한 글을 맨 앞에 표시한다.
-    public func showPublishedPost(_ post: ShouldIBuyPost) {
-        self.posts.removeAll { $0.id == post.id }
-        self.posts.insert(post, at: 0)
-        self.currentPostIndex = 0
-        self.selectedTab = .shouldIBuy
+        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
+        try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
     }
 }
 
-// MARK: - 페이저 표시 값
+// MARK: - 표시 값
 
 extension GroupHomeViewModel {
 
-    /// 카드 덱의 인덱스 자리에 놓을 글. 첫 글 앞이나 마지막 글 뒤면 `nil`이라 덱이 거기서 멈춘다.
-    func post(at index: Int) -> ShouldIBuyPost? {
-        self.posts.indices.contains(index) ? self.posts[index] : nil
+    /// 카드 덱의 인덱스 자리에 놓을 살까말까. 받아 오기 전이거나 범위 밖이면 `nil`이라 덱이 거기서 멈춘다.
+    func summary(at index: Int) -> ShouldIBuySummary? {
+        guard let summaries = self.summaries, summaries.indices.contains(index) else { return nil }
+
+        return summaries[index]
+    }
+}
+
+// MARK: - 목록에서 찾기
+
+extension GroupHomeViewModel {
+
+    /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
+    private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
+        self.summaries?.first { $0.shouldIBuy.id == id }
+    }
+
+    /// 목록의 작성자 중 프로필을 아직 받지 않은 사람의 ID.
+    private func authorIDsWithoutProfile(in summaries: [ShouldIBuySummary]) -> Set<UserProfile.ID> {
+        Set(summaries.map(\.shouldIBuy.authorID)).subtracting(self.profiles.keys)
     }
 }
