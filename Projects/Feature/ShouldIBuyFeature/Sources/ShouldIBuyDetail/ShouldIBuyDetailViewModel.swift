@@ -35,14 +35,14 @@ public final class ShouldIBuyDetailViewModel {
     /// 살까말까 하나를 구독하는 UseCase.
     private let observeSummary: any ObserveSummaryUseCase
 
-    /// 살까말까 하나를 다시 받아 오는 UseCase.
-    private let refreshSummary: any RefreshSummaryUseCase
+    /// 살까말까 하나를 받아 오는 UseCase.
+    private let loadSummary: any LoadSummaryUseCase
 
     /// 식별자와 UseCase를 받아 글 영역과 댓글 영역의 ViewModel을 만들고, 살까말까 구독을 시작한다.
     public init(
         id: ShouldIBuy.ID,
         observeSummary: any ObserveSummaryUseCase,
-        refreshSummary: any RefreshSummaryUseCase,
+        loadSummary: any LoadSummaryUseCase,
         vote: any VoteUseCase,
         fetchUserProfile: any FetchUserProfileUseCase,
         fetchUserProfiles: any FetchUserProfilesUseCase,
@@ -52,7 +52,7 @@ public final class ShouldIBuyDetailViewModel {
     ) {
         self.id = id
         self.observeSummary = observeSummary
-        self.refreshSummary = refreshSummary
+        self.loadSummary = loadSummary
         self.post = ShouldIBuyPostViewModel(
             id: id,
             vote: vote,
@@ -102,7 +102,7 @@ extension ShouldIBuyDetailViewModel {
     /// 살까말까를 다시 받아 오게 한다. 결과는 구독으로 받는다.
     private func reloadSummary() async {
         // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 값을 유지한다.
-        try? await self.refreshSummary.execute(id: self.id)
+        try? await self.loadSummary.execute(id: self.id)
     }
 }
 

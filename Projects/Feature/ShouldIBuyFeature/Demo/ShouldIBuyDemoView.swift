@@ -46,7 +46,7 @@ private struct ShouldIBuyDemoDetailPage: View {
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             id: scenario.shouldIBuyID,
             observeSummary: ObserveSummaryUseCaseImpl(repository: repository),
-            refreshSummary: RefreshSummaryUseCaseImpl(repository: repository),
+            loadSummary: LoadSummaryUseCaseImpl(repository: repository),
             vote: VoteUseCaseImpl(repository: repository),
             fetchUserProfile: FetchUserProfileUseCaseImpl(repository: InMemoryUserProfileRepository()),
             fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: InMemoryUserProfileRepository()),

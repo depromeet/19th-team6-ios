@@ -87,7 +87,7 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 목록이나 살까말까 하나를 다시 받아 올 때 받는다.
+    /// 목록을 구독한다. 목록이나 살까말까 하나를 받아 올 때 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
         self.subject.eraseToAnyPublisher()
     }
@@ -97,7 +97,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.send(self.summaries)
     }
 
-    /// 살까말까 하나를 구독한다. 그 살까말까를 다시 받아 올 때 받는다.
+    /// 살까말까 하나를 구독한다. 그 살까말까를 받아 올 때 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.summarySubject
             .filter { $0.shouldIBuy.id == id }
@@ -105,7 +105,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     /// 들고 있는 살까말까 하나를 서버에서 받아 온 것처럼 내보내고, 목록에도 반영해 내보낸다. 없으면 오류를 던진다.
-    public func refreshSummary(id: ShouldIBuy.ID) async throws {
+    public func loadSummary(id: ShouldIBuy.ID) async throws {
         guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }

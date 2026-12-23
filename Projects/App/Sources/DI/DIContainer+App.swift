@@ -68,8 +68,8 @@ extension DIContainer {
             ObserveSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
-        self.register((any RefreshSummaryUseCase).self) { container in
-            RefreshSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        self.register((any LoadSummaryUseCase).self) { container in
+            LoadSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
         self.register((any VoteUseCase).self) { container in
@@ -119,7 +119,7 @@ extension DIContainer {
                     ShouldIBuyDetailViewModel(
                         id: id,
                         observeSummary: container.resolve((any ObserveSummaryUseCase).self),
-                        refreshSummary: container.resolve((any RefreshSummaryUseCase).self),
+                        loadSummary: container.resolve((any LoadSummaryUseCase).self),
                         vote: container.resolve((any VoteUseCase).self),
                         fetchUserProfile: container.resolve((any FetchUserProfileUseCase).self),
                         fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),

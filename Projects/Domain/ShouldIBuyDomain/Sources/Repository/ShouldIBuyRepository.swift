@@ -13,8 +13,8 @@ public protocol ShouldIBuyRepository: Sendable {
     /// 살까말까 하나를 구독한다.
     func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>
 
-    /// 살까말까 하나를 다시 받아 온다.
-    func refreshSummary(id: ShouldIBuy.ID) async throws
+    /// 살까말까 하나를 받아 온다.
+    func loadSummary(id: ShouldIBuy.ID) async throws
 
     /// 투표하지 않은 살까말까에 투표한다.
     func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws

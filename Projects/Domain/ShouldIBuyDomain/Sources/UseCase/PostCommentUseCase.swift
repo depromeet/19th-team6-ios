@@ -11,7 +11,7 @@ public protocol PostCommentUseCase: Sendable {
 
 // MARK: - PostCommentUseCaseImpl
 
-/// 저장소에 댓글을 올리고 살까말까를 다시 받아 오는 구현.
+/// 저장소에 댓글을 올리고 살까말까를 받아 오는 구현.
 public struct PostCommentUseCaseImpl {
 
     /// 댓글 저장소.
@@ -34,14 +34,14 @@ public struct PostCommentUseCaseImpl {
 
 extension PostCommentUseCaseImpl: PostCommentUseCase {
 
-    /// 댓글을 올리고, 댓글 수가 바뀐 살까말까를 다시 받아 온다.
+    /// 댓글을 올리고, 댓글 수가 바뀐 살까말까를 받아 온다.
     public func execute(
         shouldIBuyID: ShouldIBuy.ID,
         text: String,
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
         try await self.commentRepository.addComment(shouldIBuyID: shouldIBuyID, text: text, visibility: visibility)
-        // TODO: 서버 도입 후 다시 받기 실패를 따로 처리하기. 지금은 댓글은 올라갔는데 다시 받기만 실패해도 오류를 던져, 올라간 댓글이 실패로 보인다.
-        try await self.shouldIBuyRepository.refreshSummary(id: shouldIBuyID)
+        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 댓글은 올라갔는데 받아 오기만 실패해도 오류를 던져, 올라간 댓글이 실패로 보인다.
+        try await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
     }
 }

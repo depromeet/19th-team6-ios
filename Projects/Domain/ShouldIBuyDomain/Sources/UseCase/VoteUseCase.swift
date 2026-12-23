@@ -32,7 +32,7 @@ public struct VoteUseCaseImpl {
 
 extension VoteUseCaseImpl: VoteUseCase {
 
-    /// 투표 전이면 투표, 같은 쪽이면 취소, 다른 쪽이면 투표 바꾸기를 하고, 바뀐 살까말까를 다시 받아 온다.
+    /// 투표 전이면 투표, 같은 쪽이면 취소, 다른 쪽이면 투표 바꾸기를 하고, 바뀐 살까말까를 받아 온다.
     public func execute(
         id: ShouldIBuy.ID,
         choice: Vote.Choice,
@@ -46,7 +46,7 @@ extension VoteUseCaseImpl: VoteUseCase {
         case .some:
             try await self.repository.changeVote(id: id, choice: choice)
         }
-        // TODO: 서버 도입 후 다시 받기 실패를 따로 처리하기. 지금은 투표는 됐는데 다시 받기만 실패해도 오류를 던져, 된 투표가 실패로 보인다.
-        try await self.repository.refreshSummary(id: id)
+        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 투표는 됐는데 받아 오기만 실패해도 오류를 던져, 된 투표가 실패로 보인다.
+        try await self.repository.loadSummary(id: id)
     }
 }

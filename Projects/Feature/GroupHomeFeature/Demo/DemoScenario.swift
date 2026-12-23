@@ -63,7 +63,7 @@ enum DemoScenario: CaseIterable, Hashable {
             ShouldIBuyDetailViewModel(
                 id: id,
                 observeSummary: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
-                refreshSummary: RefreshSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                loadSummary: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
                 vote: VoteUseCaseImpl(repository: shouldIBuyRepository),
                 fetchUserProfile: FetchUserProfileUseCaseImpl(repository: profileRepository),
                 fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
