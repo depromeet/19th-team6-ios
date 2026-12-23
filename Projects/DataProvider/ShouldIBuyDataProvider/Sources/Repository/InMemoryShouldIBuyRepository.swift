@@ -11,11 +11,8 @@ import ShouldIBuyDomain
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
 public actor InMemoryShouldIBuyRepository {
 
-    /// 서버가 들고 있는 것처럼 두는 목록 원본. actor 안에서만 바꾼다.
-    private var summaries: [ShouldIBuySummary]
-
-    /// 마지막으로 받아 온 목록. 늦게 구독해도 지금 값을 바로 받는다. 받아 오기 전이면 `nil`이고, 구독하는 쪽에 내보내지 않는다.
-    private nonisolated(unsafe) let subject = CurrentValueSubject<[ShouldIBuySummary]?, Never>(nil)
+    /// 지금 목록. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
+    private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
     /// 샘플을 들고 시작한다.
     public init() {
@@ -24,16 +21,16 @@ public actor InMemoryShouldIBuyRepository {
 
     /// 처음 목록을 받아 만든다.
     public init(summaries: [ShouldIBuySummary]) {
-        self.summaries = summaries
+        self.subject = CurrentValueSubject(summaries)
     }
 
-    /// 내 표를 `transform`이 돌려준 선택지로 옮긴다. 원본만 바꾸고 내보내지 않는다. 없는 살까말까면 오류를 던진다.
+    /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없는 살까말까면 오류를 던진다.
     private func updateMyChoice(id: ShouldIBuy.ID, _ transform: (Vote.Choice?) -> Vote.Choice?) throws {
-        guard let index = self.summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
-        let summary = self.summaries[index]
+        let summary = self.subject.value[index]
         let newChoice = transform(summary.myChoice)
         guard newChoice != summary.myChoice else { return }
 
@@ -44,7 +41,7 @@ public actor InMemoryShouldIBuyRepository {
         if let newChoice {
             shouldIBuy.vote.counts[newChoice, default: 0] += 1
         }
-        self.summaries[index] = ShouldIBuySummary(
+        self.subject.value[index] = ShouldIBuySummary(
             shouldIBuy: shouldIBuy,
             myChoice: newChoice,
             commentCount: summary.commentCount
@@ -58,21 +55,21 @@ extension InMemoryShouldIBuyRepository {
 
     /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표와 그룹을 댓글에 붙이는 일을 흉내 낸다.
     func summary(id: ShouldIBuy.ID) throws -> ShouldIBuySummary {
-        guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
+        guard let summary = self.subject.value.first(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
         return summary
     }
 
-    /// 댓글 수를 하나 늘린다. 원본만 바꾸고 내보내지 않는다. 서버가 댓글 수를 세는 일을 흉내 낸다.
+    /// 댓글 수를 하나 늘리고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다.
     func increaseCommentCount(id: ShouldIBuy.ID) throws {
-        guard let index = self.summaries.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
-        let summary = self.summaries[index]
-        self.summaries[index] = ShouldIBuySummary(
+        let summary = self.subject.value[index]
+        self.subject.value[index] = ShouldIBuySummary(
             shouldIBuy: summary.shouldIBuy,
             myChoice: summary.myChoice,
             commentCount: summary.commentCount + 1
@@ -84,34 +81,27 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 받아 온 목록이 있으면 바로 받고, 그 뒤로는 목록이나 살까말까 하나를 받아 올 때마다 받는다.
+    /// 목록을 구독한다. 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.subject
-            .compactMap(\.self)
-            .eraseToAnyPublisher()
+        self.subject.eraseToAnyPublisher()
     }
 
-    /// 들고 있는 목록을 서버에서 받아 온 것처럼 내보낸다.
-    public func loadSummaries() async throws {
-        self.subject.send(self.summaries)
-    }
+    /// 이미 최신 목록을 들고 있어서 하는 일이 없다. 서버 구현에서는 목록을 받아 와 통째로 바꾼다.
+    public func loadSummaries() async throws {}
 
-    /// 살까말까 하나를 구독한다. 받아 온 목록에 있으면 바로 받고, 그 뒤로는 목록이나 살까말까 하나를 받아 올 때마다 받는다.
+    /// 살까말까 하나를 구독한다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.subject
             .compactMap { summaries in
-                summaries?.first { $0.shouldIBuy.id == id }
+                summaries.first { $0.shouldIBuy.id == id }
             }
             .eraseToAnyPublisher()
     }
 
-    /// 살까말까 하나를 서버에서 받아 온 것처럼 목록에 반영해 내보낸다. 없으면 오류를 던진다.
+    /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
+    /// 서버 구현에서는 하나를 받아 와 목록에서 그 하나만 바꾼다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        guard self.summaries.contains(where: { $0.shouldIBuy.id == id }) else {
-            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
-        }
-
-        self.subject.send(self.summaries)
+        _ = try self.summary(id: id)
     }
 
     /// 투표 전이면 고른 쪽에 표를 더한다.
