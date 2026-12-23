@@ -11,7 +11,9 @@ struct MonthGrid {
     let weeks: [[Date?]]
 
     /// `year`년 `month`월의 배치를 만든다. 연월이 잘못되면 주가 하나도 없다.
-    init(year: Int, month: Int, calendar: Calendar) {
+    init(year: Int, month: Int) {
+        let calendar = Calendar.gregorian
+
         guard let interval = calendar.dateInterval(year: year, month: month),
               let numberOfDays = calendar.numberOfDays(year: year, month: month)
         else {
@@ -29,7 +31,8 @@ struct MonthGrid {
     }
 
     /// `date`가 들어 있는 주의 일요일(0시). 캘린더는 기기 설정과 상관없이 일요일부터 그린다.
-    static func startOfWeek(containing date: Date, calendar: Calendar) -> Date {
+    static func startOfWeek(containing date: Date) -> Date {
+        let calendar = Calendar.gregorian
         let day = calendar.startOfDay(for: date)
         let offset = calendar.component(.weekday, from: day) - 1
 
@@ -37,9 +40,9 @@ struct MonthGrid {
     }
 
     /// `date`가 들어 있는 주의 일요일부터 토요일까지 7일(0시). 다른 달 날짜도 그대로 담는다.
-    static func week(containing date: Date, calendar: Calendar) -> [Date] {
-        let start = self.startOfWeek(containing: date, calendar: calendar)
+    static func week(containing date: Date) -> [Date] {
+        let start = self.startOfWeek(containing: date)
 
-        return (0 ..< 7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        return (0 ..< 7).compactMap { Calendar.gregorian.date(byAdding: .day, value: $0, to: start) }
     }
 }

@@ -24,8 +24,9 @@ public struct MonthlyBudget: Sendable {
     }
 
     /// 하루 목표 금액. 이달 목표를 그 달 일수로 나누고 원 단위 아래는 버린다. 연월이 잘못돼 일수를 구할 수 없으면 `nil`.
-    public func dailyGoal(calendar: Calendar = .gregorian) -> Int? {
-        guard let numberOfDays = calendar.numberOfDays(year: self.year, month: self.month), numberOfDays > 0 else {
+    public var dailyGoal: Int? {
+        guard let numberOfDays = Calendar.gregorian.numberOfDays(year: self.year, month: self.month),
+              numberOfDays > 0 else {
             return nil
         }
 
@@ -33,7 +34,7 @@ public struct MonthlyBudget: Sendable {
     }
 
     /// 하루 지출 합계로 그날 목표를 지켰는지 판정한다. 하루 목표와 같게 쓴 날도 지킨 것으로 본다. 하루 목표를 구할 수 없으면 `nil`.
-    public func isAchieved(dailyExpense: Int, calendar: Calendar = .gregorian) -> Bool? {
-        self.dailyGoal(calendar: calendar).map { dailyExpense <= $0 }
+    public func isAchieved(dailyExpense: Int) -> Bool? {
+        self.dailyGoal.map { dailyExpense <= $0 }
     }
 }

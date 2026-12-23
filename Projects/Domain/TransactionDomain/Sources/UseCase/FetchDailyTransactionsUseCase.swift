@@ -22,18 +22,13 @@ public struct FetchDailyTransactionsUseCaseImpl {
     /// 내역에 붙일 카테고리 목록을 가져오는 곳.
     private let categoryRepository: any TransactionCategoryRepository
 
-    /// 날짜를 하루 단위로 나누는 기준.
-    private let calendar: Calendar
-
     /// 구현을 만든다.
     public init(
         transactionRepository: any TransactionRepository,
-        categoryRepository: any TransactionCategoryRepository,
-        calendar: Calendar = .gregorian
+        categoryRepository: any TransactionCategoryRepository
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
-        self.calendar = calendar
     }
 }
 
@@ -42,7 +37,7 @@ public struct FetchDailyTransactionsUseCaseImpl {
 extension FetchDailyTransactionsUseCaseImpl: FetchDailyTransactionsUseCase {
 
     public func execute(date: Date) async throws -> [CategorizedTransaction] {
-        guard let interval = self.calendar.dateInterval(of: .day, for: date) else {
+        guard let interval = Calendar.gregorian.dateInterval(of: .day, for: date) else {
             return []
         }
 
