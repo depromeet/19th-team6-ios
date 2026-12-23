@@ -4,7 +4,7 @@
 public protocol TransactionRepository: Sendable {
 
     /// `year`년 `month`월의 내역을 날짜 순서와 상관없이 가져온다.
-    func fetchTransactions(year: Int, month: Int) async throws -> [Transaction]
+    func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction]
 
     /// 내역 한 건을 추가한다.
     func add(_ transaction: Transaction) async throws

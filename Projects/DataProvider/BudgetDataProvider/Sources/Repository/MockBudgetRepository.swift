@@ -69,7 +69,7 @@ public actor MockBudgetRepository {
 extension MockBudgetRepository: BudgetRepository {
 
     public func fetchMonthlyAchievement(year: Int, month: Int) async throws -> MonthlyAchievement {
-        let transactions = try await self.transactionRepository.fetchTransactions(year: year, month: month)
+        let transactions = try await self.transactionRepository.fetchMonthlyTransactions(year: year, month: month)
         let categories = try await self.categoryRepository.fetchCategories()
         let budget = self.budgets[Self.key(year: year, month: month)]
         let entriesByDay = Dictionary(
