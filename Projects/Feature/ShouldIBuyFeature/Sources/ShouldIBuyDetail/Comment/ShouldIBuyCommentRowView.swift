@@ -101,7 +101,7 @@ struct ShouldIBuyCommentRowView: View {
     /// 댓글 내용. 볼 수 없는 비공개 댓글이면 자리 표시만 보여 준다.
     @ViewBuilder
     private var content: some View {
-        if self.row.comment.isHidden {
+        if self.row.comment.isPrivate {
             // TODO: 볼 수 없는 비공개 댓글의 문구와 모양은 디자인 확정 후 맞춘다.
             Text("비공개 댓글이에요")
                 .typography(.caption1)
@@ -169,7 +169,7 @@ private enum Constants {
             content: .init(text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때", imageURL: nil),
             authorVotedChoice: .notBuy,
             visibility: .members,
-            isHidden: false
+            isPrivate: false
         ),
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy

@@ -24,7 +24,7 @@ private extension InMemoryShouldIBuyCommentRepository {
             comment("post-0", 2, 3, "통학 길면 무조건 배터리지. B!", 30, optionB),
             comment("post-0", 3, 6, "B 쓰는 중인데 만족해", 21, optionB, photos: true),
             comment("post-0", 4, 4, "A도 다음 달에 할인한대", 12, optionA),
-            comment("post-0", 5, 5, "B 이번 주까지 쿠폰 있대ㅋㅋ", 3, optionB, visibility: .members, isHidden: true)
+            comment("post-0", 5, 5, "B 이번 주까지 쿠폰 있대ㅋㅋ", 3, optionB, visibility: .members, isPrivate: true)
         ]
     }
 
@@ -51,7 +51,7 @@ private extension InMemoryShouldIBuyCommentRepository {
     }
 
     /// 댓글 하나를 만든다. `member`는 `SampleMember.all`의 순서이고, `minutesAgo`분 전에 올린 것으로 한다.
-    /// `isHidden`이면 내가 볼 수 없는 댓글이라, 서버처럼 작성자, 그룹, 투표, 내용을 비운다.
+    /// `isPrivate`이면 내가 볼 수 없는 댓글이라, 서버처럼 작성자, 그룹, 투표, 내용을 비운다.
     static func comment(
         _ shouldIBuyID: ShouldIBuy.ID,
         _ index: Int,
@@ -61,7 +61,7 @@ private extension InMemoryShouldIBuyCommentRepository {
         _ votedChoice: Vote.Choice?,
         photos: Bool = false,
         visibility: ShouldIBuyComment.Visibility = .everyone,
-        isHidden: Bool = false
+        isPrivate: Bool = false
     ) -> ShouldIBuyComment {
         let author = SampleMember.all[member]
         let post = InMemoryShouldIBuyRepository.sampleSummaries.first { $0.shouldIBuy.id == shouldIBuyID }
@@ -70,18 +70,18 @@ private extension InMemoryShouldIBuyCommentRepository {
             : nil
         return ShouldIBuyComment(
             id: "\(shouldIBuyID)-comment-\(index)",
-            author: isHidden ? nil : author.profile,
+            author: isPrivate ? nil : author.profile,
             isPostAuthor: author.profile.id == post?.shouldIBuy.author.id,
-            authorGroups: isHidden ? [] : author.groups(
+            authorGroups: isPrivate ? [] : author.groups(
                 in: post?.shouldIBuy.groupIDs ?? [],
                 isMyPost: post?.shouldIBuy.author.id == SampleMember.me.profile.id
             ),
             shouldIBuyID: shouldIBuyID,
             createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
-            content: isHidden ? nil : .init(text: text, imageURL: imageURL),
-            authorVotedChoice: isHidden ? nil : votedChoice,
+            content: isPrivate ? nil : .init(text: text, imageURL: imageURL),
+            authorVotedChoice: isPrivate ? nil : votedChoice,
             visibility: visibility,
-            isHidden: isHidden
+            isPrivate: isPrivate
         )
     }
 }

@@ -56,7 +56,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
             content: .init(text: text, imageURL: nil),
             authorVotedChoice: summary.myChoice,
             visibility: visibility,
-            isHidden: false
+            isPrivate: false
         ))
         try await self.summaryRepository.increaseCommentCount(id: shouldIBuyID)
     }
