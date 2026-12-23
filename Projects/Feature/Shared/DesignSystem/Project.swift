@@ -5,6 +5,5 @@ let project = Project.module(
     .designSystem,
     resources: ["Resources/**"],
     resourceSynthesizers: [],
-    hasDemo: true,
-    demoDependencies: [.foundationExtension]
+    hasDemo: true
 )
