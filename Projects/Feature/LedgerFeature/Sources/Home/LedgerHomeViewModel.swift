@@ -20,9 +20,6 @@ public final class LedgerHomeViewModel {
     /// 오늘(0시). 미래 날짜를 가리는 기준이다. 날짜가 바뀌면 `updateToday(now:)`로 갱신한다.
     private(set) var today: Date
 
-    /// 날짜 계산 기준.
-    let calendar: Calendar
-
     /// 고를 수 있는 가장 이른 날(최소 지원 연도 1월 1일 0시). 이보다 앞 날짜는 고를 수 없다.
     private let firstSupportedDay: Date
 
@@ -69,15 +66,13 @@ public final class LedgerHomeViewModel {
     public init(
         fetchMonthlyAchievement: any FetchMonthlyAchievementUseCase,
         fetchDailyTransactions: any FetchDailyTransactionsUseCase,
-        calendar: Calendar = .gregorian,
         now: Date = Date()
     ) {
         self.fetchMonthlyAchievement = fetchMonthlyAchievement
         self.fetchDailyTransactions = fetchDailyTransactions
-        self.calendar = calendar
 
-        let today = calendar.startOfDay(for: now)
-        let firstSupportedDay = calendar.date(from: DateComponents(
+        let today = Calendar.gregorian.startOfDay(for: now)
+        let firstSupportedDay = Calendar.gregorian.date(from: DateComponents(
             year: LedgerPolicy.minimumSupportedYear,
             month: 1,
             day: 1
@@ -85,15 +80,15 @@ public final class LedgerHomeViewModel {
         self.today = today
         self.selectedDate = today
         self.firstSupportedDay = firstSupportedDay
-        self.pageableWeekStarts = Self.weekStarts(from: firstSupportedDay, to: today, calendar: calendar)
+        self.pageableWeekStarts = Self.weekStarts(from: firstSupportedDay, to: today)
     }
 
     /// `start`가 있는 주부터 `end`가 있는 주까지 각 주의 일요일(0시).
-    private static func weekStarts(from start: Date, to end: Date, calendar: Calendar) -> [Date] {
-        let firstWeekStart = MonthGrid.startOfWeek(containing: start, calendar: calendar)
-        let lastWeekStart = MonthGrid.startOfWeek(containing: end, calendar: calendar)
+    private static func weekStarts(from start: Date, to end: Date) -> [Date] {
+        let firstWeekStart = MonthGrid.startOfWeek(containing: start)
+        let lastWeekStart = MonthGrid.startOfWeek(containing: end)
         return Array(
-            sequence(first: firstWeekStart) { calendar.date(byAdding: .day, value: 7, to: $0) }
+            sequence(first: firstWeekStart) { Calendar.gregorian.date(byAdding: .day, value: 7, to: $0) }
                 .prefix { $0 <= lastWeekStart }
         )
     }
@@ -104,10 +99,10 @@ public final class LedgerHomeViewModel {
 extension LedgerHomeViewModel {
 
     /// 선택 날짜가 속한 연도.
-    var displayedYear: Int { self.calendar.component(.year, from: self.selectedDate) }
+    var displayedYear: Int { Calendar.gregorian.component(.year, from: self.selectedDate) }
 
     /// 선택 날짜가 속한 달.
-    var displayedMonth: Int { self.calendar.component(.month, from: self.selectedDate) }
+    var displayedMonth: Int { Calendar.gregorian.component(.month, from: self.selectedDate) }
 
     /// 아직 안 불러왔으면 불러온다. 여러 번 불러도 처음 한 번만 불러온다.
     func loadIfNeeded() async {
@@ -121,13 +116,13 @@ extension LedgerHomeViewModel {
 
     /// 날짜가 바뀌었을 때 뷰가 부른다. 오늘과 넘겨 볼 수 있는 주를 `now` 기준으로 다시 정한다. 선택 날짜는 그대로 둔다.
     func updateToday(now: Date = Date()) {
-        let today = self.calendar.startOfDay(for: now)
+        let today = Calendar.gregorian.startOfDay(for: now)
         guard today != self.today else {
             return
         }
 
         self.today = today
-        self.pageableWeekStarts = Self.weekStarts(from: self.firstSupportedDay, to: today, calendar: self.calendar)
+        self.pageableWeekStarts = Self.weekStarts(from: self.firstSupportedDay, to: today)
     }
 
     /// 내역을 추가·수정·삭제한 화면이 저장 콜백에서 부른다. 지금 보이는 달과 내역을 다시 불러온다.
@@ -155,21 +150,21 @@ extension LedgerHomeViewModel {
     ///   `nil`은 펼쳤을 때만 생긴다.
     var visibleWeeks: [[Date?]] {
         guard self.isExpanded else {
-            return [MonthGrid.week(containing: self.selectedDate, calendar: self.calendar)]
+            return [MonthGrid.week(containing: self.selectedDate)]
         }
 
-        return MonthGrid(year: self.displayedYear, month: self.displayedMonth, calendar: self.calendar).weeks
+        return MonthGrid(year: self.displayedYear, month: self.displayedMonth).weeks
     }
 
     /// 오늘이 속한 연도.
-    var currentYear: Int { self.calendar.component(.year, from: self.today) }
+    var currentYear: Int { Calendar.gregorian.component(.year, from: self.today) }
 
     /// 오늘이 속한 달.
-    var currentMonth: Int { self.calendar.component(.month, from: self.today) }
+    var currentMonth: Int { Calendar.gregorian.component(.month, from: self.today) }
 
     /// 선택 날짜가 있는 주의 일요일(0시).
     var selectedWeekStart: Date {
-        MonthGrid.startOfWeek(containing: self.selectedDate, calendar: self.calendar)
+        MonthGrid.startOfWeek(containing: self.selectedDate)
     }
 
     /// 이전 주로 넘길 수 있는지. 최소 지원 연도의 첫 주에서는 넘길 수 없다.
@@ -183,7 +178,7 @@ extension LedgerHomeViewModel {
 
     /// 다음 주로 넘길 수 있는지. 오늘이 있는 주에서는 넘길 수 없다.
     var canMoveToNextWeek: Bool {
-        self.selectedWeekStart < MonthGrid.startOfWeek(containing: self.today, calendar: self.calendar)
+        self.selectedWeekStart < MonthGrid.startOfWeek(containing: self.today)
     }
 
     /// `date`가 오늘 이후인지. 미래 날짜는 고를 수 없다.
@@ -193,7 +188,7 @@ extension LedgerHomeViewModel {
 
     /// `date`의 하루 요약과 달성 여부. 불러오기 전이면 `nil`.
     func dailyAchievement(on date: Date) -> DailyAchievement? {
-        self.achievementByDate[self.calendar.startOfDay(for: date)]
+        self.achievementByDate[Calendar.gregorian.startOfDay(for: date)]
     }
 
     /// `weekStart`부터 시작하는 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서, 과거로는 최소 지원 연도 1월 1일에서 멈춘다.
@@ -203,8 +198,9 @@ extension LedgerHomeViewModel {
             return
         }
 
-        let weekdayOffset = self.calendar.dateComponents([.day], from: currentWeekStart, to: self.selectedDate).day ?? 0
-        guard let moved = self.calendar.date(byAdding: .day, value: weekdayOffset, to: weekStart) else {
+        let weekdayOffset = Calendar.gregorian.dateComponents([.day], from: currentWeekStart, to: self.selectedDate)
+            .day ?? 0
+        guard let moved = Calendar.gregorian.date(byAdding: .day, value: weekdayOffset, to: weekStart) else {
             return
         }
 
@@ -216,7 +212,7 @@ extension LedgerHomeViewModel {
     func selectDate(_ date: Date) async {
         guard !self.isFuture(date),
               date >= self.firstSupportedDay,
-              !self.calendar.isDate(date, inSameDayAs: self.selectedDate) else {
+              !Calendar.gregorian.isDate(date, inSameDayAs: self.selectedDate) else {
             return
         }
 
@@ -232,7 +228,7 @@ extension LedgerHomeViewModel {
 
         if (year, month) == (self.currentYear, self.currentMonth) {
             await self.selectDate(self.today)
-        } else if let firstDay = self.calendar.date(from: DateComponents(year: year, month: month, day: 1)) {
+        } else if let firstDay = Calendar.gregorian.date(from: DateComponents(year: year, month: month, day: 1)) {
             await self.selectDate(firstDay)
         }
     }
@@ -279,7 +275,7 @@ extension LedgerHomeViewModel {
             }
 
             for day in result.days ?? [] {
-                self.achievementByDate[self.calendar.startOfDay(for: day.summary.date)] = day
+                self.achievementByDate[Calendar.gregorian.startOfDay(for: day.summary.date)] = day
             }
         }
     }
@@ -288,12 +284,12 @@ extension LedgerHomeViewModel {
     private func months(aroundWeekContaining date: Date) -> [(year: Int, month: Int)] {
         var result: [(year: Int, month: Int)] = []
         let days = (-1 ... 1).flatMap { offset in
-            self.calendar.date(byAdding: .day, value: offset * 7, to: date)
-                .map { MonthGrid.week(containing: $0, calendar: self.calendar) } ?? []
+            Calendar.gregorian.date(byAdding: .day, value: offset * 7, to: date)
+                .map { MonthGrid.week(containing: $0) } ?? []
         }
 
         for day in days {
-            let components = self.calendar.dateComponents([.year, .month], from: day)
+            let components = Calendar.gregorian.dateComponents([.year, .month], from: day)
             guard let year = components.year, let month = components.month else {
                 continue
             }

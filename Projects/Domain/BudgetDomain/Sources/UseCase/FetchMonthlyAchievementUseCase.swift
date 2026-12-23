@@ -1,6 +1,5 @@
 import Foundation
 
-import FoundationExtension
 import TransactionDomain
 
 // MARK: - FetchMonthlyAchievementUseCase
@@ -23,18 +22,13 @@ public struct FetchMonthlyAchievementUseCaseImpl {
     /// 그 달의 목표를 가져오는 곳.
     private let budgetRepository: any BudgetRepository
 
-    /// 하루 목표를 구할 때 그 달 일수를 세는 기준.
-    private let calendar: Calendar
-
     /// 구현을 만든다.
     public init(
         fetchMonthlyDailySummaries: any FetchMonthlyDailySummariesUseCase,
-        budgetRepository: any BudgetRepository,
-        calendar: Calendar = .gregorian
+        budgetRepository: any BudgetRepository
     ) {
         self.fetchMonthlyDailySummaries = fetchMonthlyDailySummaries
         self.budgetRepository = budgetRepository
-        self.calendar = calendar
     }
 }
 
@@ -52,8 +46,7 @@ extension FetchMonthlyAchievementUseCaseImpl: FetchMonthlyAchievementUseCase {
         let days = fetchedSummaries.map { summary in
             DailyAchievement(
                 summary: summary,
-                isAchieved: fetchedBudget
-                    .flatMap { $0.isAchieved(dailyExpense: summary.expense, calendar: self.calendar) }
+                isAchieved: fetchedBudget.flatMap { $0.isAchieved(dailyExpense: summary.expense) }
             )
         }
 

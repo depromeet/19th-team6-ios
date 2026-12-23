@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FoundationExtension
 
 // MARK: - HomeCalendarCard
 
@@ -147,7 +148,7 @@ struct HomeCalendarCard: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(self.viewModel.pageableWeekStarts, id: \.self) { weekStart in
-                    self.weekRow(MonthGrid.week(containing: weekStart, calendar: self.viewModel.calendar))
+                    self.weekRow(MonthGrid.week(containing: weekStart))
                         .frame(height: Constant.Layout.collapsedWeekHeight, alignment: .top)
                         .padding(.vertical, Constant.Layout.selectionRingOverflow)
                         .containerRelativeFrame(.horizontal)
@@ -175,7 +176,7 @@ struct HomeCalendarCard: View {
     /// 접힌 캘린더를 `weeks`주만큼 애니메이션으로 넘긴다. 넘길 수 있는 범위 밖이면 무시한다.
     private func scrollWeek(by weeks: Int) {
         let current = self.scrolledWeekStart ?? self.viewModel.selectedWeekStart
-        guard let target = self.viewModel.calendar.date(byAdding: .day, value: weeks * 7, to: current),
+        guard let target = Calendar.gregorian.date(byAdding: .day, value: weeks * 7, to: current),
               self.viewModel.pageableWeekStarts.contains(target) else {
             return
         }
@@ -191,9 +192,9 @@ struct HomeCalendarCard: View {
             ForEach(Array(week.enumerated()), id: \.offset) { _, date in
                 if let date {
                     CalendarDayCell(
-                        day: self.viewModel.calendar.component(.day, from: date),
+                        day: Calendar.gregorian.component(.day, from: date),
                         style: self.style(for: date),
-                        isSelected: self.viewModel.calendar.isDate(date, inSameDayAs: self.viewModel.selectedDate),
+                        isSelected: Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.selectedDate),
                         summary: self.viewModel.dailyAchievement(on: date)
                     )
                     .contentShape(Rectangle())
@@ -210,7 +211,7 @@ struct HomeCalendarCard: View {
 
     /// 날짜 칸 모양을 정한다. 오늘은 달성 여부와 상관없이 오늘로 보인다.
     private func style(for date: Date) -> CalendarDayCell.Style {
-        if self.viewModel.calendar.isDate(date, inSameDayAs: self.viewModel.today) {
+        if Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.today) {
             return .today
         }
 
