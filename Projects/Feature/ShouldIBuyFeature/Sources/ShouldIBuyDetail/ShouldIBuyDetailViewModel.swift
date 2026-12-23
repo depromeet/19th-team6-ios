@@ -123,34 +123,31 @@ extension ShouldIBuyDetailViewModel {
         self.destination = .postMenu
     }
 
-    /// 글 메뉴 대신 글 삭제 알럿을 띄운다. 메뉴가 다 내려간 뒤에 뜬다.
+    /// 글 삭제 알럿을 띄운다.
     func askDeletePost() {
         self.destination = .deletePostAlert
     }
 
-    /// 내 댓글 더보기 메뉴를 띄운다. 댓글 ViewModel의 `onOpenMenu`로 들어온다.
+    /// 내 댓글 더보기 메뉴를 띄운다.
     func showCommentMenu(id commentID: ShouldIBuyComment.ID) {
         self.destination = .commentMenu(commentID)
     }
 
-    /// 글 메뉴 대신 결정 선택 시트를 띄운다. 살까말까를 받기 전이면 메뉴만 닫는다.
+    /// 글 메뉴 대신 결정 선택 시트를 띄운다.
     func showCloseVoteSheet() {
-        guard let kind = self.post.summary?.shouldIBuy.vote.kind else {
-            self.destination = nil
-            return
-        }
+        guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
 
         self.destination = .closeVoteSheet(kind)
     }
 
-    /// 댓글 메뉴 대신 그 댓글의 삭제 알럿을 띄운다. 메뉴가 다 내려간 뒤에 뜬다.
+    /// 댓글 삭제 알럿을 띄운다.
     func askDeleteComment() {
         guard case let .commentMenu(commentID) = self.destination else { return }
 
         self.destination = .deleteCommentAlert(commentID)
     }
 
-    /// 띄운 시트와 알럿을 모두 닫는다. 결정 선택을 닫아도 마감하지 않고 상세 화면에 남는다.
+    /// 띄운 시트나 알럿을 닫는다.
     func dismiss() {
         self.destination = nil
     }

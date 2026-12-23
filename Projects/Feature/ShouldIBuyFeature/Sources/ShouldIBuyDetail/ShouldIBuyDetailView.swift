@@ -141,6 +141,43 @@ public struct ShouldIBuyDetailView: View {
 
     // MARK: 시트와 알럿
 
+    /// 내 글 더보기 메뉴 시트.
+    private var postMenu: some View {
+        ShouldIBuyManageMenu(
+            onCloseVote: self.viewModel.showCloseVoteSheet,
+            onDelete: self.viewModel.askDeletePost,
+            onDismiss: self.viewModel.dismiss
+        )
+        .dsFittedSheet(showsDragIndicator: true)
+    }
+
+    /// 결정을 고르며 마감하는 시트.
+    private func closeVoteSheet(_ kind: Vote.Kind) -> some View {
+        ShouldIBuyDecisionSheet(
+            kind: kind,
+            onConfirm: { decision in
+                Task { await self.viewModel.confirmCloseVote(decision) }
+            },
+            onDismiss: self.viewModel.dismiss
+        )
+        .dsFittedSheet()
+    }
+
+    /// 내 댓글 더보기 메뉴 시트.
+    private var commentMenu: some View {
+        ShouldIBuyCommentMenu(
+            onDelete: self.viewModel.askDeleteComment,
+            onDismiss: self.viewModel.dismiss
+        )
+        .dsFittedSheet(showsDragIndicator: true)
+    }
+}
+
+// MARK: - 시트와 알럿 바인딩
+
+// TODO: `Destination`의 case마다 바인딩을 따로 만들지 않게 리팩토링하기. case가 늘 때마다 비슷한 바인딩이 하나씩 늘어난다.
+extension ShouldIBuyDetailView {
+
     /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 `onDismiss`를 부른다.
     private func binding(
         _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool,
@@ -190,37 +227,6 @@ public struct ShouldIBuyDetailView: View {
                 }
             }
         )
-    }
-
-    /// 내 글 더보기 메뉴 시트.
-    private var postMenu: some View {
-        ShouldIBuyManageMenu(
-            onCloseVote: self.viewModel.showCloseVoteSheet,
-            onDelete: self.viewModel.askDeletePost,
-            onDismiss: self.viewModel.dismiss
-        )
-        .dsFittedSheet(showsDragIndicator: true)
-    }
-
-    /// 결정을 고르며 마감하는 시트.
-    private func closeVoteSheet(_ kind: Vote.Kind) -> some View {
-        ShouldIBuyDecisionSheet(
-            kind: kind,
-            onConfirm: { decision in
-                Task { await self.viewModel.confirmCloseVote(decision) }
-            },
-            onDismiss: self.viewModel.dismiss
-        )
-        .dsFittedSheet()
-    }
-
-    /// 내 댓글 더보기 메뉴 시트.
-    private var commentMenu: some View {
-        ShouldIBuyCommentMenu(
-            onDelete: self.viewModel.askDeleteComment,
-            onDismiss: self.viewModel.dismiss
-        )
-        .dsFittedSheet(showsDragIndicator: true)
     }
 }
 
