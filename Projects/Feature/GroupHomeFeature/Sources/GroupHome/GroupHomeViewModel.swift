@@ -12,7 +12,7 @@ import UserDomain
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기면 카드 스택이 바꾼다.
+    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
     var currentSummaryIndex = 0
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
@@ -80,7 +80,6 @@ public final class GroupHomeViewModel {
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
     private func summariesDidChange(_ summaries: [ShouldIBuySummary]) {
-        // TODO: 서버 도입 후 목록이 줄어 currentSummaryIndex가 범위를 벗어나면 보던 카드 위치 맞추기. 지금은 개수가 고정이라 벗어나지 않는다.
         self.summaries = summaries
         self.loadAuthorProfiles(in: summaries)
     }
@@ -112,18 +111,6 @@ public final class GroupHomeViewModel {
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
     func startWritingPost() {}
-}
-
-// MARK: - 표시 값
-
-extension GroupHomeViewModel {
-
-    /// 카드 덱의 인덱스 자리에 놓을 살까말까. 받아 오기 전이거나 범위 밖이면 `nil`이라 덱이 거기서 멈춘다.
-    func summary(at index: Int) -> ShouldIBuySummary? {
-        guard let summaries = self.summaries, summaries.indices.contains(index) else { return nil }
-
-        return summaries[index]
-    }
 }
 
 // MARK: - 목록에서 찾기
