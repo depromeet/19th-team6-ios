@@ -114,7 +114,7 @@ private extension InMemoryShouldIBuyRepository {
         myChoice: Vote.Choice?,
         commentCount: Int
     ) -> ShouldIBuySummary {
-        sample(
+        self.sample(
             number: number,
             groupID: groupID,
             title: title,
@@ -137,7 +137,7 @@ private extension InMemoryShouldIBuyRepository {
         counts: (Int, Int),
         commentCount: Int
     ) -> ShouldIBuySummary {
-        sample(
+        self.sample(
             number: number,
             groupID: groupID,
             title: title,
@@ -187,7 +187,7 @@ private extension InMemoryShouldIBuyRepository {
         Vote.Product(
             id: id,
             price: price,
-            imageURLs: (1...3).compactMap {
+            imageURLs: (1 ... 3).compactMap {
                 URL(string: "https://picsum.photos/seed/\(seed)-\($0)/\(width)/\(height)")
             },
             link: URL(string: "https://shop.link/\(link)")
