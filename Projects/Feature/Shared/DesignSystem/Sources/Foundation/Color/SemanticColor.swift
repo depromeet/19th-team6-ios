@@ -19,6 +19,9 @@ public extension ShapeStyle where Self == Color {
     /// `text_icon/tertiary` #AAAAAA. 비활성·안내 글자, 화살표 아이콘.
     static var textIconTertiary: Color { Primitive.gray400 }
 
+    /// `text_icon/danger` #C5313D. 위험·반대 글자·아이콘.
+    static var textIconDanger: Color { Primitive.statusRed500 }
+
     // MARK: - bg
 
     /// `bg/wt` #FFFFFF. 카드·시트 배경.
@@ -36,6 +39,12 @@ public extension ShapeStyle where Self == Color {
     /// `bg/disabled` #CCCCCC. 비활성 배경, 꺼진 스위치 트랙.
     static var bgDisabled: Color { Primitive.gray300 }
 
+    /// `bg/bk` #121212. 진한 배경.
+    static var bgBk: Color { Primitive.gray900 }
+
+    /// `bg/danger_subtle` #FBF0F1. 옅은 위험 배경.
+    static var bgDangerSubtle: Color { Primitive.statusRed50 }
+
     // MARK: - border
 
     /// `border/default` #CCCCCC. 입력창 테두리.
@@ -43,6 +52,9 @@ public extension ShapeStyle where Self == Color {
 
     /// `border/subtle` #F2F2F2. 구분선.
     static var borderSubtle: Color { Primitive.gray100 }
+
+    /// `border/subtle-light` #F2F2F2. 카드 테두리, 옅은 구분선.
+    static var borderSubtleLight: Color { Primitive.gray100 }
 
     // MARK: - brand
 

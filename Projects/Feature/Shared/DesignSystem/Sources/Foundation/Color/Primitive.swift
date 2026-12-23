@@ -61,6 +61,12 @@ enum Primitive {
     /// 빨강 600 #C44646. status_badge "구매 안 함" 글자. Figma 변수가 아직 없다.
     static let red600 = color("red600")
 
+    /// 상태 빨강 50 #FBF0F1.
+    static let statusRed50 = color("statusRed50")
+
+    /// 상태 빨강 500 #C5313D.
+    static let statusRed500 = color("statusRed500")
+
     /// 이름으로 `Colors.xcassets`의 색을 읽는다.
     private static func color(_ name: String) -> Color {
         Color(name, bundle: .module)
