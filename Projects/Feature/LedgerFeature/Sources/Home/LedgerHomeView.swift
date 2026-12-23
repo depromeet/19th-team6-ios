@@ -22,9 +22,8 @@ public struct LedgerHomeView: View {
                 HomeCalendarCard(viewModel: self.viewModel)
 
                 DailyTransactionsCard(
-                    expenses: self.viewModel.expenses,
-                    incomes: self.viewModel.incomes,
-                    totalExpense: self.viewModel.dailyExpense
+                    loadState: self.viewModel.transactionsLoadState,
+                    onRetry: { Task { await self.viewModel.refresh() } }
                 )
             }
             .padding(.horizontal, .s16)
@@ -44,10 +43,6 @@ public struct LedgerHomeView: View {
         // 앱을 켜 둔 채 자정이 지나도 오늘이 갱신되게 한다. 백그라운드에서 날짜가 바뀌면 돌아올 때 이 알림이 온다.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             self.viewModel.updateToday()
-        }
-        // TODO: 토스트 등 실패 시 기획이 나오면 그걸로 교체하기
-        .alert("내역을 불러오지 못했어요", isPresented: self.$viewModel.isShowingTransactionsLoadFailure) {
-            Button("확인", role: .cancel) {}
         }
     }
 }

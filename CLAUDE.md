@@ -107,7 +107,7 @@ feat/#3-something-happened
 ### 이름
 
 - ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
-- 주입받는 UseCase 변수에서는 `UseCase` 접미사를 뺀다. 예: `fetchDailyTransactions.execute(date:)`. 타입은 `any FetchDailyTransactionsUseCase`로 드러난다.
+- 주입받는 UseCase 변수에서는 `UseCase` 접미사를 뺀다. 예: `fetchMonthlyTransactions.execute(year:month:)`. 타입은 `any FetchMonthlyTransactionsUseCase`로 드러난다.
 - 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
 - 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
 - 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.
@@ -129,7 +129,7 @@ feat/#3-something-happened
 - `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
 - init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
 - 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
-- 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다. 예: `LedgerHomeViewModel.fetchTransactions(on:)`.
+- 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다. 예: `LedgerHomeViewModel.fetchTransactions(inMonthOf:)`.
 - 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
 - 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
 - 이미지 변환처럼 무거운 일은 메인 스레드 밖에서 하고, 화면을 갱신할 때만 메인으로 돌아온다.
