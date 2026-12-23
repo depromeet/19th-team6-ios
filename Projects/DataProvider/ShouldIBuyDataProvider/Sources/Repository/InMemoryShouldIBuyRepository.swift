@@ -13,19 +13,18 @@ import ShouldIBuyDomain
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
 public actor InMemoryShouldIBuyRepository {
 
+    /// 새 글의 작성자로 사용할 현재 사용자 ID.
+    private let currentUserID: String
+
     /// 서버가 들고 있는 것처럼 두는 목록 원본. actor 안에서만 바꾼다.
     private var summaries: [ShouldIBuySummary]
 
     /// 목록을 구독하는 쪽에 내보내는 통로. 구독하기 전에 내보낸 목록은 받지 못한다.
     private nonisolated(unsafe) let subject = PassthroughSubject<[ShouldIBuySummary], Never>()
 
-    /// 샘플을 들고 시작한다.
-    public init() {
-        self.init(summaries: Self.sampleSummaries)
-    }
-
-    /// 처음 목록을 받아 만든다.
-    public init(summaries: [ShouldIBuySummary]) {
+    /// 현재 사용자와 초기 목록을 받는다. 목록을 생략하면 샘플로 시작한다.
+    public init(currentUserID: String, summaries: [ShouldIBuySummary] = InMemoryShouldIBuyRepository.sampleSummaries) {
+        self.currentUserID = currentUserID
         self.summaries = summaries
     }
 
@@ -59,7 +58,7 @@ public actor InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 작성한 투표를 맨 앞에 넣고 구독자에게 알린다. 서버 연동 전에는 첫 샘플 사용자를 작성자로 쓴다.
+    /// 작성한 투표를 맨 앞에 넣고 구독자에게 알린다.
     public func create(_ submission: VoteSubmission) async throws {
         let id = UUID().uuidString
         let urls = try submission.photos.enumerated().map { index, data in
@@ -76,9 +75,8 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         )
         let post = ShouldIBuy(
             id: id,
-            authorID: "user-0",
-            groupIDs: submission.audience.ids,
-            isPublic: submission.audience.community,
+            authorID: self.currentUserID,
+            audience: submission.audience,
             createdAt: Date(),
             title: submission.title,
             content: submission.content,

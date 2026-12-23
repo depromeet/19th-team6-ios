@@ -20,7 +20,7 @@ struct VoteCreateFeatureDemoApp: App {
     init() {
         let groups = InMemoryGroupRepository()
         self.groups = groups
-        self.repository = InMemoryShouldIBuyRepository()
+        self.repository = InMemoryShouldIBuyRepository(currentUserID: "demo-user")
     }
 
     /// 화면을 닫으면 새 글을 시작할 수 있다.

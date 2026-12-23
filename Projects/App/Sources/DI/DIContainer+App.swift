@@ -1,3 +1,5 @@
+import Foundation
+
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -27,8 +29,12 @@ extension DIContainer {
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
         let budgetRepository = MockBudgetRepository()
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository()
-        let profileRepository = InMemoryUserProfileRepository()
+        // 로그인 연동 전에는 샘플 프로필을 현재 사용자로 사용한다.
+        let currentUser = UserProfile(id: UUID().uuidString, nickname: "나", imageURL: nil)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository(currentUserID: currentUser.id)
+        let profileRepository = InMemoryUserProfileRepository(
+            profiles: InMemoryUserProfileRepository.sampleProfiles + [currentUser]
+        )
 
         self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
