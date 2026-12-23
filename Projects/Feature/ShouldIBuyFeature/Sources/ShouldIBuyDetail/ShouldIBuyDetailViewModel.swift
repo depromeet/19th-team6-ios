@@ -202,7 +202,7 @@ extension ShouldIBuyDetailViewModel {
     /// 상세 화면에서 띄우는 시트와 알럿. 한 번에 하나만 뜬다.
     enum Destination: Equatable {
 
-        /// 내 글 더보기 메뉴(수정하기, 투표 마감하기, 삭제하기, 닫기).
+        /// 내 글 더보기 메뉴(투표 마감하기, 삭제하기, 닫기).
         case postMenu
 
         /// 글 삭제 알럿.
