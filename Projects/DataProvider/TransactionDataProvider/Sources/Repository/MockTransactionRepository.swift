@@ -98,7 +98,7 @@ public actor MockTransactionRepository {
 
 extension MockTransactionRepository: TransactionRepository {
 
-    public func fetchTransactions(year: Int, month: Int) async throws -> [Transaction] {
+    public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
         self.transactions.filter {
             let components = Calendar.gregorian.dateComponents([.year, .month], from: $0.date)
             return components.year == year && components.month == month

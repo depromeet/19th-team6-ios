@@ -42,7 +42,7 @@ extension FetchDailyTransactionsUseCaseImpl: FetchDailyTransactionsUseCase {
             return []
         }
 
-        async let transactions = self.transactionRepository.fetchTransactions(year: year, month: month)
+        async let transactions = self.transactionRepository.fetchMonthlyTransactions(year: year, month: month)
         async let categories = self.categoryRepository.fetchCategories()
 
         let (fetchedTransactions, fetchedCategories) = try await (transactions, categories)
