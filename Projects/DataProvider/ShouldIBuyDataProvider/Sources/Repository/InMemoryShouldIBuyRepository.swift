@@ -14,11 +14,8 @@ public actor InMemoryShouldIBuyRepository {
     /// 서버가 들고 있는 것처럼 두는 목록 원본. actor 안에서만 바꾼다.
     private var summaries: [ShouldIBuySummary]
 
-    /// 목록을 구독하는 쪽에 내보내는 통로. 구독하기 전에 내보낸 목록은 받지 못한다.
-    private nonisolated(unsafe) let subject = PassthroughSubject<[ShouldIBuySummary], Never>()
-
-    /// 살까말까 하나를 구독하는 쪽에 내보내는 통로. 구독하는 쪽이 식별자로 골라 받는다.
-    private nonisolated(unsafe) let summarySubject = PassthroughSubject<ShouldIBuySummary, Never>()
+    /// 마지막으로 받아 온 목록. 늦게 구독해도 지금 값을 바로 받는다. 받아 오기 전이면 `nil`이고, 구독하는 쪽에 내보내지 않는다.
+    private nonisolated(unsafe) let subject = CurrentValueSubject<[ShouldIBuySummary]?, Never>(nil)
 
     /// 샘플을 들고 시작한다.
     public init() {
@@ -87,9 +84,11 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 목록을 구독한다. 목록이나 살까말까 하나를 받아 올 때 받는다.
+    /// 목록을 구독한다. 받아 온 목록이 있으면 바로 받고, 그 뒤로는 목록이나 살까말까 하나를 받아 올 때마다 받는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.subject.eraseToAnyPublisher()
+        self.subject
+            .compactMap(\.self)
+            .eraseToAnyPublisher()
     }
 
     /// 들고 있는 목록을 서버에서 받아 온 것처럼 내보낸다.
@@ -97,20 +96,21 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.send(self.summaries)
     }
 
-    /// 살까말까 하나를 구독한다. 그 살까말까를 받아 올 때 받는다.
+    /// 살까말까 하나를 구독한다. 받아 온 목록에 있으면 바로 받고, 그 뒤로는 목록이나 살까말까 하나를 받아 올 때마다 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
-        self.summarySubject
-            .filter { $0.shouldIBuy.id == id }
+        self.subject
+            .compactMap { summaries in
+                summaries?.first { $0.shouldIBuy.id == id }
+            }
             .eraseToAnyPublisher()
     }
 
-    /// 들고 있는 살까말까 하나를 서버에서 받아 온 것처럼 내보내고, 목록에도 반영해 내보낸다. 없으면 오류를 던진다.
+    /// 살까말까 하나를 서버에서 받아 온 것처럼 목록에 반영해 내보낸다. 없으면 오류를 던진다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        guard let summary = self.summaries.first(where: { $0.shouldIBuy.id == id }) else {
+        guard self.summaries.contains(where: { $0.shouldIBuy.id == id }) else {
             throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
         }
 
-        self.summarySubject.send(summary)
         self.subject.send(self.summaries)
     }
 
