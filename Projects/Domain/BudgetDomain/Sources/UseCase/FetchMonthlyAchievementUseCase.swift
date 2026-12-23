@@ -1,5 +1,6 @@
 import Foundation
 
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - FetchMonthlyAchievementUseCase
@@ -29,7 +30,7 @@ public struct FetchMonthlyAchievementUseCaseImpl {
     public init(
         fetchMonthlyDailySummaries: any FetchMonthlyDailySummariesUseCase,
         budgetRepository: any BudgetRepository,
-        calendar: Calendar = .current
+        calendar: Calendar = .gregorian
     ) {
         self.fetchMonthlyDailySummaries = fetchMonthlyDailySummaries
         self.budgetRepository = budgetRepository

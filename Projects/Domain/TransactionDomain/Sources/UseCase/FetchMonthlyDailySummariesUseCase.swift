@@ -29,7 +29,7 @@ public struct FetchMonthlyDailySummariesUseCaseImpl {
     public init(
         transactionRepository: any TransactionRepository,
         categoryRepository: any TransactionCategoryRepository,
-        calendar: Calendar = .current
+        calendar: Calendar = .gregorian
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository

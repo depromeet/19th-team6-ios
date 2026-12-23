@@ -1,5 +1,7 @@
 import Foundation
 
+import FoundationExtension
+
 // MARK: - FetchDailyTransactionsUseCase
 
 /// 하루의 내역을 카테고리와 함께 가져온다.
@@ -27,7 +29,7 @@ public struct FetchDailyTransactionsUseCaseImpl {
     public init(
         transactionRepository: any TransactionRepository,
         categoryRepository: any TransactionCategoryRepository,
-        calendar: Calendar = .current
+        calendar: Calendar = .gregorian
     ) {
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository

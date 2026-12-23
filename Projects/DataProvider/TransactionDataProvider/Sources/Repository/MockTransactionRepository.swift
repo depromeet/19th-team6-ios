@@ -1,5 +1,6 @@
 import Foundation
 
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - MockTransactionRepository
@@ -26,7 +27,7 @@ public actor MockTransactionRepository {
     private static func sampleTransactions(
         categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .gregorian
     ) -> [Transaction] {
         let today = calendar.startOfDay(for: now)
         let categoryIDByName = Dictionary(categories.map { ($0.name, $0.id) }) { first, _ in first }

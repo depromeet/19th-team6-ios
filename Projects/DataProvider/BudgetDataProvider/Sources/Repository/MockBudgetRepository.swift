@@ -1,6 +1,7 @@
 import Foundation
 
 import BudgetDomain
+import FoundationExtension
 
 // MARK: - MockBudgetRepository
 
@@ -21,7 +22,7 @@ public actor MockBudgetRepository {
     }
 
     /// 지난달과 이번 달 모두 450,000원인 샘플 목표.
-    private static func sampleBudgets(now: Date = Date(), calendar: Calendar = .current) -> [MonthlyBudget] {
+    private static func sampleBudgets(now: Date = Date(), calendar: Calendar = .gregorian) -> [MonthlyBudget] {
         [-1, 0].compactMap { offset in
             guard let date = calendar.date(byAdding: .month, value: offset, to: now) else {
                 return nil
