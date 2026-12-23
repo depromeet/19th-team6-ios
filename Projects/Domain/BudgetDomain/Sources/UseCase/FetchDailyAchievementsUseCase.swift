@@ -33,6 +33,7 @@ extension FetchDailyAchievementsUseCaseImpl: FetchDailyAchievementsUseCase {
         guard let interval = Calendar.gregorian.dateInterval(year: year, month: month),
               let numberOfDays = Calendar.gregorian.numberOfDays(year: year, month: month)
         else {
+            assertionFailure("잘못된 연월입니다: \(year)년 \(month)월")
             return []
         }
 
