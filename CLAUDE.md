@@ -129,7 +129,8 @@ feat/#3-something-happened
 - `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
 - init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
 - 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
-- 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다. 예: `LedgerHomeViewModel.fetchTransactions(inMonthOf:)`.
+- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchMissingTransactions(inMonthOf:)`.
+- 검색어처럼 조건이 바뀌어 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다.
 - 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
 - 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
 - 이미지 변환처럼 무거운 일은 메인 스레드 밖에서 하고, 화면을 갱신할 때만 메인으로 돌아온다.

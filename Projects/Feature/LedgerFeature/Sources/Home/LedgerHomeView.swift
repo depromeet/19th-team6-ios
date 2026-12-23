@@ -23,7 +23,7 @@ public struct LedgerHomeView: View {
 
                 DailyTransactionsCard(
                     loadState: self.viewModel.transactionsLoadState,
-                    onRetry: { Task { await self.viewModel.refresh() } }
+                    onRetry: { Task { await self.viewModel.loadIfNeeded() } }
                 )
             }
             .padding(.horizontal, .s16)
