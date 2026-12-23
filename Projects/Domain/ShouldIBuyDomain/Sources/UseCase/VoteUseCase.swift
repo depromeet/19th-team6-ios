@@ -9,7 +9,7 @@ public protocol VoteUseCase: Sendable {
     /// - Parameters:
     ///   - id: 투표할 글의 식별자.
     ///   - choice: 누른 선택지.
-    ///   - currentChoice: 누른 순간 화면이 가진 최신 내 투표. 투표 전이면 `nil`.
+    ///   - currentChoice: 투표하기 직전의 내 선택. 투표 전이면 `nil`.
     /// 결과는 돌려주지 않는다. 구독으로 받는다.
     func execute(id: ShouldIBuy.ID, choice: Vote.Choice, currentChoice: Vote.Choice?) async throws
 }
