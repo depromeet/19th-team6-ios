@@ -39,7 +39,7 @@ struct ShouldIBuyCommentInputBar: View {
                 TextField("댓글을 입력해주세요", text: self.$text, axis: .vertical)
                     .typography(.body3)
                     .foregroundStyle(.textIconPrimaryBk)
-                    .lineLimit(1...Constants.maxLines)
+                    .lineLimit(1 ... Constants.maxLines)
                     .focused(self.isFocused)
                 self.tools
             }
@@ -115,7 +115,7 @@ struct ShouldIBuyCommentInputBar: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - Constants
 
 /// 댓글 입력창의 Figma 값.
 private enum Constants {

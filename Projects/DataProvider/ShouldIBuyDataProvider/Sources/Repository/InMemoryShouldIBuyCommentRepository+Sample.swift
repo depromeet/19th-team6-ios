@@ -42,7 +42,7 @@ private extension InMemoryShouldIBuyCommentRepository {
 
     /// 나머지 글(`post-2` ~ `post-7`)의 댓글. 글마다 두 개씩.
     static var otherComments: [ShouldIBuyComment] {
-        (2...7).flatMap { number in
+        (2 ... 7).flatMap { number in
             [
                 comment("post-\(number)", 0, (number + 1) % 8, "나는 사는 쪽에 한 표!", 40, nil),
                 comment("post-\(number)", 1, (number + 2) % 8, "조금 더 고민해 봐도 좋을 것 같아", 10, nil)

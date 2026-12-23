@@ -6,8 +6,8 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailViewModel
 
-/// 살까말까 상세 화면 전체를 대표한다. 글 영역과 댓글 영역의 ViewModel을 들고, 두 영역이 함께 쓰는 살까말까의 구독과 새로고침, 닫기를 맡는다.
-/// 글과 댓글의 로직은 각 영역의 ViewModel이 가진다.
+/// 살까말까 상세 화면 전체를 대표한다. 글 영역, 댓글 영역, 내 글 관리의 ViewModel을 들고, 두 영역이 함께 쓰는 살까말까의 구독과 새로고침, 닫기를 맡는다.
+/// 글, 댓글, 내 글 관리의 로직은 각 ViewModel이 가진다.
 @MainActor
 @Observable
 public final class ShouldIBuyDetailViewModel {
@@ -17,6 +17,9 @@ public final class ShouldIBuyDetailViewModel {
 
     /// 댓글 영역(목록, 입력창)의 ViewModel.
     let comments: ShouldIBuyCommentsViewModel
+
+    /// 내 글 관리(더보기 메뉴, 삭제, 마감, 결정 남기기)의 ViewModel.
+    let manage: ShouldIBuyManageViewModel
 
     /// 화면을 닫는 동작.
     @ObservationIgnored public var onClose: (() -> Void)?
@@ -36,14 +39,16 @@ public final class ShouldIBuyDetailViewModel {
     /// 살까말까 하나를 받아 오는 UseCase.
     private let loadSummary: any LoadSummaryUseCase
 
-    /// 식별자와 UseCase를 받아 글 영역과 댓글 영역의 ViewModel을 만들고, 살까말까 구독을 시작한다.
+    /// 식별자와 UseCase를 받아 글 영역, 댓글 영역, 내 글 관리의 ViewModel을 만들고, 살까말까 구독을 시작한다.
     public init(
         id: ShouldIBuy.ID,
         observeSummary: any ObserveSummaryUseCase,
         loadSummary: any LoadSummaryUseCase,
         vote: any VoteUseCase,
         fetchComments: any FetchCommentsUseCase,
-        postComment: any PostCommentUseCase
+        postComment: any PostCommentUseCase,
+        closeVote: any CloseVoteUseCase,
+        deleteShouldIBuy: any DeleteShouldIBuyUseCase
     ) {
         self.id = id
         self.observeSummary = observeSummary
@@ -57,6 +62,14 @@ public final class ShouldIBuyDetailViewModel {
             fetchComments: fetchComments,
             postComment: postComment
         )
+        self.manage = ShouldIBuyManageViewModel(
+            id: id,
+            closeVote: closeVote,
+            deleteShouldIBuy: deleteShouldIBuy
+        )
+        self.manage.onFinish = { [weak self] in
+            self?.close()
+        }
         self.bind()
     }
 

@@ -113,12 +113,12 @@ public final class GroupHomeViewModel {
     func startWritingPost() {}
 }
 
-// MARK: - 이동 대상
+// MARK: - GroupHomeViewModel.Destination
 
-extension GroupHomeViewModel {
+public extension GroupHomeViewModel {
 
     /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
-    public enum Destination: Hashable {
+    enum Destination: Hashable {
 
         /// 살까말까 상세와 그 ViewModel.
         case shouldIBuyDetail(ShouldIBuyDetailViewModel)

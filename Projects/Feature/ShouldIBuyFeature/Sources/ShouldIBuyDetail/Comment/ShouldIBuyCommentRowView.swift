@@ -142,7 +142,7 @@ struct ShouldIBuyCommentRowView: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - Constants
 
 /// 댓글 줄의 Figma 값.
 private enum Constants {

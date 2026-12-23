@@ -86,6 +86,11 @@ extension ShouldIBuyPostViewModel {
         }
     }
 
+    /// 이 살까말까를 공유한 그룹 수. 불러오기 전이면 0이다.
+    var sharedGroupCount: Int {
+        self.summary?.shouldIBuy.groupIDs.count ?? 0
+    }
+
     /// 마감까지 남은 시간. "3시간 남음"처럼 올림해서 보여 주고, 마감했으면 `nil`이다.
     var remainingTimeText: String? {
         guard let closesAt = self.summary?.shouldIBuy.vote.closesAt else { return nil }
