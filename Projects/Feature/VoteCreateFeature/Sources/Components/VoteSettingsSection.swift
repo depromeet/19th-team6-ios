@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyDomain
 
 /// 확정된 공개 대상과 마감시간을 표시한다.
 struct VoteSettingsSection: View {
@@ -8,7 +9,7 @@ struct VoteSettingsSection: View {
     /// 선택한 그룹 이름을 요약한 문구다.
     let visibility: String
     /// 등록 후 투표를 받을 기간이다.
-    let deadline: VoteDeadline?
+    let deadline: VoteDuration?
     /// 공개 대상을 선택한다.
     let onVisibility: () -> Void
     /// 투표 기간을 선택한다.

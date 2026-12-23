@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyDomain
 
 // MARK: - VoteDeadlineSheet
 
@@ -8,9 +9,9 @@ import DesignSystem
 struct VoteDeadlineSheet: View {
 
     /// 현재 휠에 맞춘 기간이다.
-    @State var selection: VoteDeadline
+    @State var selection: VoteDuration
     /// 최종 선택을 반영한다.
-    let confirm: (VoteDeadline) -> Void
+    let confirm: (VoteDuration) -> Void
     /// 닫을 때 임시 선택을 버린다.
     @Environment(\.dismiss) private var dismiss
 
@@ -19,7 +20,7 @@ struct VoteDeadlineSheet: View {
         VStack(spacing: .s16) {
             SheetHeader(title: "투표 마감시간 설정") { self.dismiss() }
             Picker("투표 마감시간", selection: self.$selection) {
-                ForEach(VoteDeadline.allCases, id: \.self) { value in
+                ForEach(VoteDuration.allCases, id: \.self) { value in
                     Text(value.title).typography(.body3, weight: .semibold).tag(value)
                 }
             }.pickerStyle(.wheel).labelsHidden().frame(maxHeight: .infinity)
