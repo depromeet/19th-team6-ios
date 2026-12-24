@@ -58,16 +58,18 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         let sharedGroups = await self.summaryRepository.sharedGroups(id: shouldIBuyID)
         self.comments.append(ShouldIBuyComment(
             id: self.makeID(),
-            author: self.me.profile,
-            isPostAuthor: summary.isMine,
-            authorGroups: self.me.groups(in: sharedGroups),
             isMine: true,
             shouldIBuyID: shouldIBuyID,
             createdAt: Date(),
-            content: .init(text: text, imageURL: nil),
-            authorVotedChoice: summary.myChoice,
             visibility: visibility,
-            isPrivate: false
+            body: .visible(.init(
+                author: self.me.profile,
+                isPostAuthor: summary.isMine,
+                authorGroups: self.me.groups(in: sharedGroups),
+                authorVotedChoice: summary.myChoice,
+                text: text,
+                imageURLs: []
+            ))
         ))
         try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
     }
