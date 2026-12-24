@@ -11,15 +11,6 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 식별자.
     public let id: Int64
 
-    /// 작성자 프로필. 볼 수 없는 댓글이면 `nil`이다.
-    public let author: UserProfile?
-
-    /// 글 작성자가 쓴 댓글인지.
-    public let isPostAuthor: Bool
-
-    /// 글이 올라온 그룹 중 댓글 작성자가 속한 그룹. 없거나 볼 수 없는 댓글이면 빈 배열이다.
-    public let authorGroups: [GroupSummary]
-
     /// 내가 쓴 댓글인지.
     public let isMine: Bool
 
@@ -29,43 +20,27 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 작성 시각.
     public let createdAt: Date
 
-    /// 댓글 내용.
-    public let content: Content?
-
-    /// 댓글 작성 시 작성자가 투표한 쪽. 투표하지 않았거나 볼 수 없는 댓글이면 `nil`이다.
-    public let authorVotedChoice: Vote.Choice?
-
     /// 공개 범위.
     public let visibility: Visibility
 
-    /// 내가 볼 수 없는 비공개 댓글인지. 서버가 판단해 내려준다.
-    public let isPrivate: Bool
+    /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다. 볼 수 있는지는 서버가 판단해 내려준다.
+    public let body: Body
 
     /// 댓글을 만든다.
     public init(
         id: Int64,
-        author: UserProfile?,
-        isPostAuthor: Bool,
-        authorGroups: [GroupSummary],
         isMine: Bool,
         shouldIBuyID: ShouldIBuy.ID,
         createdAt: Date,
-        content: Content?,
-        authorVotedChoice: Vote.Choice?,
         visibility: Visibility,
-        isPrivate: Bool
+        body: Body
     ) {
         self.id = id
-        self.author = author
-        self.isPostAuthor = isPostAuthor
-        self.authorGroups = authorGroups
         self.isMine = isMine
         self.shouldIBuyID = shouldIBuyID
         self.createdAt = createdAt
-        self.content = content
-        self.authorVotedChoice = authorVotedChoice
         self.visibility = visibility
-        self.isPrivate = isPrivate
+        self.body = body
     }
 }
 
@@ -84,23 +59,61 @@ public extension ShouldIBuyComment {
     }
 }
 
+// MARK: - ShouldIBuyComment.Body
+
+public extension ShouldIBuyComment {
+
+    /// 내가 볼 수 있는지에 따라 달라지는 댓글의 내용.
+    enum Body: Equatable, Sendable {
+
+        /// 볼 수 있는 댓글.
+        case visible(Content)
+
+        /// 공개 범위 때문에 볼 수 없는 댓글. 누가 무엇을 썼는지 알 수 없다.
+        case `private`
+    }
+}
+
 // MARK: - ShouldIBuyComment.Content
 
 public extension ShouldIBuyComment {
 
-    /// 댓글 내용.
+    /// 볼 수 있는 댓글의 작성자와 내용.
     struct Content: Equatable, Sendable {
 
-        /// 본문.
-        public let text: String
+        /// 작성자 프로필.
+        public let author: UserProfile
 
-        /// 첨부한 사진 주소.
-        public let imageURL: URL?
+        /// 글 작성자가 쓴 댓글인지.
+        public let isPostAuthor: Bool
+
+        /// 글이 올라온 그룹 중 댓글 작성자가 속한 그룹. 없으면 빈 배열이다.
+        public let authorGroups: [GroupSummary]
+
+        /// 댓글 작성 시 작성자가 투표한 쪽. 투표하지 않았으면 `nil`이다.
+        public let authorVotedChoice: Vote.Choice?
+
+        /// 본문. 사진만 올렸으면 `nil`이다.
+        public let text: String?
+
+        /// 첨부한 사진 주소. 보여 줄 순서대로이고, 없으면 빈 배열이다.
+        public let imageURLs: [URL]
 
         /// 댓글 내용을 만든다.
-        public init(text: String, imageURL: URL?) {
+        public init(
+            author: UserProfile,
+            isPostAuthor: Bool,
+            authorGroups: [GroupSummary],
+            authorVotedChoice: Vote.Choice?,
+            text: String?,
+            imageURLs: [URL]
+        ) {
+            self.author = author
+            self.isPostAuthor = isPostAuthor
+            self.authorGroups = authorGroups
+            self.authorVotedChoice = authorVotedChoice
             self.text = text
-            self.imageURL = imageURL
+            self.imageURLs = imageURLs
         }
     }
 }

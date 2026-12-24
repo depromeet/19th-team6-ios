@@ -26,8 +26,16 @@ struct ShouldIBuyCommentRow: Identifiable, Equatable {
     /// 댓글 작성자의 그룹을 줄인 글. 예: "우리의 절약방 외 1개". 그룹이 없으면 `nil`이다.
     let groupText: String?
 
-    /// 작성자의 투표 배지. 투표하지 않았거나 글 작성자면 `nil`.
+    /// 작성자의 투표 배지. 투표하지 않았거나 글 작성자이거나 볼 수 없는 댓글이면 `nil`.
     let voteBadge: VoteBadge?
+
+    /// 볼 수 있는 댓글의 작성자와 내용. 볼 수 없는 댓글이면 `nil`이다.
+    var visibleContent: ShouldIBuyComment.Content? {
+        switch self.comment.body {
+        case let .visible(content): content
+        case .private: nil
+        }
+    }
 
     /// 댓글 식별자.
     var id: ShouldIBuyComment.ID {
