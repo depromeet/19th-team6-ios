@@ -26,7 +26,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     public let content: String
 
     /// 투표.
-    public var vote: Vote
+    public let vote: Vote
 
     /// 살까말까를 만든다.
     public init(
