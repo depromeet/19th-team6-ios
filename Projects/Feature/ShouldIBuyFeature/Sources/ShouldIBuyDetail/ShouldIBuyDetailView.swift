@@ -48,7 +48,7 @@ public struct ShouldIBuyDetailView: View {
         .dsAlert(
             isPresented: self.isPresentingDeletePostAlert,
             title: "살까말까를 삭제할까요?",
-            message: "공유된 방 \(self.viewModel.post.sharedGroupCount)곳에서 모두 삭제돼요",
+            message: self.viewModel.post.deleteAlertMessage,
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {

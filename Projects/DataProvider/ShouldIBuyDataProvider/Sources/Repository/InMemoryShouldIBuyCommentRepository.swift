@@ -55,11 +55,12 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
         let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
+        let sharedGroups = await self.summaryRepository.sharedGroups(id: shouldIBuyID)
         self.comments.append(ShouldIBuyComment(
             id: self.makeID(),
             author: self.me.profile,
             isPostAuthor: summary.isMine,
-            authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: summary.isMine),
+            authorGroups: self.me.groups(in: sharedGroups),
             isMine: true,
             shouldIBuyID: shouldIBuyID,
             createdAt: Date(),

@@ -74,8 +74,7 @@ private extension InMemoryShouldIBuyCommentRepository {
             author: isPrivate ? nil : author.profile,
             isPostAuthor: author.profile.id == post?.shouldIBuy.author.id,
             authorGroups: isPrivate ? [] : author.groups(
-                in: post?.shouldIBuy.groupIDs ?? [],
-                isMyPost: post?.isMine ?? false
+                in: InMemoryShouldIBuyRepository.sampleSharedGroups[shouldIBuyID] ?? []
             ),
             isMine: author.profile.id == SampleMember.me.profile.id,
             shouldIBuyID: shouldIBuyID,

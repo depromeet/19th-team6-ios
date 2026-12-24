@@ -58,10 +58,13 @@ extension SampleMember {
             )
         }
 
-    /// 글이 올라온 그룹 중 이 사람이 속한 그룹. 글 작성자가 내가 아니면 내가 속한 그룹으로 한 번 더 좁힌다.
-    func groups(in postGroupIDs: Set<GroupSummary.ID>, isMyPost: Bool) -> [GroupSummary] {
-        let sharedIDs = self.groupIDs.intersection(postGroupIDs)
-        let visibleIDs = isMyPost ? sharedIDs : sharedIDs.intersection(Self.me.groupIDs)
-        return Self.groups.filter { visibleIDs.contains($0.id) }
+    /// 글이 올라온 그룹 중 내가 볼 수 있는 그룹. 작성자는 글을 올린 그룹에 모두 속해 있으므로, 내가 속한 그룹만 남긴다.
+    static func sharedGroups(postGroupIDs: Set<GroupSummary.ID>) -> [GroupSummary] {
+        self.groups.filter { postGroupIDs.contains($0.id) && self.me.groupIDs.contains($0.id) }
+    }
+
+    /// 글의 공유 그룹 중 이 사람이 속한 그룹. 이 사람의 댓글 옆에 보인다.
+    func groups(in sharedGroups: [GroupSummary]) -> [GroupSummary] {
+        sharedGroups.filter { self.groupIDs.contains($0.id) }
     }
 }

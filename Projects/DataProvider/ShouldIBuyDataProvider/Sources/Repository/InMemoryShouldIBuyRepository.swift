@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 
+import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyRepository
@@ -14,14 +15,18 @@ public actor InMemoryShouldIBuyRepository {
     /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
+    /// 서버만 아는 글별 공유 그룹. 글 하나를 받아 갈 때 그 글에 붙인다.
+    private let sharedGroups: [ShouldIBuy.ID: [GroupSummary]]
+
     /// 샘플을 들고 시작한다.
     public init() {
         self.init(summaries: Self.sampleSummaries)
     }
 
-    /// 처음 목록을 받아 만든다.
+    /// 처음 목록을 받아 만든다. 공유 그룹은 샘플의 것을 쓴다.
     public init(summaries: [ShouldIBuySummary]) {
         self.subject = CurrentValueSubject(summaries)
+        self.sharedGroups = Self.sampleSharedGroups
     }
 
     /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없거나 마감한 살까말까면 오류를 던진다.
@@ -59,15 +64,14 @@ public actor InMemoryShouldIBuyRepository {
             shouldIBuy: ShouldIBuy(
                 id: shouldIBuy.id,
                 author: shouldIBuy.author,
-                groupIDs: shouldIBuy.groupIDs,
-                createdAt: shouldIBuy.createdAt,
                 title: shouldIBuy.title,
                 content: shouldIBuy.content,
                 vote: vote
             ),
             isMine: summary.isMine,
             myChoice: myChoice,
-            commentCount: commentCount
+            commentCount: commentCount,
+            sharedGroups: self.sharedGroups[shouldIBuy.id] ?? []
         )
     }
 
@@ -85,9 +89,14 @@ public actor InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository {
 
-    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표와 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
     func summary(id: ShouldIBuy.ID) throws -> ShouldIBuySummary {
         try self.subject.value[self.index(of: id)]
+    }
+
+    /// 글의 공유 그룹. 댓글을 올릴 때 서버가 작성자의 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    func sharedGroups(id: ShouldIBuy.ID) -> [GroupSummary] {
+        self.sharedGroups[id] ?? []
     }
 
     /// 댓글 수를 `difference`만큼 바꾸고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다. 0 밑으로는 내려가지 않는다.
@@ -118,7 +127,8 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             .eraseToAnyPublisher()
     }
 
-    /// 이미 최신 목록을 들고 있어서 하는 일이 없다. 서버 구현에서는 목록을 받아 와 통째로 바꾼다.
+    /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
+    /// 서버 구현에서는 목록을 받아 와 바꾸되, 이미 받은 공유 그룹은 남긴다.
     public func loadSummaries() async throws {}
 
     /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
@@ -130,10 +140,17 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             .eraseToAnyPublisher()
     }
 
-    /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
+    /// 공유 그룹을 채운 살까말까로 바꾸고, 바뀐 목록을 내보낸다. 나머지는 이미 최신 값이다. 없으면 오류를 던진다.
     /// 서버 구현에서는 하나를 받아 와 목록에서 그 하나만 바꾼다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        _ = try self.summary(id: id)
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        self.replace(
+            at: index,
+            vote: summary.shouldIBuy.vote,
+            myChoice: summary.myChoice,
+            commentCount: summary.commentCount
+        )
     }
 
     /// 투표 전이면 고른 쪽에 표를 더한다.
