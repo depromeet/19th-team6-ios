@@ -9,7 +9,7 @@ import ShouldIBuyDomain
 public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
-    private let viewModel: VoteCreateViewModel
+    @Bindable private var viewModel: VoteCreateViewModel
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -18,8 +18,6 @@ public struct ShouldIBuyCreateView: View {
     @State private var showingDeadline = false
     /// 공개 범위 선택 시트를 표시한다.
     @State private var showingVisibility = false
-    /// 링크 편집을 시작할 때만 임시 상태를 만든다.
-    @State private var linkEditor: ProductLinkViewModel?
     /// 사진이 준비될 때까지 등록을 막는다.
     @State private var loadingPhotos = false
     /// 실패한 동작을 다시 시도할 수 있도록 안내한다.
@@ -70,7 +68,7 @@ public struct ShouldIBuyCreateView: View {
             }
         }
         .task { await self.load() }
-        .sheet(item: self.$linkEditor) { editor in
+        .sheet(item: self.$viewModel.linkEditor) { editor in
             ProductLinkSheet(viewModel: editor, confirm: self.viewModel.updateLink)
                 .presentationBackground(Color.bgWt)
         }
@@ -113,7 +111,7 @@ public struct ShouldIBuyCreateView: View {
                                  set: { self.viewModel.updateProductName($0) }
                              ),
                              onLink: {
-                                 self.linkEditor = self.viewModel.makeLinkEditor()
+                                 self.viewModel.openLinkEditor()
                              },
                              picker: PhotoPickerView(
                                  photos: self.viewModel.draft.product.photos,

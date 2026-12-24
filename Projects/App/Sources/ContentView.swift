@@ -3,7 +3,7 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
-import VoteCreateFeature
+import ShouldIBuyCreateFeature
 
 // MARK: - ContentView
 
@@ -25,9 +25,6 @@ struct ContentView: View {
     /// 새 글마다 별도 작성 상태를 만든다.
     let makeComposer: () -> VoteCreateViewModel
 
-    /// 작성 화면이 닫히면 nil이다.
-    @State private var composer: VoteCreateViewModel?
-
     var body: some View {
         TabView(selection: self.$selectedTab) {
             Tab(value: AppTab.ledger) {
@@ -37,10 +34,9 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.group) {
-                self
-                    .tabContent {
-                        GroupHomeView(viewModel: self.groupHomeViewModel) { self.composer = self.makeComposer() }
-                    }
+                self.tabContent {
+                    GroupHomeView(viewModel: self.groupHomeViewModel, makeComposer: self.makeComposer)
+                }
             } label: {
                 self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
             }
@@ -58,10 +54,6 @@ struct ContentView: View {
             }
         }
         .tint(.textIconPrimaryBk)
-        .fullScreenCover(item: self.$composer) { model in
-            ShouldIBuyCreateView(viewModel: model)
-                .id(model.id)
-        }
         .environment(\.showToast, self.showToast)
     }
 

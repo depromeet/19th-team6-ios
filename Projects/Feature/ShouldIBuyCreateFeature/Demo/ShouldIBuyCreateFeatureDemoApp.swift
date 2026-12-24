@@ -5,11 +5,11 @@ import GroupDataProvider
 import GroupDomain
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
-import VoteCreateFeature
+import ShouldIBuyCreateFeature
 
 /// 서버 없이 단일 상품 투표를 등록해 보는 데모다.
 @main
-struct VoteCreateFeatureDemoApp: App {
+struct ShouldIBuyCreateFeatureDemoApp: App {
 
     /// 등록한 글을 유지하는 저장소다.
     private let repository: InMemoryShouldIBuyRepository

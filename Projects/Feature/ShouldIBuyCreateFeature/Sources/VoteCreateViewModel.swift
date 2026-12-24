@@ -13,6 +13,8 @@ public final class VoteCreateViewModel: Identifiable {
 
     /// 이번 작성 화면에서 편집한 값이다.
     private(set) var draft = VoteDraft()
+    /// 시트를 닫으면 확정하지 않은 편집 내용을 버린다.
+    var linkEditor: ProductLinkViewModel?
     /// 현재 공개할 수 있는 그룹이다.
     private(set) var groups: [GroupSummary] = []
     /// 중복 등록을 막는다.
@@ -70,8 +72,8 @@ extension VoteCreateViewModel {
     func updateProductName(_ value: String) { self.draft.product.name = value }
 
     /// 시트를 다시 열 때마다 확정된 주소로 시작한다.
-    func makeLinkEditor() -> ProductLinkViewModel {
-        ProductLinkViewModel(value: self.draft.product.link, fetchPreview: self.fetchPreview)
+    func openLinkEditor() {
+        self.linkEditor = ProductLinkViewModel(value: self.draft.product.link, fetchPreview: self.fetchPreview)
     }
 
     /// 시트에서 확정한 주소만 반영한다.
@@ -96,7 +98,7 @@ extension VoteCreateViewModel {
         self.draft.visibility = value
     }
 
-    /// 마감 시각은 등록할 때 계산한다.
+    /// 선택한 투표 기간을 임시 저장한다.
     func selectDeadline(_ value: VoteDuration) { self.draft.deadline = value }
 
     /// 목록 순서로 대표 그룹을 정한다.
@@ -121,7 +123,7 @@ extension VoteCreateViewModel {
     /// 등록 중에는 추가 요청을 받지 않는다.
     var canPublish: Bool { !self.isPublishing && self.draft.isReady }
 
-    /// 등록을 요청하는 순간에만 마감 시각이 있는 투표를 만든다.
+    /// 선택한 기간을 포함한 등록 요청을 만든다.
     func publish() async throws -> Bool {
         guard !self.isPublishing, let submission = self.draft.makeSubmission() else {
             return false

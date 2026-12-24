@@ -2,7 +2,7 @@ import SwiftUI
 
 import GroupHomeFeature
 import LedgerFeature
-import VoteCreateFeature
+import ShouldIBuyCreateFeature
 
 @main
 struct MoongChiApp: App {

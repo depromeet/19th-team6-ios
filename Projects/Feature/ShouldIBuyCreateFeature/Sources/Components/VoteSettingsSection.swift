@@ -20,10 +20,7 @@ struct VoteSettingsSection: View {
         VStack(spacing: .s16) {
             self.row("공개범위", value: self.visibility, action: self.onVisibility) { IconView(.peopleFill, size: .s20) }
             self.row("마감시간", value: self.deadline?.title ?? "마감시간을 선택해주세요", action: self.onDeadline) {
-                Image("Deadline", bundle: .module).resizable().frame(
-                    width: Space.s20.rawValue,
-                    height: Space.s20.rawValue
-                )
+                IconView(.deadline, size: .s20)
             }
         }.padding(.horizontal, .s20).padding(.vertical, .s16)
     }

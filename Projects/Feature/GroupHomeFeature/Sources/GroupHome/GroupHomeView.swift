@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyCreateFeature
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -12,12 +13,17 @@ public struct GroupHomeView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
-    /// 앱이 작성 화면을 연다.
-    private let onCreate: () -> Void
+    /// 작성 화면을 열 때마다 새 상태를 만든다.
+    private let makeComposer: () -> VoteCreateViewModel?
+    @State private var composer: VoteCreateViewModel?
+
+    private func onCreate() {
+        self.composer = self.makeComposer()
+    }
 
     /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
-        self.onCreate = onCreate
+    public init(viewModel: GroupHomeViewModel, makeComposer: @escaping () -> VoteCreateViewModel? = { nil }) {
+        self.makeComposer = makeComposer
         self.viewModel = viewModel
     }
 
@@ -36,6 +42,9 @@ public struct GroupHomeView: View {
         }
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
+        .fullScreenCover(item: self.$composer) { model in
+            ShouldIBuyCreateView(viewModel: model)
+        }
         .task {
             await self.viewModel.loadIfNeeded()
         }

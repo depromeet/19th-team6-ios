@@ -12,7 +12,7 @@ import TransactionDataProvider
 import TransactionDomain
 import UserDataProvider
 import UserDomain
-import VoteCreateFeature
+import ShouldIBuyCreateFeature
 
 extension DIContainer {
 
