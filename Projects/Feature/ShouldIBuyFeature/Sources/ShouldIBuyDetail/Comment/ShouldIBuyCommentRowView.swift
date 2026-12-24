@@ -189,7 +189,6 @@ private enum Constants {
         comment: .init(
             id: 0,
             isMine: true,
-            shouldIBuyID: 0,
             createdAt: .now.addingTimeInterval(-3600),
             visibility: .members,
             body: .visible(.init(

@@ -14,9 +14,6 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 내가 쓴 댓글인지.
     public let isMine: Bool
 
-    /// 댓글이 달린 살까말까 ID.
-    public let shouldIBuyID: ShouldIBuy.ID
-
     /// 작성 시각.
     public let createdAt: Date
 
@@ -33,7 +30,6 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     public init(
         id: Int64,
         isMine: Bool,
-        shouldIBuyID: ShouldIBuy.ID,
         createdAt: Date,
         visibility: Visibility,
         body: Body,
@@ -41,7 +37,6 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     ) {
         self.id = id
         self.isMine = isMine
-        self.shouldIBuyID = shouldIBuyID
         self.createdAt = createdAt
         self.visibility = visibility
         self.body = body
@@ -134,7 +129,6 @@ public extension [ShouldIBuyComment] {
             ShouldIBuyComment(
                 id: comment.id,
                 isMine: comment.isMine,
-                shouldIBuyID: comment.shouldIBuyID,
                 createdAt: comment.createdAt,
                 visibility: comment.visibility,
                 body: comment.body,

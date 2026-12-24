@@ -41,7 +41,7 @@ extension PostCommentUseCaseImpl: PostCommentUseCase {
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
         try await self.commentRepository.addComment(shouldIBuyID: shouldIBuyID, text: text, visibility: visibility)
-        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 댓글은 올라갔는데 받아 오기만 실패해도 오류를 던져, 올라간 댓글이 실패로 보인다.
-        try await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
+        // 댓글은 이미 반영됐으므로, 받아 오기만 실패하면 오류로 보지 않는다. 댓글 수는 다음에 받아 올 때 맞는다.
+        try? await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
     }
 }

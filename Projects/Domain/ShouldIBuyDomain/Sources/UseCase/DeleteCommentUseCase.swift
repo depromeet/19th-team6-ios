@@ -36,8 +36,8 @@ extension DeleteCommentUseCaseImpl: DeleteCommentUseCase {
 
     /// 댓글을 지우고, 댓글 수가 바뀐 살까말까를 받아 온다.
     public func execute(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws {
-        try await self.commentRepository.deleteComment(id: id)
-        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 댓글은 지워졌는데 받아 오기만 실패해도 오류를 던져, 지운 댓글이 되돌아온다.
-        try await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
+        try await self.commentRepository.deleteComment(id: id, shouldIBuyID: shouldIBuyID)
+        // 댓글은 이미 반영됐으므로, 받아 오기만 실패하면 오류로 보지 않는다. 댓글 수는 다음에 받아 올 때 맞는다.
+        try? await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
     }
 }
