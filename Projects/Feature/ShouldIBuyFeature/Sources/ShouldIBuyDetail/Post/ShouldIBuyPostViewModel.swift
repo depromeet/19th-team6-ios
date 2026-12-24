@@ -114,9 +114,11 @@ extension ShouldIBuyPostViewModel {
         return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
     }
 
-    /// 이 살까말까를 공유한 그룹 수. 불러오기 전이면 0이다.
-    var sharedGroupCount: Int {
-        self.summary?.shouldIBuy.groupIDs.count ?? 0
+    /// 글 삭제 알럿의 설명. 공유 그룹을 받았으면 "공유된 방 2곳에서 모두 삭제돼요"처럼 개수를 넣고, 받기 전이면 개수를 뺀다.
+    var deleteAlertMessage: String {
+        guard let sharedGroups = self.summary?.sharedGroups else { return "공유된 방에서 모두 삭제돼요" }
+
+        return "공유된 방 \(sharedGroups.count)곳에서 모두 삭제돼요"
     }
 
     /// 마감까지 남은 시간. "3시간 남음"처럼 올림해서 보여 주고, 마감했으면 `nil`이다.

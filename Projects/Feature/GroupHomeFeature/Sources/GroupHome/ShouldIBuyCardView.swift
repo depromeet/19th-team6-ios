@@ -161,15 +161,17 @@ struct ShouldIBuyCardView: View {
         }
     }
 
-    /// 제목, 본문, 가격. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
+    /// 제목, 본문, 가격. 본문이 없으면 그 줄은 빠진다. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
     private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s4) {
             Text(shouldIBuy.title)
                 .typography(.body2, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
-            Text(shouldIBuy.content)
-                .typography(.caption1)
-                .foregroundStyle(.textIconSecondary)
+            if let content = shouldIBuy.content {
+                Text(content)
+                    .typography(.caption1)
+                    .foregroundStyle(.textIconSecondary)
+            }
             if case let .single(product) = shouldIBuy.vote.kind {
                 self.priceText(product.price)
                     .padding(.top, .s4)

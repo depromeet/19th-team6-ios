@@ -13,17 +13,11 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     /// 작성자 프로필.
     public let author: UserProfile
 
-    /// 공유한 그룹 ID.
-    public let groupIDs: Set<Int64>
-
-    /// 올린 시각.
-    public let createdAt: Date
-
     /// 제목.
     public let title: String
 
-    /// 본문.
-    public let content: String
+    /// 본문. 작성자가 쓰지 않았으면 `nil`이다.
+    public let content: String?
 
     /// 투표.
     public let vote: Vote
@@ -32,16 +26,12 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     public init(
         id: Int64,
         author: UserProfile,
-        groupIDs: Set<Int64>,
-        createdAt: Date,
         title: String,
-        content: String,
+        content: String?,
         vote: Vote
     ) {
         self.id = id
         self.author = author
-        self.groupIDs = groupIDs
-        self.createdAt = createdAt
         self.title = title
         self.content = content
         self.vote = vote
