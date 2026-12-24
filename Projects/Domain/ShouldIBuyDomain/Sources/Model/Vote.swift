@@ -59,7 +59,7 @@ public extension Vote {
     struct Product: Identifiable, Equatable, Sendable {
 
         /// 상품 ID. 고른 상품과 산 상품을 가리킬 때 쓴다.
-        public let id: String
+        public let id: Int64
 
         /// 가격(원).
         public let price: Int
@@ -71,7 +71,7 @@ public extension Vote {
         public let link: URL?
 
         /// 상품을 만든다.
-        public init(id: String, price: Int, imageURLs: [URL], link: URL?) {
+        public init(id: Int64, price: Int, imageURLs: [URL], link: URL?) {
             self.id = id
             self.price = price
             self.imageURLs = imageURLs

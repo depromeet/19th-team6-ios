@@ -13,6 +13,9 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 들고 있는 댓글. 오래된 순이다.
     private var comments: [ShouldIBuyComment]
 
+    /// 다음에 올릴 댓글의 ID. 댓글을 지워도 줄지 않아서, 지운 댓글의 ID를 다시 쓰지 않는다.
+    private var nextID: ShouldIBuyComment.ID
+
     /// 댓글을 올리는 나.
     private let me: SampleMember
 
@@ -22,8 +25,15 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
     public init(summaryRepository: InMemoryShouldIBuyRepository) {
         self.comments = Self.sampleComments
+        self.nextID = (Self.sampleComments.map(\.id).max() ?? 0) + 1
         self.me = .me
         self.summaryRepository = summaryRepository
+    }
+
+    /// 새 댓글의 ID. 서버가 ID를 발급하는 일을 흉내 낸다.
+    private func makeID() -> ShouldIBuyComment.ID {
+        self.nextID += 1
+        return self.nextID - 1
     }
 }
 
@@ -46,7 +56,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
     ) async throws {
         let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
         self.comments.append(ShouldIBuyComment(
-            id: UUID().uuidString,
+            id: self.makeID(),
             author: self.me.profile,
             isPostAuthor: summary.isMine,
             authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: summary.isMine),

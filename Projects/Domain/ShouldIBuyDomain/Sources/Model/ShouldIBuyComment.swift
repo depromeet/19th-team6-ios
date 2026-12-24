@@ -9,7 +9,7 @@ import UserDomain
 public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
 
     /// 식별자.
-    public let id: String
+    public let id: Int64
 
     /// 작성자 프로필. 볼 수 없는 댓글이면 `nil`이다.
     public let author: UserProfile?
@@ -43,7 +43,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
 
     /// 댓글을 만든다.
     public init(
-        id: String,
+        id: Int64,
         author: UserProfile?,
         isPostAuthor: Bool,
         authorGroups: [GroupSummary],

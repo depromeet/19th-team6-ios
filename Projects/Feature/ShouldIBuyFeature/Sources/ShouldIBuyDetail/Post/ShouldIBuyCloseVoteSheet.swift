@@ -160,7 +160,7 @@ private enum Constants {
 
 #Preview {
     ShouldIBuyCloseVoteSheet(
-        kind: .single(.init(id: "product", price: 10000, imageURLs: [], link: nil)),
+        kind: .single(.init(id: 0, price: 10000, imageURLs: [], link: nil)),
         onConfirm: { _ in },
         onDismiss: {}
     )
