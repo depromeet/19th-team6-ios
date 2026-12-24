@@ -107,7 +107,7 @@ extension ShouldIBuyPostViewModel {
         }
     }
 
-    /// 내 글을 관리(마감, 삭제)할 수 있는지. 내 글이고 마감 시각 전일 때만 `true`다.
+    /// 내 글을 관리(마감, 삭제)할 수 있는지. 내 글이고 투표가 끝나기 전일 때만 `true`다.
     func canManage(now: Date) -> Bool {
         guard let summary = self.summary else { return false }
 
@@ -121,8 +121,8 @@ extension ShouldIBuyPostViewModel {
 
     /// 마감까지 남은 시간. "3시간 남음"처럼 올림해서 보여 주고, 마감했으면 `nil`이다.
     var remainingTimeText: String? {
-        guard let closesAt = self.summary?.shouldIBuy.vote.closesAt else { return nil }
+        guard let vote = self.summary?.shouldIBuy.vote, !vote.isClosed(at: Date()) else { return nil }
 
-        return RemainingTimeFormat.text(until: closesAt)
+        return RemainingTimeFormat.text(until: vote.closesAt)
     }
 }

@@ -68,7 +68,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
             visibility: visibility,
             isPrivate: false
         ))
-        try await self.summaryRepository.increaseCommentCount(id: shouldIBuyID)
+        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
     }
 
     /// 내 댓글을 지우고 살까말까의 댓글 수를 하나 줄인다. 없는 댓글이나 남의 댓글이면 오류를 던진다.
@@ -82,7 +82,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
 
         let shouldIBuyID = self.comments[index].shouldIBuyID
         self.comments.remove(at: index)
-        try await self.summaryRepository.decreaseCommentCount(id: shouldIBuyID)
+        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: -1)
     }
 }
 
