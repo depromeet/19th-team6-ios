@@ -13,6 +13,6 @@ public protocol ShouldIBuyCommentRepository: Sendable {
         visibility: ShouldIBuyComment.Visibility
     ) async throws
 
-    /// 내 댓글이나 답글을 지운다. 댓글을 지우면 답글도 함께 지워지고, 살까말까의 댓글 수도 그만큼 줄어든다.
-    func deleteComment(id: ShouldIBuyComment.ID) async throws
+    /// 살까말까에 달린 내 댓글이나 답글을 지운다. 댓글을 지우면 답글도 함께 지워지고, 살까말까의 댓글 수도 그만큼 줄어든다.
+    func deleteComment(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws
 }

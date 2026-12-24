@@ -6,8 +6,9 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyCommentRepository {
 
-    /// 샘플 댓글. 글 0(A/B)과 글 1(단품)은 Figma와 같은 여섯 개이고, 글 0에는 답글 두 개를 더한다. 나머지 글은 간단한 댓글이다.
-    static let sampleComments: [ShouldIBuyComment] = choiceComments + singleComments + otherComments
+    /// 살까말까별 샘플 댓글. 글 0(A/B)과 글 1(단품)은 Figma와 같은 여섯 개이고, 글 0에는 답글 두 개를 더한다. 나머지 글은 간단한 댓글이다.
+    static let sampleComments: [ShouldIBuy.ID: [ShouldIBuyComment]] = [0: choiceComments, 1: singleComments]
+        .merging(otherComments) { current, _ in current }
 }
 
 // MARK: - Private
@@ -44,13 +45,13 @@ private extension InMemoryShouldIBuyCommentRepository {
     }
 
     /// 나머지 글(2 ~ 7)의 댓글. 글마다 두 개씩.
-    static var otherComments: [ShouldIBuyComment] {
-        (2 ... 7).flatMap { number in
-            [
+    static var otherComments: [ShouldIBuy.ID: [ShouldIBuyComment]] {
+        Dictionary(uniqueKeysWithValues: (2 ... 7).map { number in
+            (ShouldIBuy.ID(number), [
                 comment(number, 0, (number + 1) % 8, "나는 사는 쪽에 한 표!", 40, nil),
                 comment(number, 1, (number + 2) % 8, "조금 더 고민해 봐도 좋을 것 같아", 10, nil)
-            ]
-        }
+            ])
+        })
     }
 
     /// 댓글 하나를 만든다. `member`는 `SampleMember.all`의 순서이고, `minutesAgo`분 전에 올린 것으로 한다.
@@ -83,7 +84,6 @@ private extension InMemoryShouldIBuyCommentRepository {
         return ShouldIBuyComment(
             id: Int64(postID * 100 + index),
             isMine: author.profile.id == SampleMember.me.profile.id,
-            shouldIBuyID: shouldIBuyID,
             createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
             visibility: visibility,
             body: isPrivate ? .private : .visible(content),
