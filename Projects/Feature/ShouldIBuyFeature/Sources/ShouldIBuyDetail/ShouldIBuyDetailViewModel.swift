@@ -156,7 +156,7 @@ extension ShouldIBuyDetailViewModel {
 
     /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
     func confirmDeletePost() {
-        self.destination = nil
+        self.closeDestination()
         Task {
             do {
                 try await self.post.delete()
@@ -169,7 +169,7 @@ extension ShouldIBuyDetailViewModel {
 
     /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
     func confirmCloseVote(_ decision: Vote.Decision) async {
-        self.destination = nil
+        self.closeDestination()
         do {
             try await self.post.closeVote(with: decision)
             self.close()
@@ -182,7 +182,7 @@ extension ShouldIBuyDetailViewModel {
     func confirmDeleteComment() {
         guard case let .deleteCommentAlert(commentID) = self.destination else { return }
 
-        self.destination = nil
+        self.closeDestination()
         Task {
             await self.comments.delete(id: commentID)
         }
