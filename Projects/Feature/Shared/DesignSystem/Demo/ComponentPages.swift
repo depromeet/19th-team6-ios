@@ -1,7 +1,6 @@
 import SwiftUI
 
 import DesignSystem
-import FoundationExtension
 
 // MARK: - ButtonPage
 
@@ -194,99 +193,88 @@ struct CharacterPage: View {
     }
 }
 
-// MARK: - CardStackPage
+// MARK: - CardCarouselPage
 
-/// card_stack. 카드 수와 루프 여부별로 넘겨 본다. 루프와 끝 처리는 데모가 맡는다.
-struct CardStackPage: View {
+/// card_carousel. 카드 수별로 넘겨 본다. 너비가 넓으면 두 장이 또렷하다.
+struct CardCarouselPage: View {
 
     var body: some View {
-        DemoPage {
-            DemoSection(title: "5개 / 루프") {
-                CardStackSample(count: 5, loops: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: .s32) {
+                ForEach([1, 2, 3, 8], id: \.self) { count in
+                    VStack(alignment: .leading, spacing: .s16) {
+                        Text("\(count)개")
+                            .typography(.body3, weight: .semibold)
+                            .padding(.horizontal, .s20)
+                        CardCarouselSample(count: count)
+                    }
+                }
             }
-            DemoSection(title: "3개 / 끝에서 멈춤") {
-                CardStackSample(count: 3, loops: false)
-            }
-            DemoSection(title: "2개 / 루프") {
-                CardStackSample(count: 2, loops: true)
-            }
-            DemoSection(title: "1개") {
-                CardStackSample(count: 1, loops: true)
-            }
+            .padding(.vertical, .s20)
         }
+        .background(.bgSecondary)
     }
 }
 
-// MARK: - CardStackSample
+// MARK: - CardCarouselSample
 
-/// 넘겨 보는 카드 스택 하나와 지금 인덱스.
-private struct CardStackSample: View {
+/// 넘겨 보는 캐러셀 하나와 지금 인덱스.
+private struct CardCarouselSample: View {
 
-    /// 실제 카드 수.
+    /// 카드 수.
     let count: Int
 
-    /// 끝에서 반대쪽 끝으로 이어지는지.
-    let loops: Bool
-
-    /// 스택의 맨 앞 인덱스. 루프면 음수나 `count` 이상도 된다.
+    /// 지금 카드의 인덱스.
     @State private var index = 0
 
     var body: some View {
         VStack(spacing: .s12) {
-            CardStackView(index: self.$index) { index in
-                self.cardNumber(at: index).map { SampleStackCard(number: $0) }
+            CardCarousel(Array(0 ..< self.count), index: self.$index) { number in
+                SampleCarouselCard(number: number)
             }
 
-            Text("index \(self.index) / 카드 \((self.cardNumber(at: self.index) ?? 0) + 1)")
-                .typography(.caption1)
-                .foregroundStyle(.textIconSecondary)
+            Button("index \(self.index) / 첫 카드로") {
+                self.index = 0
+            }
+            .buttonStyle(.dsText(.medium))
         }
-    }
-
-    /// 인덱스 자리에 올 실제 카드 번호(0부터). 그 자리에 카드가 없으면 `nil`.
-    /// 루프일 때 지금 인덱스에서 `count` 칸 이상 떨어진 자리는 같은 카드가 겹쳐 보이지 않게 `nil`로 둔다.
-    private func cardNumber(at index: Int) -> Int? {
-        if self.loops {
-            guard abs(index - self.index) < self.count else { return nil }
-            return Array(0 ..< self.count).loopedIndex(index)
-        }
-        return (0 ..< self.count).contains(index) ? index : nil
     }
 }
 
-// MARK: - SampleStackCard
+// MARK: - SampleCarouselCard
 
-/// 카드 스택에 넣어 보는 카드 내용. 모든 카드가 같은 높이다.
-private struct SampleStackCard: View {
+/// 캐러셀에 넣어 보는 카드 내용. 모든 카드가 같은 높이다.
+private struct SampleCarouselCard: View {
 
     /// 카드 번호(0부터).
     let number: Int
 
+    /// 카드 안의 버튼을 누른 횟수.
+    @State private var tapCount = 0
+
     var body: some View {
         VStack(alignment: .leading, spacing: .s12) {
-            RoundedRectangle(cornerRadius: .r12)
-                .fill(.bgSecondary)
+            Rectangle()
+                .fill(.brand200)
                 .frame(height: 160)
 
             Text("카드 \(self.number + 1)")
                 .typography(.body2, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
+                .padding(.horizontal, .s16)
 
-            Text("샘플 카드")
-                .typography(.caption1)
-                .foregroundStyle(.textIconSecondary)
-
-            Button("버튼") {}
-                .buttonStyle(.ds(.secondary))
+            Button("누른 횟수 \(self.tapCount)") {
+                self.tapCount += 1
+            }
+            .buttonStyle(.ds(.secondary))
+            .padding([.horizontal, .bottom], .s16)
         }
-        .padding(.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-#Preview("CardStackPage") {
+#Preview("CardCarouselPage") {
     NavigationStack {
-        CardStackPage()
+        CardCarouselPage()
     }
 }
 

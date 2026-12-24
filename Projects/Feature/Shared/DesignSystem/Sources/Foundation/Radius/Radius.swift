@@ -12,11 +12,17 @@ public enum Radius: CGFloat, CaseIterable {
     /// `radius/12`.
     case r12 = 12
 
+    /// `radius/16`.
+    case r16 = 16
+
     /// `radius/20`.
     case r20 = 20
 
     /// `radius/24`.
     case r24 = 24
+
+    /// `radius/28`.
+    case r28 = 28
 }
 
 public extension RoundedRectangle {

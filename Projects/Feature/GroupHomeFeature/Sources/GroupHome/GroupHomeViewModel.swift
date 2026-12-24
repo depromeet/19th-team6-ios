@@ -12,7 +12,7 @@ import UserDomain
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기면 카드 스택이 바꾼다.
+    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
     var currentSummaryIndex = 0
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
@@ -110,18 +110,6 @@ public final class GroupHomeViewModel {
 
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
         try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
-    }
-}
-
-// MARK: - 표시 값
-
-extension GroupHomeViewModel {
-
-    /// 카드 덱의 인덱스 자리에 놓을 살까말까. 받아 오기 전이거나 범위 밖이면 `nil`이라 덱이 거기서 멈춘다.
-    func summary(at index: Int) -> ShouldIBuySummary? {
-        guard let summaries = self.summaries, summaries.indices.contains(index) else { return nil }
-
-        return summaries[index]
     }
 }
 

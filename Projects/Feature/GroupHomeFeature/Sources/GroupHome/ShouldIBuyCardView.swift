@@ -24,28 +24,15 @@ struct ShouldIBuyCardView: View {
                 self.emptyCard
                     .padding(.horizontal, .s16)
             } else {
-                VStack(spacing: .s16) {
-                    self.pager
-                    if summaries.count > 1 {
-                        PageControl(
-                            pageCount: summaries.count,
-                            currentIndex: self.viewModel.currentSummaryIndex
-                        )
-                    }
+                // 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
+                CardCarousel(summaries, index: self.$viewModel.currentSummaryIndex) { summary in
+                    self.card(summary)
                 }
             }
         }
     }
 
-    /// 카드를 좌우로 넘기는 카드 덱. 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
-    private var pager: some View {
-        CardStackView(index: self.$viewModel.currentSummaryIndex) { index in
-            self.viewModel.summary(at: index).map { self.card($0) }
-        }
-        .padding(.horizontal, .s16)
-    }
-
-    /// 살까말까 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 배경과 그림자는 카드 덱이 씌운다.
+    /// 살까말까 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 너비, 배경, 그림자는 캐러셀이 씌운다.
     private func card(_ summary: ShouldIBuySummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             self.header(summary)

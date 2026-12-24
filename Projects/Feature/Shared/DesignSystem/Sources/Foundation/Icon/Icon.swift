@@ -72,6 +72,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 링크.
     case link = "ui_link"
 
+    /// 바깥으로 나가는 링크. 누르면 다른 앱이나 웹으로 이동.
+    case externalLink = "ui_external_link"
+
     /// 정보.
     case info = "ui_info"
 
@@ -239,8 +242,9 @@ public enum CategoryIcon: String, CaseIterable, Sendable {
 
 public extension CategoryIcon {
 
-    /// 도메인의 아이콘 키로 카테고리 아이콘을 고른다. 키가 없거나 모르는 키면 기타 아이콘이다.
+    /// 서버의 카테고리 아이콘 키로 아이콘을 고른다. 키가 없거나 모르는 키면 기타 아이콘이다.
+    /// 예: `food` → `.food`(`cat_food`)
     init(iconKey: String?) {
-        self = iconKey.flatMap(CategoryIcon.init(rawValue:)) ?? .etc
+        self = iconKey.flatMap { CategoryIcon(rawValue: "cat_\($0)") } ?? .etc
     }
 }

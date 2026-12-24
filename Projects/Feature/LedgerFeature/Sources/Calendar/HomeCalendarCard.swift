@@ -195,7 +195,7 @@ struct HomeCalendarCard: View {
                         day: Calendar.gregorian.component(.day, from: date),
                         style: self.style(for: date),
                         isSelected: Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.selectedDate),
-                        summary: self.viewModel.dailyAchievement(on: date)
+                        achievement: self.viewModel.dailyAchievement(on: date)
                     )
                     .contentShape(Rectangle())
                     .onTapGesture {
