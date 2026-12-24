@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentSection
 
@@ -9,6 +10,9 @@ struct ShouldIBuyCommentSection: View {
 
     /// 댓글 영역의 상태와 액션.
     let viewModel: ShouldIBuyCommentsViewModel
+
+    /// 내 댓글의 더보기를 눌렀을 때 할 일. 누른 댓글의 식별자를 넘긴다.
+    let onMore: (ShouldIBuyComment.ID) -> Void
 
     /// 뷰 본문.
     var body: some View {
@@ -24,7 +28,7 @@ struct ShouldIBuyCommentSection: View {
             .padding(.bottom, .s8)
             ForEach(self.viewModel.rows) { row in
                 ShouldIBuyCommentRowView(row: row) {
-                    self.viewModel.openMenu(for: row.id)
+                    self.onMore(row.id)
                 }
             }
         }

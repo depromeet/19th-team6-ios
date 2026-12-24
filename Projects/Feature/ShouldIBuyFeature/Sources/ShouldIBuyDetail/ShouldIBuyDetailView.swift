@@ -80,7 +80,10 @@ public struct ShouldIBuyDetailView: View {
                 ShouldIBuyPostSection(viewModel: self.viewModel.post)
                 Color.bgSecondary
                     .frame(height: Constants.sectionDividerHeight)
-                ShouldIBuyCommentSection(viewModel: self.viewModel.comments)
+                ShouldIBuyCommentSection(
+                    viewModel: self.viewModel.comments,
+                    onMore: self.viewModel.showCommentMenu
+                )
             }
         }
         .scrollDismissesKeyboard(.interactively)

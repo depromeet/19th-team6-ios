@@ -8,7 +8,7 @@ import ShouldIBuyDomain
 // MARK: - ShouldIBuyCommentsViewModel
 
 /// 살까말까 상세 화면의 댓글 영역(목록, 입력창)의 상태와 동작을 담당한다. 내 댓글 삭제도 한다.
-/// 메뉴, 알럿은 모른다. 내 댓글 더보기를 누르면 `onOpenMenu`로 상세 ViewModel에 알린다.
+/// 메뉴, 알럿은 모른다. 그런 화면 전환은 상세 ViewModel이 맡는다.
 @MainActor
 @Observable
 final class ShouldIBuyCommentsViewModel {
@@ -24,9 +24,6 @@ final class ShouldIBuyCommentsViewModel {
 
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
-
-    /// 내 댓글 더보기를 눌렀을 때 부르는 동작. 상세 ViewModel이 넣어 준다.
-    @ObservationIgnored var onOpenMenu: ((ShouldIBuyComment.ID) -> Void)?
 
     /// 진행 중인 댓글 조회 작업. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
@@ -121,11 +118,6 @@ extension ShouldIBuyCommentsViewModel {
 // MARK: - 내 댓글 관리
 
 extension ShouldIBuyCommentsViewModel {
-
-    /// 내 댓글의 더보기를 눌렀다고 상세 ViewModel에 알린다.
-    func openMenu(for commentID: ShouldIBuyComment.ID) {
-        self.onOpenMenu?(commentID)
-    }
 
     /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {

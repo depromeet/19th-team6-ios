@@ -65,9 +65,6 @@ public final class ShouldIBuyDetailViewModel {
             postComment: postComment,
             deleteComment: deleteComment
         )
-        self.comments.onOpenMenu = { [weak self] commentID in
-            self?.showCommentMenu(id: commentID)
-        }
         self.bind()
     }
 
