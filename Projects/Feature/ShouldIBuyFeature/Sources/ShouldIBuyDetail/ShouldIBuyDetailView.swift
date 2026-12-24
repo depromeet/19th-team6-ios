@@ -46,7 +46,7 @@ public struct ShouldIBuyDetailView: View {
             self.commentMenu
         }
         .dsAlert(
-            isPresented: self.isAskingDelete,
+            isPresented: self.isPresentingDeletePostAlert,
             title: "살까말까를 삭제할까요?",
             message: "공유된 방 \(self.viewModel.post.sharedGroupCount)곳에서 모두 삭제돼요",
             confirmTitle: "삭제하기",
@@ -55,7 +55,7 @@ public struct ShouldIBuyDetailView: View {
             self.viewModel.confirmDeletePost()
         }
         .dsAlert(
-            isPresented: self.isAskingDeleteComment,
+            isPresented: self.isPresentingDeleteCommentAlert,
             title: "댓글을 삭제할까요?",
             message: "삭제한 댓글은 되돌릴 수 없어요",
             confirmTitle: "삭제하기",
@@ -148,8 +148,8 @@ public struct ShouldIBuyDetailView: View {
     private var postMenu: some View {
         ShouldIBuyPostMenu(
             onCloseVote: self.viewModel.showCloseVoteSheet,
-            onDelete: self.viewModel.askDeletePost,
-            onDismiss: self.viewModel.dismiss
+            onDelete: self.viewModel.showDeletePostAlert,
+            onDismiss: self.viewModel.closeDestination
         )
         .dsFittedSheet(showsDragIndicator: true)
     }
@@ -161,7 +161,7 @@ public struct ShouldIBuyDetailView: View {
             onConfirm: { decision in
                 Task { await self.viewModel.confirmCloseVote(decision) }
             },
-            onDismiss: self.viewModel.dismiss
+            onDismiss: self.viewModel.closeDestination
         )
         .dsFittedSheet()
     }
@@ -169,8 +169,8 @@ public struct ShouldIBuyDetailView: View {
     /// 내 댓글 더보기 메뉴 시트.
     private var commentMenu: some View {
         ShouldIBuyCommentMenu(
-            onDelete: self.viewModel.askDeleteComment,
-            onDismiss: self.viewModel.dismiss
+            onDelete: self.viewModel.showDeleteCommentAlert,
+            onDismiss: self.viewModel.closeDestination
         )
         .dsFittedSheet(showsDragIndicator: true)
     }
@@ -181,16 +181,15 @@ public struct ShouldIBuyDetailView: View {
 // TODO: `Destination`의 case마다 바인딩을 따로 만들지 않게 리팩토링하기. case가 늘 때마다 비슷한 바인딩이 하나씩 늘어난다.
 extension ShouldIBuyDetailView {
 
-    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 `onDismiss`를 부른다.
+    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 ViewModel에 알린다.
     private func binding(
-        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool,
-        onDismiss: @escaping () -> Void
+        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool
     ) -> Binding<Bool> {
         Binding(
             get: { matches(self.viewModel.destination) },
             set: { isPresented in
                 if !isPresented, matches(self.viewModel.destination) {
-                    onDismiss()
+                    self.viewModel.closeDestination()
                 }
             }
         )
@@ -198,22 +197,22 @@ extension ShouldIBuyDetailView {
 
     /// 내 글 더보기 메뉴를 띄웠는지.
     private var isPresentingPostMenu: Binding<Bool> {
-        self.binding({ $0 == .postMenu }, onDismiss: self.viewModel.dismiss)
+        self.binding { $0 == .postMenu }
     }
 
     /// 글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
-    private var isAskingDelete: Binding<Bool> {
-        self.binding({ $0 == .deletePostAlert }, onDismiss: self.viewModel.dismiss)
+    private var isPresentingDeletePostAlert: Binding<Bool> {
+        self.binding { $0 == .deletePostAlert }
     }
 
     /// 내 댓글 더보기 메뉴를 띄웠는지.
     private var isPresentingCommentMenu: Binding<Bool> {
-        self.binding({ if case .commentMenu = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
+        self.binding { if case .commentMenu = $0 { true } else { false } }
     }
 
     /// 댓글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
-    private var isAskingDeleteComment: Binding<Bool> {
-        self.binding({ if case .deleteCommentAlert = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
+    private var isPresentingDeleteCommentAlert: Binding<Bool> {
+        self.binding { if case .deleteCommentAlert = $0 { true } else { false } }
     }
 
     /// 마감 시트에 묶은 값. 닫히는 동안에도 시트 내용이 남도록 `sheet(item:)`에 쓴다.
@@ -226,7 +225,7 @@ extension ShouldIBuyDetailView {
             },
             set: { item in
                 if item == nil, case .closeVoteSheet = self.viewModel.destination {
-                    self.viewModel.dismiss()
+                    self.viewModel.closeDestination()
                 }
             }
         )

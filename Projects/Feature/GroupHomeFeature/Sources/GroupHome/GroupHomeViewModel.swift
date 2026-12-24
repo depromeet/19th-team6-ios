@@ -115,7 +115,7 @@ public final class GroupHomeViewModel {
 
 // MARK: - GroupHomeViewModel.Destination
 
-public extension GroupHomeViewModel {
+extension GroupHomeViewModel {
 
     /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
     enum Destination: Hashable {
@@ -124,7 +124,7 @@ public extension GroupHomeViewModel {
         case shouldIBuyDetail(ShouldIBuyDetailViewModel)
 
         /// 같은 case이고 ViewModel 인스턴스가 같으면 같은 대상이다.
-        public static func == (lhs: Destination, rhs: Destination) -> Bool {
+        static func == (lhs: Destination, rhs: Destination) -> Bool {
             switch (lhs, rhs) {
             case let (.shouldIBuyDetail(lhsViewModel), .shouldIBuyDetail(rhsViewModel)):
                 lhsViewModel === rhsViewModel
@@ -132,7 +132,7 @@ public extension GroupHomeViewModel {
         }
 
         /// ViewModel 인스턴스를 기준으로 해시한다.
-        public func hash(into hasher: inout Hasher) {
+        func hash(into hasher: inout Hasher) {
             switch self {
             case let .shouldIBuyDetail(viewModel):
                 hasher.combine(ObjectIdentifier(viewModel))

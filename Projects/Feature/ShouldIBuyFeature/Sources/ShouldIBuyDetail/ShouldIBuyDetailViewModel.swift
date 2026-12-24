@@ -121,7 +121,7 @@ extension ShouldIBuyDetailViewModel {
     }
 
     /// 글 삭제 알럿을 띄운다.
-    func askDeletePost() {
+    func showDeletePostAlert() {
         self.destination = .deletePostAlert
     }
 
@@ -138,14 +138,14 @@ extension ShouldIBuyDetailViewModel {
     }
 
     /// 댓글 삭제 알럿을 띄운다.
-    func askDeleteComment() {
+    func showDeleteCommentAlert() {
         guard case let .commentMenu(commentID) = self.destination else { return }
 
         self.destination = .deleteCommentAlert(commentID)
     }
 
     /// 띄운 시트나 알럿을 닫는다.
-    func dismiss() {
+    func closeDestination() {
         self.destination = nil
     }
 }
