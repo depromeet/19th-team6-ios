@@ -19,8 +19,8 @@ public struct VoteSubmission: Sendable {
     public let link: URL?
     /// 등록할 그룹의 식별자와 커뮤니티 공개 여부를 담는다.
     public let audience: VoteAudience
-    /// 등록 시점에 계산한 마감 시각이다.
-    public let closesAt: Date
+    /// 서버가 등록 시각을 기준으로 적용할 투표 기간이다.
+    public let duration: VoteDuration
 
     /// 입력을 마친 상품과 공개 설정을 묶는다.
     public init?(
@@ -31,8 +31,7 @@ public struct VoteSubmission: Sendable {
         price: Int,
         link: URL?,
         audience: VoteAudience,
-        duration: VoteDuration,
-        now: Date = Date()
+        duration: VoteDuration
     ) {
         guard Self.isValid(title: title, content: content, price: price, audience: audience) else {
             return nil
@@ -45,10 +44,10 @@ public struct VoteSubmission: Sendable {
         self.price = price
         self.link = link
         self.audience = audience
-        self.closesAt = duration.closingDate(from: now)
+        self.duration = duration
     }
 
-    /// 등록 가능한 질문인지 검사한다. 검사만 할 때는 마감 시각을 계산하지 않는다.
+    /// 등록 가능한 질문인지 검사한다.
     public static func isValid(title: String, content: String, price: Int, audience: VoteAudience) -> Bool {
         title.contains { !$0.isWhitespace } && content.contains { !$0.isWhitespace }
             && price > 0 && audience.isValid

@@ -73,14 +73,17 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             link: submission.link,
             name: submission.productName
         )
+        // 데모에서는 저장소가 서버의 등록 시각과 마감 시각을 정한다.
+        let createdAt = Date()
+        let closesAt = createdAt.addingTimeInterval(TimeInterval(submission.duration.rawValue) * 3600)
         let post = ShouldIBuy(
             id: id,
             authorID: self.currentUserID,
             audience: submission.audience,
-            createdAt: Date(),
+            createdAt: createdAt,
             title: submission.title,
             content: submission.content,
-            vote: Vote(kind: .single(product), counts: [:], closesAt: submission.closesAt, decision: nil)
+            vote: Vote(kind: .single(product), counts: [:], closesAt: closesAt, decision: nil)
         )
         self.summaries.insert(ShouldIBuySummary(shouldIBuy: post, myChoice: nil, commentCount: 0), at: 0)
         self.subject.send(self.summaries)
