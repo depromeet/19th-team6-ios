@@ -27,10 +27,8 @@ public struct CloseVoteUseCaseImpl {
 
 extension CloseVoteUseCaseImpl: CloseVoteUseCase {
 
-    /// 결정을 남기며 투표를 지금 마감하고, 바뀐 살까말까를 받아 온다.
+    /// 결정을 남기며 투표를 지금 마감한다. 바뀐 살까말까는 구독으로 받는다.
     public func execute(id: ShouldIBuy.ID, decision: Vote.Decision) async throws {
         try await self.repository.closeVote(id: id, decision: decision)
-        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 마감은 됐는데 받아 오기만 실패해도 오류를 던진다.
-        try await self.repository.loadSummary(id: id)
     }
 }

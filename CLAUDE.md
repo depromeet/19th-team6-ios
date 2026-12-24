@@ -115,7 +115,7 @@ feat/#3-something-happened
 ### Domain
 
 - UseCase는 프로토콜과 `struct XxxUseCaseImpl`로 나누고, 메서드는 `execute`로 둔다. 프로토콜은 `Sendable`을 채택한다.
-- Repository 프로토콜에는 서버가 해 주는 동작(`vote`, `changeVote`, `cancelVote`)만 둔다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
+- Repository 프로토콜에는 서버가 해 주는 동작(`vote`, `cancelVote`)만 둔다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
 - 도메인에 화면 정책을 넣지 않는다. 좌우 위치, 화면 문구, 입력 제한(글자 수, 최대 금액)은 화면이 정하고, 도메인은 `buy`, `doNotBuy`처럼 뜻만 담는다. 도메인은 DesignSystem을 import하지 않는다.
 - 모델에는 그 모델이 알아야 하는 것만 둔다. 다른 기능이 쓰려고 붙이는 정보는 그 기능 쪽에 둔다.
 - 다른 엔티티는 이름이 아니라 ID로 가리키고, ID 타입은 `ShouldIBuyPost.ID`처럼 그 모델의 것을 쓴다.
