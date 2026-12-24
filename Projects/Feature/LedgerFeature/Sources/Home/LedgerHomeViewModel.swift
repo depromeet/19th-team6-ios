@@ -38,19 +38,19 @@ public final class LedgerHomeViewModel {
     @ObservationIgnored private let fetchDailyAchievements: any FetchDailyAchievementsUseCase
 
     /// 지금 달성 결과를 불러오는 중인 달. 응답이 오기 전에 같은 달을 또 조회하지 않게 한다.
-    @ObservationIgnored private var loadingAchievementMonths: Set<DateComponents> = []
+    @ObservationIgnored private var loadingAchievementMonths: Set<YearMonth> = []
 
     // MARK: 일일 내역
 
     /// 지금까지 불러온 내역. 키는 연월이다. 아직 못 불러온 달은 키가 없고, 불러왔는데 내역이 없는 달은 빈 배열이다.
     /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다.
-    private var transactionsByMonth: [DateComponents: [CategorizedTransaction]] = [:]
+    private var transactionsByMonth: [YearMonth: [CategorizedTransaction]] = [:]
 
     /// 마지막 내역 조회가 실패한 달. 그 달을 다시 조회하기 시작하면 빠진다.
-    private var failedTransactionMonths: Set<DateComponents> = []
+    private var failedTransactionMonths: Set<YearMonth> = []
 
     /// 지금 내역을 불러오는 중인 달. 응답이 오기 전에 같은 달을 또 조회하지 않게 한다.
-    @ObservationIgnored private var loadingTransactionMonths: Set<DateComponents> = []
+    @ObservationIgnored private var loadingTransactionMonths: Set<YearMonth> = []
 
     /// 한 달의 내역을 가져오는 곳.
     @ObservationIgnored private let fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase
@@ -225,31 +225,26 @@ extension LedgerHomeViewModel {
     /// 실패한 달은 넣지 않는다. 추후 오류 디자인 나오면 추가 필요.
     private func fetchMissingAchievements(aroundWeekContaining date: Date) async {
         let months = self.months(aroundWeekContaining: date)
-            .filter {
-                !self.hasAchievements(year: $0.year, month: $0.month)
-                    && !self.loadingAchievementMonths.contains(DateComponents(year: $0.year, month: $0.month))
-            }
+            .filter { !self.hasAchievements(in: $0) && !self.loadingAchievementMonths.contains($0) }
         guard !months.isEmpty else {
             return
         }
 
+        self.loadingAchievementMonths.formUnion(months)
+
         let fetchDailyAchievements = self.fetchDailyAchievements
 
-        for month in months {
-            self.loadingAchievementMonths.insert(DateComponents(year: month.year, month: month.month))
-        }
-
-        await withTaskGroup(of: (year: Int, month: Int, days: [DailyAchievement]?).self) { group in
+        await withTaskGroup(of: (month: YearMonth, days: [DailyAchievement]?).self) { group in
             for month in months {
                 group.addTask {
                     let days = try? await fetchDailyAchievements.execute(year: month.year, month: month.month)
-                    return (month.year, month.month, days)
+                    return (month, days)
                 }
             }
 
             // 한 달이 늦어도 먼저 온 달은 바로 보이도록 도착하는 대로 넣는다.
             for await result in group {
-                self.loadingAchievementMonths.remove(DateComponents(year: result.year, month: result.month))
+                self.loadingAchievementMonths.remove(result.month)
 
                 for day in result.days ?? [] {
                     self.achievementByDate[Calendar.gregorian.startOfDay(for: day.date)] = day
@@ -259,31 +254,18 @@ extension LedgerHomeViewModel {
     }
 
     /// 그 달의 달성 결과를 불러왔는지. 한 달은 1일부터 말일까지 한 번에 들어오므로 1일만 본다.
-    private func hasAchievements(year: Int, month: Int) -> Bool {
-        Calendar.gregorian.date(from: DateComponents(year: year, month: month, day: 1))
-            .flatMap { self.dailyAchievement(on: $0) } != nil
+    private func hasAchievements(in month: YearMonth) -> Bool {
+        month.firstDay.flatMap { self.dailyAchievement(on: $0) } != nil
     }
 
     /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들. 보통 하나, 달이 바뀌는 곳에서는 둘이다.
-    private func months(aroundWeekContaining date: Date) -> [(year: Int, month: Int)] {
-        var result: [(year: Int, month: Int)] = []
+    private func months(aroundWeekContaining date: Date) -> Set<YearMonth> {
         let days = (-1 ... 1).flatMap { offset in
             Calendar.gregorian.date(byAdding: .day, value: offset * 7, to: date)
                 .map { MonthGrid.week(containing: $0) } ?? []
         }
 
-        for day in days {
-            let components = Calendar.gregorian.dateComponents([.year, .month], from: day)
-            guard let year = components.year, let month = components.month else {
-                continue
-            }
-
-            if !result.contains(where: { $0 == (year, month) }) {
-                result.append((year, month))
-            }
-        }
-
-        return result
+        return Set(days.map { YearMonth(containing: $0) })
     }
 }
 
@@ -293,7 +275,7 @@ extension LedgerHomeViewModel {
 
     /// 선택 날짜의 내역 카드가 무엇을 보여 줄지. 이미 불러온 달이면 늘 `loaded`다.
     var transactionsLoadState: TransactionsLoadState {
-        let month = self.month(of: self.selectedDate)
+        let month = YearMonth(containing: self.selectedDate)
 
         if let monthlyTransactions = self.transactionsByMonth[month] {
             let transactions = monthlyTransactions
@@ -309,16 +291,15 @@ extension LedgerHomeViewModel {
 
     /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
     private func fetchMissingTransactions(inMonthOf date: Date) async {
-        let month = self.month(of: date)
-        guard self.transactionsByMonth[month] == nil, !self.loadingTransactionMonths.contains(month),
-              let year = month.year, let monthNumber = month.month else {
+        let month = YearMonth(containing: date)
+        guard self.transactionsByMonth[month] == nil, !self.loadingTransactionMonths.contains(month) else {
             return
         }
 
         self.loadingTransactionMonths.insert(month)
         self.failedTransactionMonths.remove(month)
 
-        let fetched = try? await self.fetchMonthlyTransactions.execute(year: year, month: monthNumber)
+        let fetched = try? await self.fetchMonthlyTransactions.execute(year: month.year, month: month.month)
         self.loadingTransactionMonths.remove(month)
 
         if let fetched {
@@ -326,11 +307,6 @@ extension LedgerHomeViewModel {
         } else {
             self.failedTransactionMonths.insert(month)
         }
-    }
-
-    /// `date`가 속한 연월. 달마다 들고 있는 값의 키로 쓴다.
-    private func month(of date: Date) -> DateComponents {
-        Calendar.gregorian.dateComponents([.year, .month], from: date)
     }
 }
 
