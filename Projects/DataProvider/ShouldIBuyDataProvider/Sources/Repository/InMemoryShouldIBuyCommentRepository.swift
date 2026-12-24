@@ -35,6 +35,21 @@ public actor InMemoryShouldIBuyCommentRepository {
         self.nextID += 1
         return self.nextID - 1
     }
+
+    /// 댓글이나 답글 하나를 뺀 목록. 댓글을 빼면 그 답글도 함께 빠진다. 서버가 지우는 일을 흉내 낸다.
+    /// 예: `[댓글1(답글2, 답글3)]`에서 답글2를 빼면 `[댓글1(답글3)]`
+    private func removing(id: ShouldIBuyComment.ID, from comments: [ShouldIBuyComment]) -> [ShouldIBuyComment] {
+        comments.filter { $0.id != id }.map { comment in
+            ShouldIBuyComment(
+                id: comment.id,
+                isMine: comment.isMine,
+                createdAt: comment.createdAt,
+                visibility: comment.visibility,
+                body: comment.body,
+                replies: comment.replies.filter { $0.id != id }
+            )
+        }
+    }
 }
 
 // MARK: - ShouldIBuyCommentRepository
@@ -83,7 +98,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
             throw InMemoryShouldIBuyCommentRepositoryError.notAuthor(id: id)
         }
 
-        self.comments[shouldIBuyID] = comments.removing(id: id)
+        self.comments[shouldIBuyID] = self.removing(id: id, from: comments)
         try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: -(1 + comment.replies.count))
     }
 }

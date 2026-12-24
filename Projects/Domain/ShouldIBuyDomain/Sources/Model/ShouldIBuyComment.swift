@@ -117,23 +117,3 @@ public extension ShouldIBuyComment {
         }
     }
 }
-
-// MARK: - 지우기
-
-public extension [ShouldIBuyComment] {
-
-    /// 댓글이나 답글 하나를 뺀 목록. 댓글을 빼면 그 답글도 함께 빠지고, 없는 ID면 그대로다.
-    /// 예: `[댓글1(답글2, 답글3)]`에서 답글2를 빼면 `[댓글1(답글3)]`
-    func removing(id: ShouldIBuyComment.ID) -> [ShouldIBuyComment] {
-        self.filter { $0.id != id }.map { comment in
-            ShouldIBuyComment(
-                id: comment.id,
-                isMine: comment.isMine,
-                createdAt: comment.createdAt,
-                visibility: comment.visibility,
-                body: comment.body,
-                replies: comment.replies.filter { $0.id != id }
-            )
-        }
-    }
-}
