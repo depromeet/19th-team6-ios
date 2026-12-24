@@ -8,13 +8,13 @@ import UserDomain
 public struct ShouldIBuy: Identifiable, Equatable, Sendable {
 
     /// 식별자.
-    public let id: String
+    public let id: Int64
 
     /// 작성자 프로필.
     public let author: UserProfile
 
     /// 공유한 그룹 ID.
-    public let groupIDs: Set<String>
+    public let groupIDs: Set<Int64>
 
     /// 올린 시각.
     public let createdAt: Date
@@ -30,9 +30,9 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
 
     /// 살까말까를 만든다.
     public init(
-        id: String,
+        id: Int64,
         author: UserProfile,
-        groupIDs: Set<String>,
+        groupIDs: Set<Int64>,
         createdAt: Date,
         title: String,
         content: String,

@@ -35,13 +35,13 @@ enum DemoScenario: Hashable {
     var shouldIBuyID: ShouldIBuy.ID {
         switch self {
         case .choice:
-            "post-0"
+            0
         case .single:
-            "post-3"
+            3
         case .votedSingle:
-            "post-1"
+            1
         case .choiceWithoutLink:
-            "post-2"
+            2
         }
     }
 }

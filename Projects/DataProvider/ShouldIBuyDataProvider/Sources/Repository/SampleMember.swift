@@ -19,22 +19,22 @@ struct SampleMember {
 
 extension SampleMember {
 
-    /// 샘플 사람 여덟 명. ID는 순서대로 `user-0`…`user-7`이다. 지우(`user-2`)는 프로필 이미지가 없고, 하은(`user-4`)은 그룹이 없다.
+    /// 샘플 사람 여덟 명. ID는 순서대로 0부터 7이다. 지우(2)는 프로필 이미지가 없고, 하은(4)은 그룹이 없다.
     static let all: [SampleMember] = [
-        ("홍길동", "gildong", ["group-0", "group-1", "group-5"]),
-        ("서연", "seoyeon", ["group-0", "group-1", "group-2"]),
-        ("지우", nil, ["group-0"]),
-        ("민준", "author3", ["group-0", "group-1"]),
+        ("홍길동", "gildong", [0, 1, 5]),
+        ("서연", "seoyeon", [0, 1, 2]),
+        ("지우", nil, [0]),
+        ("민준", "author3", [0, 1]),
         ("하은", "author4", []),
-        ("도윤", "author5", ["group-1"]),
-        ("서아", "author6", ["group-0", "group-2"]),
-        ("지호", "author7", ["group-1", "group-6"])
+        ("도윤", "author5", [1]),
+        ("서아", "author6", [0, 2]),
+        ("지호", "author7", [1, 6])
     ]
         .enumerated()
         .map { index, item in
             SampleMember(
                 profile: UserProfile(
-                    id: "user-\(index)",
+                    id: Int64(index),
                     nickname: item.0,
                     imageURL: item.1.flatMap { URL(string: "https://picsum.photos/seed/\($0)/120/120") }
                 ),
@@ -47,14 +47,14 @@ extension SampleMember {
 
     /// 댓글 옆에 보일 수 있는 그룹. ID와 이름은 그룹 저장소의 샘플과 맞춘다.
     private static let groups: [GroupSummary] = [
-        ("group-0", "우리의 절약방"), ("group-1", "자취생 모임"), ("group-2", "디프만"),
-        ("group-5", "점심값 지키기"), ("group-6", "무지출 챌린지")
+        (0, "우리의 절약방"), (1, "자취생 모임"), (2, "디프만"),
+        (5, "점심값 지키기"), (6, "무지출 챌린지")
     ]
         .map { id, name in
             GroupSummary(
                 id: id,
                 name: name,
-                thumbnailURL: URL(string: "https://picsum.photos/seed/\(id.replacing("-", with: ""))/200/200")
+                thumbnailURL: URL(string: "https://picsum.photos/seed/group\(id)/200/200")
             )
         }
 

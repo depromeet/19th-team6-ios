@@ -15,7 +15,7 @@ public extension InMemoryGroupRepository {
         .enumerated()
         .map { index, name in
             GroupSummary(
-                id: "group-\(index)",
+                id: Int64(index),
                 name: name,
                 thumbnailURL: URL(string: "https://picsum.photos/seed/group\(index)/200/200")
             )

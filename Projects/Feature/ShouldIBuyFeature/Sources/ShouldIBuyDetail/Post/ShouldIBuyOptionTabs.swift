@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyOptionTabs
 
@@ -20,14 +21,14 @@ struct ShouldIBuyOptionTabs: View {
     struct Option: Identifiable {
 
         /// 상품 ID.
-        let id: String
+        let id: Vote.Product.ID
 
         /// 탭 글자.
         let title: String
     }
 
     /// 고른 상품 ID.
-    @Binding var selection: String
+    @Binding var selection: Vote.Product.ID
 
     /// 탭 목록. 화면에 이 순서대로 놓인다.
     let options: [Option]
@@ -79,9 +80,9 @@ private enum Constants {
 }
 
 #Preview {
-    @Previewable @State var selection = "a"
+    @Previewable @State var selection: Vote.Product.ID = 0
     ShouldIBuyOptionTabs(
         selection: $selection,
-        options: [.init(id: "a", title: "A"), .init(id: "b", title: "B")]
+        options: [.init(id: 0, title: "A"), .init(id: 1, title: "B")]
     )
 }
