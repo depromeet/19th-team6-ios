@@ -16,7 +16,7 @@ final class ShouldIBuyCommentsViewModel {
     /// 살까말까 요약. 받기 전이면 `nil`이다.
     private(set) var summary: ShouldIBuySummary?
 
-    /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
+    /// 불러온 댓글. 답글은 각 댓글 안에 있다. 오래된 순이고, 불러오기 전이면 빈 배열이다.
     private(set) var comments: [ShouldIBuyComment] = []
 
     /// 입력창에 쓰고 있는 댓글.
@@ -119,12 +119,12 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
+    /// 댓글이나 답글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
-        guard self.comments.contains(where: { $0.id == commentID }) else { return }
+        guard self.rows.contains(where: { $0.id == commentID }) else { return }
 
         let previousComments = self.comments
-        self.comments.removeAll { $0.id == commentID }
+        self.comments = self.comments.removing(id: commentID)
 
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
@@ -144,24 +144,28 @@ extension ShouldIBuyCommentsViewModel {
         self.summary?.commentCount ?? 0
     }
 
-    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 살까말까를 받기 전이면 빈 배열이다.
+    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 답글은 부모 댓글 바로 다음에 온다. 살까말까를 받기 전이면 빈 배열이다.
     var rows: [ShouldIBuyCommentRow] {
         guard let kind = self.summary?.shouldIBuy.vote.kind else { return [] }
 
-        return self.comments.map { self.makeRow($0, kind: kind) }
+        return self.comments.flatMap { comment in
+            [self.makeRow(comment, isReply: false, kind: kind)]
+                + comment.replies.map { self.makeRow($0, isReply: true, kind: kind) }
+        }
     }
 
     /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다. 볼 수 없는 댓글에는 그룹과 배지가 없다.
-    private func makeRow(_ comment: ShouldIBuyComment, kind: Vote.Kind) -> ShouldIBuyCommentRow {
+    private func makeRow(_ comment: ShouldIBuyComment, isReply: Bool, kind: Vote.Kind) -> ShouldIBuyCommentRow {
         switch comment.body {
         case let .visible(content):
             ShouldIBuyCommentRow(
                 comment: comment,
+                isReply: isReply,
                 groupText: GroupNamesFormat.text(names: content.authorGroups.map(\.name)),
                 voteBadge: content.isPostAuthor ? nil : self.voteBadge(content.authorVotedChoice, kind: kind)
             )
         case .private:
-            ShouldIBuyCommentRow(comment: comment, groupText: nil, voteBadge: nil)
+            ShouldIBuyCommentRow(comment: comment, isReply: isReply, groupText: nil, voteBadge: nil)
         }
     }
 

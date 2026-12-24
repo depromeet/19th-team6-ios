@@ -100,7 +100,7 @@ extension InMemoryShouldIBuyRepository {
     }
 
     /// 댓글 수를 `difference`만큼 바꾸고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다. 0 밑으로는 내려가지 않는다.
-    /// 예: 댓글을 올리면 `1`, 지우면 `-1`
+    /// 예: 댓글을 올리면 `1`, 답글이 두 개 달린 댓글을 지우면 `-3`
     func changeCommentCount(id: ShouldIBuy.ID, by difference: Int) throws {
         let index = try self.index(of: id)
         let summary = self.subject.value[index]

@@ -10,7 +10,7 @@ import ShouldIBuyDomain
 /// 댓글을 올리면 살까말까 저장소의 댓글 수를 늘리고, 올린 시점의 내 투표를 댓글에 붙인다. 서버가 할 일을 흉내 내는 것이다.
 public actor InMemoryShouldIBuyCommentRepository {
 
-    /// 들고 있는 댓글. 오래된 순이다.
+    /// 들고 있는 댓글. 답글은 부모 댓글의 `replies`에 있다.
     private var comments: [ShouldIBuyComment]
 
     /// 다음에 올릴 댓글의 ID. 댓글을 지워도 줄지 않아서, 지운 댓글의 ID를 다시 쓰지 않는다.
@@ -25,9 +25,14 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
     public init(summaryRepository: InMemoryShouldIBuyRepository) {
         self.comments = Self.sampleComments
-        self.nextID = (Self.sampleComments.map(\.id).max() ?? 0) + 1
+        self.nextID = (Self.sampleComments.flatMap { [$0] + $0.replies }.map(\.id).max() ?? 0) + 1
         self.me = .me
         self.summaryRepository = summaryRepository
+    }
+
+    /// 답글까지 한 줄로 펼친 모든 댓글.
+    private var allComments: [ShouldIBuyComment] {
+        self.comments.flatMap { [$0] + $0.replies }
     }
 
     /// 새 댓글의 ID. 서버가 ID를 발급하는 일을 흉내 낸다.
@@ -69,23 +74,24 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
                 authorVotedChoice: summary.myChoice,
                 text: text,
                 imageURLs: []
-            ))
+            )),
+            replies: []
         ))
         try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
     }
 
-    /// 내 댓글을 지우고 살까말까의 댓글 수를 하나 줄인다. 없는 댓글이나 남의 댓글이면 오류를 던진다.
+    /// 내 댓글이나 답글을 지운다. 댓글을 지우면 답글도 함께 지우고, 살까말까의 댓글 수를 지운 만큼 줄인다.
+    /// 없는 댓글이나 남의 댓글이면 오류를 던진다.
     public func deleteComment(id: ShouldIBuyComment.ID) async throws {
-        guard let index = self.comments.firstIndex(where: { $0.id == id }) else {
+        guard let comment = self.allComments.first(where: { $0.id == id }) else {
             throw InMemoryShouldIBuyCommentRepositoryError.notFound(id: id)
         }
-        guard self.comments[index].isMine else {
+        guard comment.isMine else {
             throw InMemoryShouldIBuyCommentRepositoryError.notAuthor(id: id)
         }
 
-        let shouldIBuyID = self.comments[index].shouldIBuyID
-        self.comments.remove(at: index)
-        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: -1)
+        self.comments = self.comments.removing(id: id)
+        try await self.summaryRepository.changeCommentCount(id: comment.shouldIBuyID, by: -(1 + comment.replies.count))
     }
 }
 
