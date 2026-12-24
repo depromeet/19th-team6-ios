@@ -26,6 +26,9 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다. 볼 수 있는지는 서버가 판단해 내려준다.
     public let body: Body
 
+    /// 답글. 오래된 순이다. 답글에는 다시 답글을 달 수 없어서, 답글이면 빈 배열이다.
+    public let replies: [ShouldIBuyComment]
+
     /// 댓글을 만든다.
     public init(
         id: Int64,
@@ -33,7 +36,8 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
         shouldIBuyID: ShouldIBuy.ID,
         createdAt: Date,
         visibility: Visibility,
-        body: Body
+        body: Body,
+        replies: [ShouldIBuyComment]
     ) {
         self.id = id
         self.isMine = isMine
@@ -41,6 +45,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
         self.createdAt = createdAt
         self.visibility = visibility
         self.body = body
+        self.replies = replies
     }
 }
 
@@ -114,6 +119,27 @@ public extension ShouldIBuyComment {
             self.authorVotedChoice = authorVotedChoice
             self.text = text
             self.imageURLs = imageURLs
+        }
+    }
+}
+
+// MARK: - 지우기
+
+public extension [ShouldIBuyComment] {
+
+    /// 댓글이나 답글 하나를 뺀 목록. 댓글을 빼면 그 답글도 함께 빠지고, 없는 ID면 그대로다.
+    /// 예: `[댓글1(답글2, 답글3)]`에서 답글2를 빼면 `[댓글1(답글3)]`
+    func removing(id: ShouldIBuyComment.ID) -> [ShouldIBuyComment] {
+        self.filter { $0.id != id }.map { comment in
+            ShouldIBuyComment(
+                id: comment.id,
+                isMine: comment.isMine,
+                shouldIBuyID: comment.shouldIBuyID,
+                createdAt: comment.createdAt,
+                visibility: comment.visibility,
+                body: comment.body,
+                replies: comment.replies.filter { $0.id != id }
+            )
         }
     }
 }

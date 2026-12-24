@@ -26,7 +26,7 @@ public extension InMemoryShouldIBuyRepository {
                 link: "headphone-black"
             ),
             counts: (1, 3),
-            commentCount: 6
+            commentCount: 8
         ),
         singleSample(
             number: 1,

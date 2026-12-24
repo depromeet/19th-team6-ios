@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 // MARK: - ShouldIBuyCommentRowView
 
 /// 댓글 한 줄. 프로필, 투표 배지, 이름, 그룹, 시간, 내용, 사진을 보여 준다.
-/// 내 댓글에만 더보기 버튼이 보인다.
+/// 내 댓글에만 더보기 버튼이 보인다. 답글은 부모 댓글의 이름 줄에 맞춰 들인다.
 struct ShouldIBuyCommentRowView: View {
 
     /// 보여 줄 댓글.
@@ -28,6 +28,8 @@ struct ShouldIBuyCommentRowView: View {
             }
         }
         .padding(.vertical, .s12)
+        // TODO: 답글 들여쓰기는 피그마 값을 확인해 맞춘다. 지금은 프로필 크기와 간격만큼 들인다.
+        .padding(.leading, self.row.isReply ? Constants.replyIndent : 0)
     }
 
     /// 더보기 버튼. 내 댓글에만 보인다.
@@ -171,6 +173,7 @@ struct ShouldIBuyCommentRowView: View {
 private enum Constants {
 
     static let avatarSize: CGFloat = 32
+    static let replyIndent: CGFloat = 40
     static let moreTapSize: CGFloat = 32
     static let badgeSize = CGSize(width: 24, height: 16)
     static let badgeBorderWidth: CGFloat = 2
@@ -196,8 +199,10 @@ private enum Constants {
                 authorVotedChoice: .notBuy,
                 text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때",
                 imageURLs: []
-            ))
+            )),
+            replies: []
         ),
+        isReply: false,
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy
     ), onMore: {})
