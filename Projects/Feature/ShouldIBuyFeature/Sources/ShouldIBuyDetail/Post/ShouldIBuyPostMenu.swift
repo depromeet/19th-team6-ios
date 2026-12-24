@@ -2,10 +2,10 @@ import SwiftUI
 
 import DesignSystem
 
-// MARK: - ShouldIBuyManageMenu
+// MARK: - ShouldIBuyPostMenu
 
 /// 내 글의 더보기 메뉴. 투표 마감하기, 삭제하기와 닫기 버튼을 보인다.
-struct ShouldIBuyManageMenu: View {
+struct ShouldIBuyPostMenu: View {
 
     /// 투표 마감하기를 눌렀을 때 할 일.
     let onCloseVote: () -> Void
@@ -33,5 +33,5 @@ struct ShouldIBuyManageMenu: View {
 }
 
 #Preview {
-    ShouldIBuyManageMenu(onCloseVote: {}, onDelete: {}, onDismiss: {})
+    ShouldIBuyPostMenu(onCloseVote: {}, onDelete: {}, onDismiss: {})
 }

@@ -3,13 +3,13 @@ import SwiftUI
 import DesignSystem
 import ShouldIBuyDomain
 
-// MARK: - ShouldIBuyDecisionSheet
+// MARK: - ShouldIBuyCloseVoteSheet
 
 /// 어떻게 결정했는지 고르며 투표를 마감하는 시트. 처음엔 아무것도 고르지 않은 채로 뜨고, 결정을 골라야 마감하기를 누를 수 있다.
-struct ShouldIBuyDecisionSheet: View {
+struct ShouldIBuyCloseVoteSheet: View {
 
     /// 고르고 있는 결정과 한마디. 시트를 열 때마다 비어 있는 상태로 만든다.
-    @State private var draft: ShouldIBuyDecisionDraft
+    @State private var draft: ShouldIBuyCloseVoteDraft
 
     /// 마감하기를 눌렀을 때 고른 결정을 넘길 곳.
     let onConfirm: (Vote.Decision) -> Void
@@ -19,7 +19,7 @@ struct ShouldIBuyDecisionSheet: View {
 
     /// 투표 종류로 선택지를 만들어 시트를 만든다.
     init(kind: Vote.Kind, onConfirm: @escaping (Vote.Decision) -> Void, onDismiss: @escaping () -> Void) {
-        self._draft = State(initialValue: ShouldIBuyDecisionDraft(kind: kind))
+        self._draft = State(initialValue: ShouldIBuyCloseVoteDraft(kind: kind))
         self.onConfirm = onConfirm
         self.onDismiss = onDismiss
     }
@@ -67,7 +67,7 @@ struct ShouldIBuyDecisionSheet: View {
 private struct OptionRow: View {
 
     /// 보여 줄 결정.
-    let option: ShouldIBuyDecisionDraft.Option
+    let option: ShouldIBuyCloseVoteDraft.Option
 
     /// 골랐는지.
     let isSelected: Bool
@@ -145,7 +145,7 @@ private struct OptionRow: View {
 
 // MARK: - Constants
 
-/// 결정 선택 시트의 Figma 값.
+/// 마감 시트의 Figma 값.
 private enum Constants {
 
     static let symbolSize: CGFloat = 40
@@ -159,7 +159,7 @@ private enum Constants {
 }
 
 #Preview {
-    ShouldIBuyDecisionSheet(
+    ShouldIBuyCloseVoteSheet(
         kind: .single(.init(id: "product", price: 10000, imageURLs: [], link: nil)),
         onConfirm: { _ in },
         onDismiss: {}

@@ -2,10 +2,10 @@ import Foundation
 
 import ShouldIBuyDomain
 
-// MARK: - ShouldIBuyDecisionDraft
+// MARK: - ShouldIBuyCloseVoteDraft
 
 /// 투표를 마감하기 전에 고르는 결정과 멤버들에게 남길 한마디다.
-struct ShouldIBuyDecisionDraft {
+struct ShouldIBuyCloseVoteDraft {
 
     /// 이 투표에서 선택할 수 있는 결정이다.
     let options: [Option]
@@ -52,11 +52,11 @@ struct ShouldIBuyDecisionDraft {
     }
 }
 
-// MARK: - ShouldIBuyDecisionDraft.Option
+// MARK: - ShouldIBuyCloseVoteDraft.Option
 
-extension ShouldIBuyDecisionDraft {
+extension ShouldIBuyCloseVoteDraft {
 
-    /// 결정 선택 시트의 선택지 하나다.
+    /// 마감 시트의 선택지 하나다.
     struct Option: Identifiable {
 
         /// 이 항목을 고르면 남길 결정이다.
@@ -78,9 +78,9 @@ extension ShouldIBuyDecisionDraft {
     }
 }
 
-// MARK: - ShouldIBuyDecisionDraft.Option.Symbol
+// MARK: - ShouldIBuyCloseVoteDraft.Option.Symbol
 
-extension ShouldIBuyDecisionDraft.Option {
+extension ShouldIBuyCloseVoteDraft.Option {
 
     /// 결정 선택지 앞에 보일 그림이다.
     enum Symbol {

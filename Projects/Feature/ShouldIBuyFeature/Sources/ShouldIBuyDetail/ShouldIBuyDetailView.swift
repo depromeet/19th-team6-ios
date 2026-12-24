@@ -143,7 +143,7 @@ public struct ShouldIBuyDetailView: View {
 
     /// 내 글 더보기 메뉴 시트.
     private var postMenu: some View {
-        ShouldIBuyManageMenu(
+        ShouldIBuyPostMenu(
             onCloseVote: self.viewModel.showCloseVoteSheet,
             onDelete: self.viewModel.askDeletePost,
             onDismiss: self.viewModel.dismiss
@@ -153,7 +153,7 @@ public struct ShouldIBuyDetailView: View {
 
     /// 결정을 고르며 마감하는 시트.
     private func closeVoteSheet(_ kind: Vote.Kind) -> some View {
-        ShouldIBuyDecisionSheet(
+        ShouldIBuyCloseVoteSheet(
             kind: kind,
             onConfirm: { decision in
                 Task { await self.viewModel.confirmCloseVote(decision) }
@@ -213,7 +213,7 @@ extension ShouldIBuyDetailView {
         self.binding({ if case .deleteCommentAlert = $0 { true } else { false } }, onDismiss: self.viewModel.dismiss)
     }
 
-    /// 결정 선택 시트에 묶은 값. 닫히는 동안에도 시트 내용이 남도록 `sheet(item:)`에 쓴다.
+    /// 마감 시트에 묶은 값. 닫히는 동안에도 시트 내용이 남도록 `sheet(item:)`에 쓴다.
     private var closeVoteSheetItem: Binding<CloseVoteSheetItem?> {
         Binding(
             get: {
@@ -232,7 +232,7 @@ extension ShouldIBuyDetailView {
 
 // MARK: - CloseVoteSheetItem
 
-/// 결정 선택 시트를 `sheet(item:)`으로 띄우려고 투표 종류를 감싼 값.
+/// 마감 시트를 `sheet(item:)`으로 띄우려고 투표 종류를 감싼 값.
 private struct CloseVoteSheetItem: Identifiable {
 
     /// 선택지를 만들 투표 종류.

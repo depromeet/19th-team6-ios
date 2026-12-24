@@ -133,7 +133,7 @@ extension ShouldIBuyDetailViewModel {
         self.destination = .commentMenu(commentID)
     }
 
-    /// 글 메뉴 대신 결정 선택 시트를 띄운다.
+    /// 글 메뉴 대신 마감 시트를 띄운다.
     func showCloseVoteSheet() {
         guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
 
