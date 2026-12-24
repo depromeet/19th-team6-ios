@@ -149,7 +149,7 @@ private extension InMemoryShouldIBuyRepository {
         )
     }
 
-    /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다.
+    /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다. 첫 번째 글(`post-0`)만 내 글이다.
     static func sample(
         number: Int,
         groupIDs: Set<String>,
@@ -170,6 +170,7 @@ private extension InMemoryShouldIBuyRepository {
                 content: content,
                 vote: Vote(kind: kind, counts: counts, closesAt: Date().addingTimeInterval(3 * 60 * 60), decision: nil)
             ),
+            isMine: number == 0,
             myChoice: myChoice,
             commentCount: commentCount
         )

@@ -68,7 +68,7 @@ struct ShouldIBuyOptionTabs: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - Constants
 
 /// A/B 탭의 Figma 값.
 private enum Constants {

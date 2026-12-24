@@ -6,11 +6,14 @@ import ShouldIBuyDomain
 // MARK: - ShouldIBuyCommentRowView
 
 /// 댓글 한 줄. 프로필, 투표 배지, 이름, 그룹, 시간, 내용, 사진을 보여 준다.
-/// 더보기 버튼은 모양만 있고 눌리지 않는다.
+/// 내 댓글에만 더보기 버튼이 보인다.
 struct ShouldIBuyCommentRowView: View {
 
     /// 보여 줄 댓글.
     let row: ShouldIBuyCommentRow
+
+    /// 더보기를 눌렀을 때 할 일.
+    let onMore: () -> Void
 
     /// 뷰 본문.
     var body: some View {
@@ -20,10 +23,23 @@ struct ShouldIBuyCommentRowView: View {
                 self.meta
                 self.content
             }
-            IconView(.more, size: .s16)
-                .foregroundStyle(.textIconTertiary)
+            if self.row.comment.isMine {
+                self.moreButton
+            }
         }
         .padding(.vertical, .s12)
+    }
+
+    /// 더보기 버튼. 내 댓글에만 보인다.
+    private var moreButton: some View {
+        Button(action: self.onMore) {
+            IconView(.more, size: .s16)
+                .foregroundStyle(.textIconTertiary)
+                .frame(width: Constants.moreTapSize, height: Constants.moreTapSize)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("더보기")
     }
 
     // MARK: 프로필
@@ -142,12 +158,13 @@ struct ShouldIBuyCommentRowView: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - Constants
 
 /// 댓글 줄의 Figma 값.
 private enum Constants {
 
     static let avatarSize: CGFloat = 32
+    static let moreTapSize: CGFloat = 32
     static let badgeSize = CGSize(width: 24, height: 16)
     static let badgeBorderWidth: CGFloat = 2
     static let badgeOverhang: CGFloat = 10
@@ -164,6 +181,7 @@ private enum Constants {
             author: .init(id: "u", nickname: "지우", imageURL: nil),
             isPostAuthor: false,
             authorGroups: [],
+            isMine: true,
             shouldIBuyID: "p",
             createdAt: .now.addingTimeInterval(-3600),
             content: .init(text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때", imageURL: nil),
@@ -173,6 +191,6 @@ private enum Constants {
         ),
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy
-    ))
-    .padding(.horizontal, .s16)
+    ), onMore: {})
+        .padding(.horizontal, .s16)
 }

@@ -7,7 +7,8 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentsViewModel
 
-/// 살까말까 상세 화면의 댓글 영역(목록, 입력창)의 상태와 사용자 액션을 담당한다.
+/// 살까말까 상세 화면의 댓글 영역(목록, 입력창)의 상태와 동작을 담당한다. 내 댓글 삭제도 한다.
+/// 메뉴, 알럿은 모른다. 그런 화면 전환은 상세 ViewModel이 맡는다.
 @MainActor
 @Observable
 final class ShouldIBuyCommentsViewModel {
@@ -36,15 +37,20 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 올리는 UseCase.
     private let postComment: any PostCommentUseCase
 
+    /// 댓글을 지우는 UseCase.
+    private let deleteComment: any DeleteCommentUseCase
+
     /// 식별자와 UseCase를 받아 만든다.
     init(
         id: ShouldIBuy.ID,
         fetchComments: any FetchCommentsUseCase,
-        postComment: any PostCommentUseCase
+        postComment: any PostCommentUseCase,
+        deleteComment: any DeleteCommentUseCase
     ) {
         self.id = id
         self.fetchComments = fetchComments
         self.postComment = postComment
+        self.deleteComment = deleteComment
     }
 }
 
@@ -106,6 +112,26 @@ extension ShouldIBuyCommentsViewModel {
         }
 
         await self.reload()
+    }
+}
+
+// MARK: - 내 댓글 관리
+
+extension ShouldIBuyCommentsViewModel {
+
+    /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
+    func delete(id commentID: ShouldIBuyComment.ID) async {
+        guard self.comments.contains(where: { $0.id == commentID }) else { return }
+
+        let previousComments = self.comments
+        self.comments.removeAll { $0.id == commentID }
+
+        do {
+            try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
+        } catch {
+            // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 목록만 되돌린다.
+            self.comments = previousComments
+        }
     }
 }
 

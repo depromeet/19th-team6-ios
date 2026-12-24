@@ -6,7 +6,8 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyPostViewModel
 
-/// 살까말까 상세 화면의 글 영역(글쓴이, 상품, 투표)의 상태와 사용자 액션을 담당한다.
+/// 살까말까 상세 화면의 글 영역(글쓴이, 상품, 투표)의 상태와 동작을 담당한다. 내 글의 마감, 삭제도 한다.
+/// 메뉴, 알럿, 툴바는 모른다. 그런 화면 전환은 상세 ViewModel이 맡는다.
 @MainActor
 @Observable
 final class ShouldIBuyPostViewModel {
@@ -23,13 +24,23 @@ final class ShouldIBuyPostViewModel {
     /// 투표 버튼의 투표 정책(투표, 취소, 반대 투표)을 가진 UseCase.
     private let vote: any VoteUseCase
 
+    /// 결정을 남기며 투표를 마감하는 UseCase.
+    private let closeVote: any CloseVoteUseCase
+
+    /// 살까말까를 지우는 UseCase.
+    private let deleteShouldIBuy: any DeleteShouldIBuyUseCase
+
     /// 식별자와 UseCase를 받아 만든다.
     init(
         id: ShouldIBuy.ID,
-        vote: any VoteUseCase
+        vote: any VoteUseCase,
+        closeVote: any CloseVoteUseCase,
+        deleteShouldIBuy: any DeleteShouldIBuyUseCase
     ) {
         self.id = id
         self.vote = vote
+        self.closeVote = closeVote
+        self.deleteShouldIBuy = deleteShouldIBuy
     }
 }
 
@@ -64,6 +75,16 @@ extension ShouldIBuyPostViewModel {
         try? await self.vote.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
     }
 
+    /// 결정을 남기며 투표를 마감한다. 결과는 구독으로 받는다.
+    func closeVote(with decision: Vote.Decision) async throws {
+        try await self.closeVote.execute(id: self.id, decision: decision)
+    }
+
+    /// 살까말까를 지운다.
+    func delete() async throws {
+        try await self.deleteShouldIBuy.execute(id: self.id)
+    }
+
     /// A/B 중 지금 보는 상품을 바꾼다. 투표와는 무관하다. 단품 투표에서는 아무것도 하지 않는다.
     func changeCurrentOption(_ option: Vote.Product.ID) {
         guard self.currentOption != nil else { return }
@@ -84,6 +105,18 @@ extension ShouldIBuyPostViewModel {
         case .single, nil:
             "살까말까"
         }
+    }
+
+    /// 내 글을 관리(마감, 삭제)할 수 있는지. 내 글이고 마감 시각 전일 때만 `true`다.
+    func canManage(now: Date) -> Bool {
+        guard let summary = self.summary else { return false }
+
+        return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
+    }
+
+    /// 이 살까말까를 공유한 그룹 수. 불러오기 전이면 0이다.
+    var sharedGroupCount: Int {
+        self.summary?.shouldIBuy.groupIDs.count ?? 0
     }
 
     /// 마감까지 남은 시간. "3시간 남음"처럼 올림해서 보여 주고, 마감했으면 `nil`이다.

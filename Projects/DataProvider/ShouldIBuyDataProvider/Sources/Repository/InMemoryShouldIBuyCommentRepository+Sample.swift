@@ -42,7 +42,7 @@ private extension InMemoryShouldIBuyCommentRepository {
 
     /// 나머지 글(`post-2` ~ `post-7`)의 댓글. 글마다 두 개씩.
     static var otherComments: [ShouldIBuyComment] {
-        (2...7).flatMap { number in
+        (2 ... 7).flatMap { number in
             [
                 comment("post-\(number)", 0, (number + 1) % 8, "나는 사는 쪽에 한 표!", 40, nil),
                 comment("post-\(number)", 1, (number + 2) % 8, "조금 더 고민해 봐도 좋을 것 같아", 10, nil)
@@ -74,8 +74,9 @@ private extension InMemoryShouldIBuyCommentRepository {
             isPostAuthor: author.profile.id == post?.shouldIBuy.author.id,
             authorGroups: isPrivate ? [] : author.groups(
                 in: post?.shouldIBuy.groupIDs ?? [],
-                isMyPost: post?.shouldIBuy.author.id == SampleMember.me.profile.id
+                isMyPost: post?.isMine ?? false
             ),
+            isMine: author.profile.id == SampleMember.me.profile.id,
             shouldIBuyID: shouldIBuyID,
             createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
             content: isPrivate ? nil : .init(text: text, imageURL: imageURL),

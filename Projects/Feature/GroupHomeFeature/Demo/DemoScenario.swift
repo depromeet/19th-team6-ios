@@ -63,7 +63,13 @@ enum DemoScenario: CaseIterable, Hashable {
                 postComment: PostCommentUseCaseImpl(
                     commentRepository: commentRepository,
                     shouldIBuyRepository: shouldIBuyRepository
-                )
+                ),
+                deleteComment: DeleteCommentUseCaseImpl(
+                    commentRepository: commentRepository,
+                    shouldIBuyRepository: shouldIBuyRepository
+                ),
+                closeVote: CloseVoteUseCaseImpl(repository: shouldIBuyRepository),
+                deleteShouldIBuy: DeleteShouldIBuyUseCaseImpl(repository: shouldIBuyRepository)
             )
         }
 

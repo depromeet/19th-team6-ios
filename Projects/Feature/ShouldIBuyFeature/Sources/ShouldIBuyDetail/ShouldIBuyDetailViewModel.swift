@@ -6,8 +6,7 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailViewModel
 
-/// 살까말까 상세 화면 전체를 대표한다. 글 영역과 댓글 영역의 ViewModel을 들고, 두 영역이 함께 쓰는 살까말까의 구독과 새로고침, 닫기를 맡는다.
-/// 글과 댓글의 로직은 각 영역의 ViewModel이 가진다.
+/// 살까말까 상세 화면 전체를 대표한다. 살까말까 구독, 화면 전환(`destination`), 화면 닫기, 불러오기 순서를 맡는다.
 @MainActor
 @Observable
 public final class ShouldIBuyDetailViewModel {
@@ -17,6 +16,9 @@ public final class ShouldIBuyDetailViewModel {
 
     /// 댓글 영역(목록, 입력창)의 ViewModel.
     let comments: ShouldIBuyCommentsViewModel
+
+    /// 지금 띄운 시트나 알럿. 아무것도 띄우지 않았으면 `nil`이다.
+    private(set) var destination: Destination?
 
     /// 화면을 닫는 동작.
     @ObservationIgnored public var onClose: (() -> Void)?
@@ -43,19 +45,25 @@ public final class ShouldIBuyDetailViewModel {
         loadSummary: any LoadSummaryUseCase,
         vote: any VoteUseCase,
         fetchComments: any FetchCommentsUseCase,
-        postComment: any PostCommentUseCase
+        postComment: any PostCommentUseCase,
+        deleteComment: any DeleteCommentUseCase,
+        closeVote: any CloseVoteUseCase,
+        deleteShouldIBuy: any DeleteShouldIBuyUseCase
     ) {
         self.id = id
         self.observeSummary = observeSummary
         self.loadSummary = loadSummary
         self.post = ShouldIBuyPostViewModel(
             id: id,
-            vote: vote
+            vote: vote,
+            closeVote: closeVote,
+            deleteShouldIBuy: deleteShouldIBuy
         )
         self.comments = ShouldIBuyCommentsViewModel(
             id: id,
             fetchComments: fetchComments,
-            postComment: postComment
+            postComment: postComment,
+            deleteComment: deleteComment
         )
         self.bind()
     }
@@ -98,12 +106,109 @@ extension ShouldIBuyDetailViewModel {
     }
 }
 
-// MARK: - 화면 정책
+// MARK: - 화면 전환
 
 extension ShouldIBuyDetailViewModel {
 
     /// 화면을 닫는다.
     func close() {
         self.onClose?()
+    }
+
+    /// 내 글 더보기 메뉴를 띄운다.
+    func showPostMenu() {
+        self.destination = .postMenu
+    }
+
+    /// 글 삭제 알럿을 띄운다.
+    func showDeletePostAlert() {
+        self.destination = .deletePostAlert
+    }
+
+    /// 내 댓글 더보기 메뉴를 띄운다.
+    func showCommentMenu(id commentID: ShouldIBuyComment.ID) {
+        self.destination = .commentMenu(commentID)
+    }
+
+    /// 글 메뉴 대신 마감 시트를 띄운다.
+    func showCloseVoteSheet() {
+        guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
+
+        self.destination = .closeVoteSheet(kind)
+    }
+
+    /// 댓글 삭제 알럿을 띄운다.
+    func showDeleteCommentAlert() {
+        guard case let .commentMenu(commentID) = self.destination else { return }
+
+        self.destination = .deleteCommentAlert(commentID)
+    }
+
+    /// 띄운 시트나 알럿을 닫는다.
+    func closeDestination() {
+        self.destination = nil
+    }
+}
+
+// MARK: - 확정
+
+extension ShouldIBuyDetailViewModel {
+
+    /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
+    func confirmDeletePost() {
+        self.closeDestination()
+        Task {
+            do {
+                try await self.post.delete()
+                self.close()
+            } catch {
+                // TODO: 서버 도입 후 삭제 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+            }
+        }
+    }
+
+    /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
+    func confirmCloseVote(_ decision: Vote.Decision) async {
+        self.closeDestination()
+        do {
+            try await self.post.closeVote(with: decision)
+            self.close()
+        } catch {
+            // TODO: 서버 도입 후 마감 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+        }
+    }
+
+    /// 댓글 삭제를 확정한다. 알럿을 닫고 댓글 ViewModel에 지우게 한다.
+    func confirmDeleteComment() {
+        guard case let .deleteCommentAlert(commentID) = self.destination else { return }
+
+        self.closeDestination()
+        Task {
+            await self.comments.delete(id: commentID)
+        }
+    }
+}
+
+// MARK: - ShouldIBuyDetailViewModel.Destination
+
+extension ShouldIBuyDetailViewModel {
+
+    /// 상세 화면에서 띄우는 시트와 알럿. 한 번에 하나만 뜬다.
+    enum Destination: Equatable {
+
+        /// 내 글 더보기 메뉴(투표 마감하기, 삭제하기, 닫기).
+        case postMenu
+
+        /// 글 삭제 알럿.
+        case deletePostAlert
+
+        /// 결정을 고르며 마감하는 시트. 투표 종류로 선택지를 만든다.
+        case closeVoteSheet(Vote.Kind)
+
+        /// 내 댓글 더보기 메뉴(댓글 삭제하기, 닫기).
+        case commentMenu(ShouldIBuyComment.ID)
+
+        /// 그 댓글의 삭제 알럿.
+        case deleteCommentAlert(ShouldIBuyComment.ID)
     }
 }

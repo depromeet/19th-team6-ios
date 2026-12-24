@@ -20,6 +20,9 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 글이 올라온 그룹 중 댓글 작성자가 속한 그룹. 없거나 볼 수 없는 댓글이면 빈 배열이다.
     public let authorGroups: [GroupSummary]
 
+    /// 내가 쓴 댓글인지.
+    public let isMine: Bool
+
     /// 댓글이 달린 살까말까 ID.
     public let shouldIBuyID: ShouldIBuy.ID
 
@@ -44,6 +47,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
         author: UserProfile?,
         isPostAuthor: Bool,
         authorGroups: [GroupSummary],
+        isMine: Bool,
         shouldIBuyID: ShouldIBuy.ID,
         createdAt: Date,
         content: Content?,
@@ -55,6 +59,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
         self.author = author
         self.isPostAuthor = isPostAuthor
         self.authorGroups = authorGroups
+        self.isMine = isMine
         self.shouldIBuyID = shouldIBuyID
         self.createdAt = createdAt
         self.content = content

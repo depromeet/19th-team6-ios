@@ -45,12 +45,12 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
         let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
-        let isMyPost = summary.shouldIBuy.author.id == self.me.profile.id
         self.comments.append(ShouldIBuyComment(
             id: UUID().uuidString,
             author: self.me.profile,
-            isPostAuthor: isMyPost,
-            authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: isMyPost),
+            isPostAuthor: summary.isMine,
+            authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: summary.isMine),
+            isMine: true,
             shouldIBuyID: shouldIBuyID,
             createdAt: Date(),
             content: .init(text: text, imageURL: nil),
@@ -60,4 +60,30 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         ))
         try await self.summaryRepository.increaseCommentCount(id: shouldIBuyID)
     }
+
+    /// 내 댓글을 지우고 살까말까의 댓글 수를 하나 줄인다. 없는 댓글이나 남의 댓글이면 오류를 던진다.
+    public func deleteComment(id: ShouldIBuyComment.ID) async throws {
+        guard let index = self.comments.firstIndex(where: { $0.id == id }) else {
+            throw InMemoryShouldIBuyCommentRepositoryError.notFound(id: id)
+        }
+        guard self.comments[index].isMine else {
+            throw InMemoryShouldIBuyCommentRepositoryError.notAuthor(id: id)
+        }
+
+        let shouldIBuyID = self.comments[index].shouldIBuyID
+        self.comments.remove(at: index)
+        try await self.summaryRepository.decreaseCommentCount(id: shouldIBuyID)
+    }
+}
+
+// MARK: - InMemoryShouldIBuyCommentRepositoryError
+
+/// 메모리 저장소가 서버 대신 던지는 오류.
+enum InMemoryShouldIBuyCommentRepositoryError: Error {
+
+    /// 없는 댓글이다.
+    case notFound(id: ShouldIBuyComment.ID)
+
+    /// 내 댓글이 아니라 지울 수 없다.
+    case notAuthor(id: ShouldIBuyComment.ID)
 }

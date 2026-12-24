@@ -169,7 +169,7 @@ struct ShouldIBuyPostSection: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - ShouldIBuyPostSection.Constants
 
 /// 상세 화면 글 영역에서 쓰는 수치.
 private extension ShouldIBuyPostSection {
