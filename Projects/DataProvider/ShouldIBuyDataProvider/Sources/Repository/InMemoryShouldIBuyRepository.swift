@@ -29,8 +29,8 @@ public actor InMemoryShouldIBuyRepository {
         self.sharedGroups = Self.sampleSharedGroups
     }
 
-    /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없거나 마감한 살까말까면 오류를 던진다.
-    private func updateMyChoice(id: ShouldIBuy.ID, _ transform: (Vote.Choice?) -> Vote.Choice?) throws {
+    /// 내 표를 `newChoice`로 옮기고, 바뀐 목록을 내보낸다. `nil`이면 표를 뺀다. 없거나 마감한 살까말까면 오류를 던진다.
+    private func updateMyChoice(id: ShouldIBuy.ID, to newChoice: Vote.Choice?) throws {
         let index = try self.index(of: id)
         let summary = self.subject.value[index]
         let vote = summary.shouldIBuy.vote
@@ -38,7 +38,6 @@ public actor InMemoryShouldIBuyRepository {
             throw InMemoryShouldIBuyRepositoryError.closed(id: id)
         }
 
-        let newChoice = transform(summary.myChoice)
         guard newChoice != summary.myChoice else { return }
 
         var counts = vote.counts
@@ -153,25 +152,14 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         )
     }
 
-    /// 투표 전이면 고른 쪽에 표를 더한다.
+    /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice ?? choice
-        }
+        try self.updateMyChoice(id: id, to: choice)
     }
 
-    /// 이미 투표했으면 내 표를 고른 쪽으로 옮긴다.
-    public func changeVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice == nil ? nil : choice
-        }
-    }
-
-    /// 내 선택이 취소하려는 선택지와 같으면 표를 뺀다.
-    public func cancelVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice == choice ? nil : myChoice
-        }
+    /// 내 표를 뺀다. 투표 전이면 아무 일도 하지 않는다.
+    public func cancelVote(id: ShouldIBuy.ID) async throws {
+        try self.updateMyChoice(id: id, to: nil)
     }
 
     /// 결정을 남기고, 바뀐 목록을 내보낸다. 이미 마감했으면 오류를 던진다.
