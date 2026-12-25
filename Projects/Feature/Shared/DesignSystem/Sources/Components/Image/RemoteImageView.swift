@@ -1,17 +1,14 @@
 import SwiftUI
 
-import DesignSystem
-
 // MARK: - RemoteImageView
 
 /// 주소의 이미지를 불러와 주어진 자리에 보여 주는 뷰. 주소가 없거나 불러오기 전에는 기본 아이콘을 보여 준다.
 ///
 /// ```swift
-/// RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
-///     .frame(width: 32, height: 32)
-///     .clipShape(.circle)
+/// RemoteImageView(url: url)
+///     .frame(width: 72, height: 72)
+///     .clipShape(.rect(cornerRadius: .r8))
 /// ```
-// TODO: 살까말까 밖에서도 쓰게 되면 공용 모듈로 옮긴다.
 public struct RemoteImageView: View {
 
     /// 이미지 주소.

@@ -46,9 +46,7 @@ struct ShouldIBuyCommentRowView: View {
 
     /// 프로필 이미지와 그 아래에 걸친 투표 배지.
     private var avatar: some View {
-        RemoteImageView(url: self.row.visibleContent?.author.imageURL, placeholderIcon: .person)
-            .frame(width: Constants.avatarSize, height: Constants.avatarSize)
-            .clipShape(.circle)
+        Avatar(url: self.row.visibleContent?.author.imageURL, size: .s32)
             .overlay(alignment: .bottom) {
                 if let badge = self.row.voteBadge {
                     self.badge(badge)
@@ -170,7 +168,6 @@ struct ShouldIBuyCommentRowView: View {
 /// 댓글 줄의 Figma 값.
 private enum Constants {
 
-    static let avatarSize: CGFloat = 32
     static let moreTapSize: CGFloat = 32
     static let badgeSize = CGSize(width: 24, height: 16)
     static let badgeBorderWidth: CGFloat = 2

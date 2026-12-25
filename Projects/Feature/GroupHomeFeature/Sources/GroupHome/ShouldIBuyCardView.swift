@@ -104,9 +104,7 @@ struct ShouldIBuyCardView: View {
         let author = self.summary.shouldIBuy.author
 
         return HStack(spacing: .s4) {
-            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
-                .frame(width: Layout.avatarSize, height: Layout.avatarSize)
-                .clipShape(.circle)
+            Avatar(url: author.imageURL, size: .s22)
                 .overlay {
                     Circle().strokeBorder(.borderSubtleLight, lineWidth: Layout.borderWidth)
                 }
@@ -224,7 +222,6 @@ private enum Layout {
 
     static let cardHeight: CGFloat = 374
     static let photoHeight: CGFloat = 210
-    static let avatarSize: CGFloat = 22
     static let letterChipSize: CGFloat = 20
     static let borderWidth: CGFloat = 1
 

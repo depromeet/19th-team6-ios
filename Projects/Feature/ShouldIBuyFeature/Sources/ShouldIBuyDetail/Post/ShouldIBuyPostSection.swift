@@ -50,9 +50,7 @@ struct ShouldIBuyPostSection: View {
     /// 작성자 프로필 이미지, 닉네임, 남은 시간. 마감했으면 남은 시간 자리는 비워 둔다.
     private func author(_ author: UserProfile) -> some View {
         HStack(spacing: .s12) {
-            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
-                .frame(width: Constants.avatarSize, height: Constants.avatarSize)
-                .clipShape(.circle)
+            Avatar(url: author.imageURL, size: .s40)
             VStack(alignment: .leading, spacing: 0) {
                 Text(author.nickname)
                     .typography(.body3, weight: .semibold)
@@ -184,7 +182,6 @@ private extension ShouldIBuyPostSection {
 
     enum Constants {
 
-        static let avatarSize: CGFloat = 40
         static let photoSize: CGFloat = 240
         static let priceRowHeight: CGFloat = 32
         static let linkRowHeight: CGFloat = 72
