@@ -16,6 +16,8 @@ struct ContentView: View {
     /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
 
+    @State private var composer: ShouldIBuyViewModel?
+
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
 
@@ -23,7 +25,7 @@ struct ContentView: View {
     let groupHomeViewModel: GroupHomeViewModel
 
     /// 새 글마다 별도 작성 상태를 만든다.
-    let makeComposer: () -> VoteCreateViewModel
+    let makeComposer: () -> ShouldIBuyViewModel
 
     var body: some View {
         TabView(selection: self.$selectedTab) {
@@ -35,7 +37,9 @@ struct ContentView: View {
 
             Tab(value: AppTab.group) {
                 self.tabContent {
-                    GroupHomeView(viewModel: self.groupHomeViewModel, makeComposer: self.makeComposer)
+                    GroupHomeView(viewModel: self.groupHomeViewModel) {
+                        self.composer = self.makeComposer()
+                    }
                 }
             } label: {
                 self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
@@ -54,6 +58,9 @@ struct ContentView: View {
             }
         }
         .tint(.textIconPrimaryBk)
+        .fullScreenCover(item: self.$composer) { model in
+            ShouldIBuyCreateView(viewModel: model)
+        }
         .environment(\.showToast, self.showToast)
     }
 
@@ -141,6 +148,6 @@ private enum Constants {
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeComposer: { container.resolve(VoteCreateViewModel.self) }
+        makeComposer: { container.resolve(ShouldIBuyViewModel.self) }
     )
 }
