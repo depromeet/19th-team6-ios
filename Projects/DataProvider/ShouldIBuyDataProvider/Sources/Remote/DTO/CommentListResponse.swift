@@ -38,7 +38,7 @@ struct CommentResponse: Decodable, Sendable {
     let visibility: CommentVisibility
 
     /// 공개 범위 때문에 나에게 가려졌는지.
-    let hidden: Bool
+    let isPrivate: Bool
 
     /// 내용. 가려진 댓글이거나 사진만 올렸으면 `nil`이다.
     let content: String?
@@ -67,7 +67,7 @@ extension CommentResponse {
 
     /// 댓글의 내용. 가려진 댓글이면 `.private`이다. 볼 수 있는 댓글인데 작성자가 없으면 오류를 던진다.
     private func body() throws -> ShouldIBuyComment.Body {
-        guard !self.hidden else { return .private }
+        guard !self.isPrivate else { return .private }
 
         guard let author = self.author else {
             throw ShouldIBuyRemoteError.missingValue(field: "author")
