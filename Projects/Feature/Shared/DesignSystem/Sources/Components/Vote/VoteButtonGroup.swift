@@ -2,15 +2,19 @@ import SwiftUI
 
 // MARK: - VoteButtonGroup
 
-/// Figma `vote_option` 두 개를 나란히 놓은 투표 버튼. 투표 전에는 너비가 같고, 결과가 보이면 득표 수에 따라 너비가 나뉜다.
-/// 투표하면 너비와 색이 바뀌는 동안 글자가 위로 빠지고 득표 수가 아래에서 올라온다. 고른 쪽 아이콘은 한 번 끄덕인다.
+/// Figma `vote_option` 두 개를 나란히 놓은 투표 버튼. 득표 수를 숨기면 너비가 같고, 보여 주면 득표 수에 따라 너비가 나뉜다.
+/// 득표 수가 나타나면 너비와 색이 바뀌는 동안 글자가 위로 빠지고 숫자가 아래에서 올라온다. 한쪽만 강조하면 그쪽 아이콘이 한 번 끄덕인다.
+/// 득표 수를 언제 보여 주고 어느 쪽을 강조할지는 쓰는 쪽이 정한다.
 ///
 /// ```swift
-/// // 투표하는 버튼
-/// VoteButtonGroup(left: buy, right: doNotBuy, selection: mySide) { side in vote(side) }
+/// // 득표 수를 숨긴 버튼
+/// VoteButtonGroup(left: left, right: right, highlight: .both, showsCounts: false) { side in select(side) }
+///
+/// // 왼쪽을 강조하고 득표 수를 보여 주는 버튼
+/// VoteButtonGroup(left: left, right: right, highlight: .only(.left), showsCounts: true) { side in select(side) }
 ///
 /// // 눌리지 않는 결과
-/// VoteButtonGroup(left: buy, right: doNotBuy, resultHighlighting: .left)
+/// VoteButtonGroup(left: left, right: right, highlight: .none, showsCounts: true)
 /// ```
 public struct VoteButtonGroup: View {
 
@@ -59,45 +63,50 @@ public struct VoteButtonGroup: View {
         case right
     }
 
+    /// 톤의 색으로 그릴 쪽. 나머지는 회색이다.
+    public enum Highlight: Equatable, Sendable {
+
+        /// 둘 다.
+        case both
+
+        /// 한쪽만.
+        case only(Side)
+
+        /// 둘 다 회색.
+        case none
+    }
+
     /// 왼쪽 버튼의 값.
     private let left: Item
 
     /// 오른쪽 버튼의 값.
     private let right: Item
 
-    /// 강조할 자리. 투표하는 버튼이면 내가 선택한 자리다. 강조할 쪽이 없으면 `nil`이다.
-    private let highlighted: Side?
+    /// 톤의 색으로 그릴 쪽.
+    private let highlight: Highlight
 
     /// 득표 수를 보여 주는지.
-    private let showsResult: Bool
+    private let showsCounts: Bool
 
-    /// 버튼을 눌렀을 때 할 일. 결과만 보여 주면 `nil`이다.
+    /// 버튼을 눌렀을 때 할 일. 눌리지 않으면 `nil`이다.
     private let action: ((Side) -> Void)?
 
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 투표하는 버튼을 만든다. 선택하기 전에는 득표 수를 숨긴다.
+    /// 투표 버튼을 만든다. 눌렀을 때 할 일을 넘기지 않으면 눌리지 않는다.
     public init(
         left: Item,
         right: Item,
-        selection: Side?,
-        action: @escaping (Side) -> Void
+        highlight: Highlight,
+        showsCounts: Bool,
+        action: ((Side) -> Void)? = nil
     ) {
         self.left = left
         self.right = right
-        self.highlighted = selection
-        self.showsResult = selection != nil
+        self.highlight = highlight
+        self.showsCounts = showsCounts
         self.action = action
-    }
-
-    /// 눌리지 않는 투표 결과를 만든다. 강조할 쪽이 없으면 둘 다 회색이다.
-    public init(left: Item, right: Item, resultHighlighting highlighted: Side?) {
-        self.left = left
-        self.right = right
-        self.highlighted = highlighted
-        self.showsResult = true
-        self.action = nil
     }
 
     /// 뷰 본문.
@@ -112,7 +121,12 @@ public struct VoteButtonGroup: View {
         .frame(height: Constant.Layout.height)
         .dsAnimation(
             .voteResize,
-            value: Snapshot(left: self.left.count, right: self.right.count, highlighted: self.highlighted)
+            value: Snapshot(
+                left: self.left.count,
+                right: self.right.count,
+                highlight: self.highlight,
+                showsCounts: self.showsCounts
+            )
         )
     }
 
@@ -120,7 +134,7 @@ public struct VoteButtonGroup: View {
     private func leftWidth(totalWidth: CGFloat) -> CGFloat {
         let availableWidth = max(totalWidth - Constant.Layout.gap, 0)
         let totalCount = self.left.count + self.right.count
-        guard self.showsResult, totalCount > 0 else {
+        guard self.showsCounts, totalCount > 0 else {
             return availableWidth / 2
         }
         let hasIcon = self.left.icon != nil || self.right.icon != nil
@@ -131,11 +145,11 @@ public struct VoteButtonGroup: View {
         return min(max(ratioWidth, minimumWidth), maximumWidth)
     }
 
-    /// 투표 버튼 하나. 결과만 보여 주면 눌리지 않는다.
+    /// 투표 버튼 하나. 할 일이 없으면 눌리지 않는다.
     @ViewBuilder
     private func button(_ side: Side) -> some View {
         let item = self.item(side)
-        let accessibilityLabel = self.showsResult ? "\(item.title) \(item.count)표" : item.title
+        let accessibilityLabel = self.showsCounts ? "\(item.title) \(item.count)표" : item.title
         if let action = self.action {
             Button {
                 action(side)
@@ -144,7 +158,7 @@ public struct VoteButtonGroup: View {
             }
             .buttonStyle(VoteButtonStyle())
             .accessibilityLabel(accessibilityLabel)
-            .accessibilityAddTraits(self.highlighted == side ? .isSelected : [])
+            .accessibilityAddTraits(self.highlight == .only(side) ? .isSelected : [])
         } else {
             self.label(side)
                 .accessibilityElement(children: .ignore)
@@ -156,8 +170,8 @@ public struct VoteButtonGroup: View {
     private func label(_ side: Side) -> some View {
         VoteButtonLabel(
             item: self.item(side),
-            showsResult: self.showsResult,
-            nodsIcon: self.action != nil && self.highlighted == side && !self.reduceMotion,
+            showsCounts: self.showsCounts,
+            nodsIcon: self.action != nil && self.highlight == .only(side) && !self.reduceMotion,
             // 엄지가 접히는 손목 쪽을 축으로 끄덕인다.
             nodAnchor: side == .left ? Constant.Layout.leftNodAnchor : Constant.Layout.rightNodAnchor,
             textColor: self.textColor(side),
@@ -173,9 +187,9 @@ public struct VoteButtonGroup: View {
         .transaction { $0.animation = nil }
     }
 
-    /// 톤의 색으로 그리는지. 결과가 보이면 강조한 쪽만 색이 있고, 나머지는 회색이다.
+    /// 톤의 색으로 그리는지. 아니면 회색이다.
     private func isColored(_ side: Side) -> Bool {
-        !self.showsResult || self.highlighted == side
+        self.highlight == .both || self.highlight == .only(side)
     }
 
     /// 글자색.
@@ -232,8 +246,11 @@ private extension VoteButtonGroup {
         /// 오른쪽 숫자.
         let right: Int
 
-        /// 강조한 자리.
-        let highlighted: Side?
+        /// 톤의 색으로 그릴 쪽.
+        let highlight: Highlight
+
+        /// 득표 수를 보여 주는지.
+        let showsCounts: Bool
     }
 }
 
@@ -246,7 +263,7 @@ private struct VoteButtonLabel: View {
     let item: VoteButtonGroup.Item
 
     /// 득표 수를 보여 주는지.
-    let showsResult: Bool
+    let showsCounts: Bool
 
     /// 아이콘이 끄덕일 상태인지. `true`로 바뀌는 순간 한 번 끄덕인다.
     let nodsIcon: Bool
@@ -266,9 +283,9 @@ private struct VoteButtonLabel: View {
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 글자를 보여 주는지. 결과가 보이면 아이콘이 있는 버튼은 글자 대신 득표 수만 보여 준다.
+    /// 글자를 보여 주는지. 득표 수가 보이면 아이콘이 있는 버튼은 글자 대신 득표 수만 보여 준다.
     private var showsTitle: Bool {
-        !self.showsResult || self.item.icon == nil
+        !self.showsCounts || self.item.icon == nil
     }
 
     /// 위아래로 움직이는 거리. 동작 줄이기가 켜져 있으면 움직이지 않는다.
@@ -282,14 +299,14 @@ private struct VoteButtonLabel: View {
                 self.iconView(icon)
             }
             VoteTextLayout(
-                countProgress: self.showsResult ? 1 : 0,
+                countProgress: self.showsCounts ? 1 : 0,
                 replacesTitle: self.item.icon != nil,
                 spacing: Space.s4.rawValue
             ) {
                 self.title
                 self.count
             }
-            .dsAnimation(.voteResize, value: self.showsResult)
+            .dsAnimation(.voteResize, value: self.showsCounts)
             .voteTint(self.textColor)
         }
         .typography(.caption1, weight: .semibold)
@@ -297,7 +314,7 @@ private struct VoteButtonLabel: View {
         .fixedSize()
     }
 
-    /// 글자. 투표하면 바로 위로 빠지고, 투표를 취소하면 숫자가 빠진 뒤 돌아온다.
+    /// 글자. 득표 수가 나타나면 바로 위로 빠지고, 득표 수를 숨기면 숫자가 빠진 뒤 돌아온다.
     private var title: some View {
         let delay = self.showsTitle ? Constant.Animation.enterDelay : 0
         return Text(self.item.title)
@@ -311,31 +328,31 @@ private struct VoteButtonLabel: View {
 
     /// 득표 수. 글자가 빠지기 시작한 뒤 아래에서 올라온다.
     private var count: some View {
-        let fade = self.showsResult
+        let fade = self.showsCounts
             ? Motion.voteCountFade.animation.delay(Constant.Animation.enterDelay)
             : Motion.voteTitleFade.animation
-        let slide = self.showsResult
+        let slide = self.showsCounts
             ? Motion.voteCountSlide.animation.delay(Constant.Animation.enterDelay)
             : Motion.voteTitleSlide.animation
-        // 투표를 취소하면 득표 수가 바로 줄어든다. 사라지는 동안에는 보이던 숫자를 그대로 둔다.
-        let shownCount = self.showsResult ? self.item.count : self.lastShownCount ?? self.item.count
+        // 숨기는 순간 숫자도 함께 바뀔 수 있다. 사라지는 동안에는 보이던 숫자를 그대로 둔다.
+        let shownCount = self.showsCounts ? self.item.count : self.lastShownCount ?? self.item.count
         // 숫자가 바뀔 때 이전 숫자와 겹쳐 보이지 않게 `contentTransition`을 끈다.
         return Text(shownCount, format: .number)
             .contentTransition(.identity)
-            .animation(fade) { $0.opacity(self.showsResult ? 1 : 0) }
+            .animation(fade) { $0.opacity(self.showsCounts ? 1 : 0) }
             .animation(slide) {
-                $0.modifier(VoteSlideEffect(offsetY: self.showsResult ? 0 : self.slideDistance))
+                $0.modifier(VoteSlideEffect(offsetY: self.showsCounts ? 0 : self.slideDistance))
             }
-            .onChange(of: self.showsResult ? self.item.count : nil, initial: true) { _, count in
+            .onChange(of: self.showsCounts ? self.item.count : nil, initial: true) { _, count in
                 guard let count else { return }
 
                 self.lastShownCount = count
             }
     }
 
-    /// 아이콘. 내가 고른 순간 한 번 끄덕인다.
+    /// 아이콘. 이쪽만 강조되는 순간 한 번 끄덕인다.
     private func iconView(_ icon: Icon) -> some View {
-        // 선택이 풀릴 때도 trigger가 바뀌므로, 그때는 제자리에 머물게 한다.
+        // 강조가 풀릴 때도 trigger가 바뀌므로, 그때는 제자리에 머물게 한다.
         let peak = self.nodsIcon ? Constant.Animation.nodPeak : 0
         return IconView(icon, size: .s20)
             .voteTint(self.iconColor)
@@ -553,17 +570,20 @@ private enum Constant {
         VoteButtonGroup(
             left: .init(title: "사", icon: .likeFill, count: 3),
             right: .init(title: "사지마", icon: .dislikeFill, count: 1, tone: .red),
-            selection: .right
+            highlight: .only(.right),
+            showsCounts: true
         ) { _ in }
         VoteButtonGroup(
             left: .init(title: "A", count: 1),
             right: .init(title: "B", count: 3),
-            selection: nil
+            highlight: .both,
+            showsCounts: false
         ) { _ in }
         VoteButtonGroup(
             left: .init(title: "A", count: 1),
             right: .init(title: "B", count: 4),
-            resultHighlighting: .right
+            highlight: .only(.right),
+            showsCounts: true
         )
     }
     .padding(.s20)

@@ -104,12 +104,14 @@ struct VotePage: View {
                 VoteButtonGroup(
                     left: .init(title: "사", icon: .likeFill, count: 3),
                     right: .init(title: "사지마", icon: .dislikeFill, count: 1, tone: .red),
-                    resultHighlighting: .left
+                    highlight: .only(.left),
+                    showsCounts: true
                 )
                 VoteButtonGroup(
                     left: .init(title: "A", count: 2),
                     right: .init(title: "B", count: 2),
-                    resultHighlighting: nil
+                    highlight: .none,
+                    showsCounts: true
                 )
             }
         }
@@ -127,7 +129,7 @@ private enum VoteSample: CaseIterable {
     /// A / B.
     case choice
 
-    /// 예시 문구로 투표 버튼을 만든다.
+    /// 예시 문구로 투표 버튼을 만든다. 고르기 전에는 득표 수를 숨긴다.
     func makeButtonGroup(
         leftCount: Int,
         rightCount: Int,
@@ -143,7 +145,8 @@ private enum VoteSample: CaseIterable {
                 count: rightCount,
                 tone: isBuyOrNot ? .red : .green
             ),
-            selection: selection,
+            highlight: selection.map { .only($0) } ?? .both,
+            showsCounts: selection != nil,
             action: action
         )
     }

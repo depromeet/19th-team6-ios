@@ -6,6 +6,7 @@ import ShouldIBuyDomain
 // MARK: - ShouldIBuyVoteButtons
 
 /// 살까말까 투표 버튼. 투표하는 버튼과, 눌리지 않고 득표 수만 보여 주는 결과 두 가지로 쓴다.
+/// 투표하는 버튼은 투표하기 전에 득표 수를 숨긴다.
 public struct ShouldIBuyVoteButtons: View {
 
     /// 투표. 묻는 방식과 득표 수를 쓴다.
@@ -39,18 +40,22 @@ public struct ShouldIBuyVoteButtons: View {
     public var body: some View {
         if let options = self.options {
             if let onSelect = self.onSelect {
+                let selection = self.selection(left: options.left.choice, right: options.right.choice)
                 VoteButtonGroup(
                     left: options.left.item,
                     right: options.right.item,
-                    selection: self.selection(left: options.left.choice, right: options.right.choice)
+                    highlight: selection.map { .only($0) } ?? .both,
+                    showsCounts: selection != nil
                 ) { side in
                     onSelect(side == .left ? options.left.choice : options.right.choice)
                 }
             } else {
+                let leadingSide = self.leadingSide(left: options.left.choice, right: options.right.choice)
                 VoteButtonGroup(
                     left: options.left.item,
                     right: options.right.item,
-                    resultHighlighting: self.leadingSide(left: options.left.choice, right: options.right.choice)
+                    highlight: leadingSide.map { .only($0) } ?? .none,
+                    showsCounts: true
                 )
             }
         }
