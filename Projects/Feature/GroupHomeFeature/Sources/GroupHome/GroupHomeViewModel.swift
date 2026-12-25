@@ -80,6 +80,9 @@ public final class GroupHomeViewModel {
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
     private func summariesDidChange(_ summaries: [ShouldIBuySummary]) {
+        if self.summaries?.first?.shouldIBuy.id != summaries.first?.shouldIBuy.id {
+            self.currentSummaryIndex = 0
+        }
         self.summaries = summaries
         self.loadAuthorProfiles(in: summaries)
     }
@@ -108,9 +111,6 @@ public final class GroupHomeViewModel {
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
         try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
     }
-
-    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
-    func startWritingPost() {}
 }
 
 // MARK: - 목록에서 찾기

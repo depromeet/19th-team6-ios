@@ -4,6 +4,9 @@ import Foundation
 /// 살까말까 목록을 구독하게 하고, 받아 오기와 투표, 바꾸기, 취소를 받는 저장소 규약.
 public protocol ShouldIBuyRepository: Sendable {
 
+    /// 투표를 등록하고 갱신된 목록을 발행한다.
+    func create(_ submission: VoteSubmission) async throws
+
     /// 투표 중인 살까말까 목록을 구독한다.
     func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never>
 

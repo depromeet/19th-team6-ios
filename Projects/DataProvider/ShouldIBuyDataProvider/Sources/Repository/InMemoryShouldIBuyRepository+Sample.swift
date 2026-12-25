@@ -164,7 +164,7 @@ private extension InMemoryShouldIBuyRepository {
             shouldIBuy: ShouldIBuy(
                 id: "post-\(number)",
                 authorID: "user-\(number)",
-                groupIDs: [groupID],
+                audience: VoteAudience(ids: [groupID]),
                 createdAt: Date(),
                 title: title,
                 content: content,

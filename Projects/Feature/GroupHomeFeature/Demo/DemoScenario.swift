@@ -50,7 +50,10 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
     @MainActor
     func makeViewModel() -> GroupHomeViewModel {
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository(
+            currentUserID: "demo-user",
+            summaries: self.summaries
+        )
         let profileRepository = InMemoryUserProfileRepository()
 
         return GroupHomeViewModel(
