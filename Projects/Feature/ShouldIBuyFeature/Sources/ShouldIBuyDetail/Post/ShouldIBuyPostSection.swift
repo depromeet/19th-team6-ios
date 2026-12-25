@@ -159,11 +159,17 @@ struct ShouldIBuyPostSection: View {
 
     // MARK: 투표
 
-    /// 투표 버튼 줄. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다.
+    /// 투표 버튼 줄. 누르면 `ViewModel`이 투표 · 취소 · 바꿔 투표를 정한다. 내 글이면 눌리지 않는 결과를 보여 준다.
     private func voteSection(_ summary: ShouldIBuySummary) -> some View {
-        ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
-            Task {
-                await self.viewModel.selectVoteOption(choice)
+        Group {
+            if summary.isMine {
+                ShouldIBuyVoteButtons(resultOf: summary.shouldIBuy.vote, highlightsLeader: true)
+            } else {
+                ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
+                    Task {
+                        await self.viewModel.selectVoteOption(choice)
+                    }
+                }
             }
         }
         .padding(.horizontal, .s16)
