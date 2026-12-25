@@ -33,7 +33,7 @@ struct WritePostBannerView: View {
 
     /// 오른쪽 아래로 넘쳐 잘리는 흐린 뭉치. 원본 그림을 좌우로 뒤집어 글자 쪽을 보게 한다.
     private var character: some View {
-        Image("banner_moongchi_wonder", bundle: .module)
+        Image(character: .wonder)
             .scaleEffect(x: -1)
             .frame(width: Layout.characterAreaSize, height: Layout.characterAreaSize)
             .opacity(Layout.characterOpacity)
