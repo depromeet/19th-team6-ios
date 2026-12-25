@@ -87,7 +87,11 @@ struct ContentView: View {
                         self.menuRow("살까말까 물어보기", icon: .fabSalkka) {
                             self.composer = self.makeComposer()
                         }
-                        self.menuRow("뭐살까 물어보기", icon: .fabShopping)
+                        self.menuRow("뭐살까 물어보기", icon: .fabShopping) {
+                            let composer = self.makeComposer()
+                            composer.startComparison()
+                            self.composer = composer
+                        }
                     }
                     self.menuGroup {
                         self.menuRow("지출 기록하기", icon: .fabReceipt)
