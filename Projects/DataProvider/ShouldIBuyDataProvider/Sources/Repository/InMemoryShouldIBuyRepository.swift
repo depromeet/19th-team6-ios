@@ -15,7 +15,7 @@ public actor InMemoryShouldIBuyRepository {
     /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
-    /// 서버만 아는 글별 공유 그룹. 글 하나를 받아 갈 때 그 글에 붙인다.
+    /// 서버만 아는 글별 공유 그룹. 댓글을 올릴 때 작성자의 그룹을 고르는 데 쓴다.
     private let sharedGroups: [ShouldIBuy.ID: [GroupSummary]]
 
     /// 샘플을 들고 시작한다.
@@ -69,8 +69,7 @@ public actor InMemoryShouldIBuyRepository {
             ),
             isMine: summary.isMine,
             myChoice: myChoice,
-            commentCount: commentCount,
-            sharedGroups: self.sharedGroups[shouldIBuy.id] ?? []
+            commentCount: commentCount
         )
     }
 
@@ -126,8 +125,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             .eraseToAnyPublisher()
     }
 
-    /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
-    /// 서버 구현에서는 목록을 받아 와 바꾸되, 이미 받은 공유 그룹은 남긴다.
+    /// 이미 최신 목록을 들고 있어서 하는 일이 없다. 서버 구현에서는 목록을 받아 와 통째로 바꾼다.
     public func loadSummaries() async throws {}
 
     /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
@@ -139,17 +137,10 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             .eraseToAnyPublisher()
     }
 
-    /// 공유 그룹을 채운 살까말까로 바꾸고, 바뀐 목록을 내보낸다. 나머지는 이미 최신 값이다. 없으면 오류를 던진다.
+    /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
     /// 서버 구현에서는 하나를 받아 와 목록에서 그 하나만 바꾼다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        let index = try self.index(of: id)
-        let summary = self.subject.value[index]
-        self.replace(
-            at: index,
-            vote: summary.shouldIBuy.vote,
-            myChoice: summary.myChoice,
-            commentCount: summary.commentCount
-        )
+        _ = try self.summary(id: id)
     }
 
     /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.

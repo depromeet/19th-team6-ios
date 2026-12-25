@@ -7,7 +7,7 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyRepository {
 
-    /// 샘플 살까말까 여덟 개. 작성자는 `SampleMember`이고, 서버의 목록처럼 공유 그룹은 비어 있다.
+    /// 샘플 살까말까 여덟 개. 작성자는 `SampleMember`다.
     static let sampleSummaries: [ShouldIBuySummary] = [
         choiceSample(
             number: 0,
@@ -193,8 +193,7 @@ private extension InMemoryShouldIBuyRepository {
             ),
             isMine: number == 0,
             myChoice: myChoice,
-            commentCount: commentCount,
-            sharedGroups: nil
+            commentCount: commentCount
         )
     }
 

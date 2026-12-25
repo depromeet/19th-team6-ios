@@ -15,7 +15,7 @@ public protocol ShouldIBuyRepository: Sendable {
     func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>
 
     /// 살까말까 하나만 받아 온다. 목록 전체는 다시 받아 오지 않는다.
-    /// 목록에 없는 공유 그룹도 함께 받는다. 받아 온 값은 구독 중인 목록에도 반영된다.
+    /// 받아 온 값은 구독 중인 목록에도 반영된다.
     func loadSummary(id: ShouldIBuy.ID) async throws
 
     /// 내 투표를 이 선택지로 한다. 이미 다른 쪽에 투표했으면 바꾸고, 같은 쪽이면 그대로다.
