@@ -3,7 +3,7 @@ import Foundation
 // MARK: - GroupSummary
 
 /// 목록에 보여 주는 그룹의 요약 정보.
-public struct GroupSummary: Identifiable, Sendable {
+public struct GroupSummary: Identifiable, Equatable, Sendable {
 
     /// 그룹을 구분하는 식별자.
     public let id: String

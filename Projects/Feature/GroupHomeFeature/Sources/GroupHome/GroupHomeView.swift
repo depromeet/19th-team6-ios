@@ -19,6 +19,32 @@ public struct GroupHomeView: View {
 
     /// 뷰 본문.
     public var body: some View {
+        NavigationStack {
+            self.scrollContent
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(item: self.destination) { destination in
+                    switch destination {
+                    case let .shouldIBuyDetail(detailViewModel):
+                        ShouldIBuyDetailView(viewModel: detailViewModel)
+                    }
+                }
+        }
+    }
+
+    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
+    private var destination: Binding<GroupHomeViewModel.Destination?> {
+        Binding(
+            get: { self.viewModel.destination },
+            set: { destination in
+                if destination == nil {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
+    }
+
+    /// 그룹 홈의 내용. 제목과 살까말까 섹션을 세로로 쌓는다.
+    private var scrollContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("그룹")

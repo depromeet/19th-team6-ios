@@ -26,7 +26,7 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
-    /// 사용자 프로필의 모델과 규약.
+    /// 사용자 프로필의 모델.
     case userDomain = "UserDomain"
 
     /// 그룹 홈 화면을 담는 기능 모듈.
@@ -40,9 +40,6 @@ public enum Module: String {
 
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
-
-    /// UserDomain 규약의 구현.
-    case userDataProvider = "UserDataProvider"
 
     /// 여러 기능 모듈이 같이 쓰는 색·글꼴·아이콘·공용 컴포넌트.
     case designSystem = "DesignSystem"
@@ -63,7 +60,7 @@ public enum Module: String {
             "Domain"
         case .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"

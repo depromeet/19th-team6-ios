@@ -45,6 +45,11 @@ struct ShouldIBuyCardView: View {
         }
         .padding(.s16)
         .frame(height: Constants.cardHeight, alignment: .top)
+        // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
+        .contentShape(.rect(cornerRadius: .r20))
+        .onTapGesture {
+            self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
+        }
     }
 
     /// 빈 상태 카드의 옅은 그림자가 있는 바탕색.
@@ -94,7 +99,7 @@ struct ShouldIBuyCardView: View {
     /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장. 이미지가 없으면 가운데에 캐릭터를 보여 준다.
     @ViewBuilder
     private func productImage(url: URL?, contentMode: ContentMode) -> some View {
-        let shape = RoundedRectangle(cornerRadius: GroupHomeUnlistedValue.productImageRadius)
+        let shape = RoundedRectangle(cornerRadius: .r16)
         Group {
             if let url {
                 RemoteImageView(url: url, contentMode: contentMode)
@@ -108,7 +113,7 @@ struct ShouldIBuyCardView: View {
         .frame(maxWidth: .infinity)
         .clipShape(shape)
         .overlay {
-            shape.strokeBorder(Color.borderSubtle, lineWidth: Constants.borderWidth)
+            shape.strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
         }
     }
 
@@ -118,7 +123,7 @@ struct ShouldIBuyCardView: View {
             .typography(.caption1, weight: .semibold)
             .foregroundStyle(.textIconPrimaryWt)
             .frame(width: Constants.optionBadgeSize, height: Constants.optionBadgeSize)
-            .background(GroupHomeUnlistedValue.optionBadgeBackground, in: .circle)
+            .background(Color.bgBk, in: .circle)
             .padding(Constants.optionBadgeInset)
             .accessibilityHidden(true)
     }
@@ -134,13 +139,13 @@ struct ShouldIBuyCardView: View {
 
     /// 작성자, 댓글 수.
     private func header(_ summary: ShouldIBuySummary) -> some View {
-        let profile = self.viewModel.profiles[summary.shouldIBuy.authorID]
+        let author = summary.shouldIBuy.author
 
         return HStack(spacing: .s8) {
-            RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
+            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
-            Text(profile?.nickname ?? " ")
+            Text(author.nickname)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)

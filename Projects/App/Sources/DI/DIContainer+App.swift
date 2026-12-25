@@ -6,10 +6,9 @@ import GroupHomeFeature
 import LedgerFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
-import UserDataProvider
-import UserDomain
 
 extension DIContainer {
 
@@ -30,14 +29,14 @@ extension DIContainer {
         )
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
-        let profileRepository = InMemoryUserProfileRepository()
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
-        self.register((any UserProfileRepository).self) { _ in profileRepository }
+        self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -61,12 +60,27 @@ extension DIContainer {
             LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
+        self.register((any ObserveSummaryUseCase).self) { container in
+            ObserveSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any LoadSummaryUseCase).self) { container in
+            LoadSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
-        self.register((any FetchUserProfilesUseCase).self) { container in
-            FetchUserProfilesUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
+        self.register((any FetchCommentsUseCase).self) { container in
+            FetchCommentsUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
+        self.register((any PostCommentUseCase).self) { container in
+            PostCommentUseCaseImpl(
+                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
+                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
+            )
         }
     }
 
@@ -83,8 +97,17 @@ extension DIContainer {
             GroupHomeViewModel(
                 observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
-                fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
-                vote: container.resolve((any VoteUseCase).self)
+                vote: container.resolve((any VoteUseCase).self),
+                makeShouldIBuyDetailViewModel: { id in
+                    ShouldIBuyDetailViewModel(
+                        id: id,
+                        observeSummary: container.resolve((any ObserveSummaryUseCase).self),
+                        loadSummary: container.resolve((any LoadSummaryUseCase).self),
+                        vote: container.resolve((any VoteUseCase).self),
+                        fetchComments: container.resolve((any FetchCommentsUseCase).self),
+                        postComment: container.resolve((any PostCommentUseCase).self)
+                    )
+                }
             )
         }
     }
