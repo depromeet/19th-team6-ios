@@ -4,12 +4,12 @@ import Observation
 import GroupDomain
 import ShouldIBuyDomain
 
-// MARK: - VoteCreateViewModel
+// MARK: - ShouldIBuyViewModel
 
 /// 새 투표 한 건의 작성과 등록을 담당한다.
 @MainActor
 @Observable
-public final class VoteCreateViewModel: Identifiable {
+public final class ShouldIBuyViewModel: Identifiable {
 
     /// 이번 작성 화면에서 편집한 값이다.
     private(set) var draft = VoteDraft()
@@ -40,7 +40,7 @@ public final class VoteCreateViewModel: Identifiable {
 
 // MARK: - 작성
 
-extension VoteCreateViewModel {
+extension ShouldIBuyViewModel {
 
     /// 공개할 수 있는 그룹만 조회하고 이번 글의 선택은 유지한다.
     func loadIfNeeded() async throws {
@@ -118,7 +118,7 @@ extension VoteCreateViewModel {
 
 // MARK: - 등록
 
-extension VoteCreateViewModel {
+extension ShouldIBuyViewModel {
 
     /// 등록 중에는 추가 요청을 받지 않는다.
     var canPublish: Bool { !self.isPublishing && self.draft.isReady }

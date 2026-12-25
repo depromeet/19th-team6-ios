@@ -97,8 +97,8 @@ extension DIContainer {
             )
         }
 
-        self.register(VoteCreateViewModel.self) { container in
-            VoteCreateViewModel(fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
+        self.register(ShouldIBuyViewModel.self) { container in
+            ShouldIBuyViewModel(fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
                                 createShouldIBuy: container.resolve((any CreateShouldIBuyUseCase).self),
                                 fetchPreview: container.resolve((any FetchProductPreviewUseCase).self))
         }

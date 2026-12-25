@@ -9,7 +9,7 @@ import ShouldIBuyDomain
 public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
-    @Bindable private var viewModel: VoteCreateViewModel
+    @Bindable private var viewModel: ShouldIBuyViewModel
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -26,7 +26,7 @@ public struct ShouldIBuyCreateView: View {
     @FocusState private var editing: Bool
 
     /// 앱에서 주입한 작성 상태를 받는다.
-    public init(viewModel: VoteCreateViewModel) {
+    public init(viewModel: ShouldIBuyViewModel) {
         self.viewModel = viewModel
     }
 

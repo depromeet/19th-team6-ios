@@ -24,7 +24,7 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
     }
 
     /// 화면을 닫으면 새 글을 시작할 수 있다.
-    @State private var composer: VoteCreateViewModel?
+    @State private var composer: ShouldIBuyViewModel?
     /// 등록 결과를 확인할 수 있는 제목이다.
     @State private var title = ""
 
@@ -51,7 +51,7 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
 
     /// 새 작성 상태를 만들고 등록 저장소는 유지한다.
     private func startWriting() {
-        self.composer = VoteCreateViewModel(
+        self.composer = ShouldIBuyViewModel(
             fetchMyGroups: FetchMyGroupsUseCaseImpl(repository: self.groups),
             createShouldIBuy: CreateShouldIBuyUseCaseImpl(repository: self.repository),
             fetchPreview: FetchProductPreviewUseCaseImpl(repository: LinkPresentationPreviewRepository())
