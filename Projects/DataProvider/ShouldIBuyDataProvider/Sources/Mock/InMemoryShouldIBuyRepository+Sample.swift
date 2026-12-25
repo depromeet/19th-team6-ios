@@ -7,7 +7,7 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyRepository {
 
-    /// 샘플 살까말까 여덟 개. 작성자는 `SampleMember`다.
+    /// 샘플 살까말까 아홉 개. 내 글이 둘(ID 0, 8), 남의 글이 일곱이다.
     static let sampleSummaries: [ShouldIBuySummary] = [
         choiceSample(
             number: 0,
@@ -107,7 +107,24 @@ public extension InMemoryShouldIBuyRepository {
                 counts: (number, 10 - number),
                 commentCount: 2
             )
-        }
+        } + [
+            singleSample(
+                number: 8,
+                title: "감귤 철 아닌가 귤 사서 먹을까?",
+                content: "방학 때 알바비 모아둔 걸로 사려는데, 지금 있는 과일이 아직 남았어",
+                product: product(
+                    id: sampleProductID(postID: 8, index: 0),
+                    price: 129_000,
+                    seed: "tangerine",
+                    link: "tangerine",
+                    width: 700,
+                    height: 525
+                ),
+                counts: (3, 1),
+                myChoice: nil,
+                commentCount: 0
+            )
+        ]
 }
 
 // MARK: - 샘플 값
@@ -116,7 +133,7 @@ extension InMemoryShouldIBuyRepository {
 
     /// 샘플 글마다 올린 그룹 중 내가 볼 수 있는 그룹. 그룹 ID는 그룹 저장소의 샘플과 맞춘다.
     static let sampleSharedGroups: [ShouldIBuy.ID: [GroupSummary]] = [
-        0: [0, 1, 5], 1: [0, 1], 2: [2], 3: [1], 4: [6], 5: [2], 6: [8], 7: [7]
+        0: [0, 1, 5], 1: [0, 1], 2: [2], 3: [1], 4: [6], 5: [2], 6: [8], 7: [7], 8: [0, 1]
     ]
         .mapValues { SampleMember.sharedGroups(postGroupIDs: $0) }
 
@@ -130,6 +147,9 @@ extension InMemoryShouldIBuyRepository {
 // MARK: - Private
 
 private extension InMemoryShouldIBuyRepository {
+
+    /// 내가 올린 샘플 글의 ID.
+    static let myPostIDs: Set<ShouldIBuy.ID> = [0, 8]
 
     /// 사, 사지마를 묻는 샘플을 만든다. `counts`는 (사, 사지마) 순서다.
     static func singleSample(
@@ -173,7 +193,7 @@ private extension InMemoryShouldIBuyRepository {
         )
     }
 
-    /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다. 첫 번째 글(ID 0)만 내 글이다.
+    /// 샘플 하나를 만든다. 마감은 지금부터 3시간 뒤다. 남의 글은 ID와 순번이 같은 샘플 사람이 쓴 것이다.
     static func sample(
         number: Int,
         title: String,
@@ -183,15 +203,18 @@ private extension InMemoryShouldIBuyRepository {
         myChoice: Vote.Choice?,
         commentCount: Int
     ) -> ShouldIBuySummary {
-        ShouldIBuySummary(
+        let id = ShouldIBuy.ID(number)
+        let isMine = self.myPostIDs.contains(id)
+
+        return ShouldIBuySummary(
             shouldIBuy: ShouldIBuy(
-                id: Int64(number),
-                author: SampleMember.all[number].profile,
+                id: id,
+                author: (isMine ? SampleMember.me : SampleMember.all[number]).profile,
                 title: title,
                 content: content,
                 vote: Vote(kind: kind, counts: counts, closesAt: Date().addingTimeInterval(3 * 60 * 60), decision: nil)
             ),
-            isMine: number == 0,
+            isMine: isMine,
             myChoice: myChoice,
             commentCount: commentCount
         )

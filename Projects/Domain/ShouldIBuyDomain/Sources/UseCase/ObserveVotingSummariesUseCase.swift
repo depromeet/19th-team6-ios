@@ -6,8 +6,8 @@ import Foundation
 /// 투표 중인 살까말까 목록을 구독하는 규약.
 public protocol ObserveVotingSummariesUseCase: Sendable {
 
-    /// 투표 중인 살까말까 목록을 구독한다.
-    func execute() -> AnyPublisher<[ShouldIBuySummary], Never>
+    /// 이 범위의 투표 중인 살까말까 목록을 구독한다.
+    func execute(scope: ShouldIBuyScope) -> AnyPublisher<[ShouldIBuySummary], Never>
 }
 
 // MARK: - ObserveVotingSummariesUseCaseImpl
@@ -28,8 +28,8 @@ public struct ObserveVotingSummariesUseCaseImpl {
 
 extension ObserveVotingSummariesUseCaseImpl: ObserveVotingSummariesUseCase {
 
-    /// 저장소의 살까말까 목록을 구독한다.
-    public func execute() -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.repository.summariesPublisher()
+    /// 저장소에서 이 범위의 살까말까 목록을 구독한다.
+    public func execute(scope: ShouldIBuyScope) -> AnyPublisher<[ShouldIBuySummary], Never> {
+        self.repository.summariesPublisher(scope: scope)
     }
 }

@@ -55,7 +55,7 @@ public final class GroupHomeViewModel {
 
     /// 목록 구독을 시작한다.
     private func bind() {
-        self.observeVotingSummaries.execute()
+        self.observeVotingSummaries.execute(scope: .group)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
                 self?.summaries = summaries
@@ -75,7 +75,7 @@ public final class GroupHomeViewModel {
     /// 목록을 다시 받아 오게 한다.
     func reload() async {
         // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummaries.execute()
+        try? await self.loadVotingSummaries.execute(scope: .group)
     }
 
     /// 살까말까 상세로 이동한다.
