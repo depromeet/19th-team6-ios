@@ -32,12 +32,6 @@ public struct LedgerHomeView: View {
         }
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(Color.bgPrimary.ignoresSafeArea())
-        .overlay(alignment: .bottomTrailing) {
-            GlassAddButton(accessibilityLabel: "내역 추가", tint: .brand500) {
-                // TODO: 내역 추가 화면이 생기면 여기서 띄우기
-            }
-            .padding([.bottom, .trailing], .s16)
-        }
         .task {
             await self.viewModel.loadIfNeeded()
         }
