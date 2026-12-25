@@ -186,12 +186,6 @@ private struct CommunityPlaceholderView: View {
     var body: some View {
         Text("커뮤니티")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottomTrailing) {
-                GlassAddButton(accessibilityLabel: "커뮤니티 글 작성", tint: Constants.communityPostButtonTint) {
-                    // TODO: 커뮤니티 글 작성 화면이 생기면 여기서 띄우기
-                }
-                .padding([.bottom, .trailing], .s16)
-            }
     }
 }
 
@@ -203,15 +197,6 @@ private struct MyPlaceholderView: View {
     var body: some View {
         Text("마이")
     }
-}
-
-// MARK: - Constants
-
-/// 커뮤니티 임시 화면의 버튼 색.
-private enum Constants {
-
-    // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
-    static let communityPostButtonTint = Color(red: 106 / 255, green: 135 / 255, blue: 202 / 255)
 }
 
 #Preview {
