@@ -13,8 +13,6 @@ public final class ShouldIBuyViewModel: Identifiable {
 
     /// 이번 작성 화면에서 편집한 값이다.
     private(set) var draft = VoteDraft()
-    /// 시트를 닫으면 확정하지 않은 편집 내용을 버린다.
-    var linkEditor: ProductLinkViewModel?
     /// 현재 공개할 수 있는 그룹이다.
     private(set) var groups: [GroupSummary] = []
     /// 중복 등록을 막는다.
@@ -62,35 +60,15 @@ extension ShouldIBuyViewModel {
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
     func updateContent(_ value: String) { self.draft.content = VoteCreatePolicy.limitedContent(value) }
 
-    /// 입력한 금액에서 숫자만 남긴다. 예를 들어 1,000원은 1000이 된다.
-    func updatePrice(_ value: String) {
-        let digits = value.filter { $0.isASCII && $0.isNumber }
-        if digits.isEmpty || Int(digits) != nil { self.draft.product.price = Int(digits) }
+    /// 새 작성 화면에서 마감시간을 비워 두고 두 상품을 준비한다.
+    public func startComparison() {
+        guard !self.draft.hasDraft else { return }
+        self.draft.products = .comparison(a: ProductDraft(), b: ProductDraft())
     }
 
-    /// 상품명은 비워 둘 수 있다.
-    func updateProductName(_ value: String) { self.draft.product.name = value }
-
-    /// 시트를 다시 열 때마다 확정된 주소로 시작한다.
-    func openLinkEditor() {
-        self.linkEditor = ProductLinkViewModel(value: self.draft.product.link, fetchPreview: self.fetchPreview)
-    }
-
-    /// 시트에서 확정한 주소만 반영한다.
-    func updateLink(_ value: String) { self.draft.product.link = value }
-
-    /// 남은 자리만큼 선택한 순서대로 추가한다.
-    func addPhotos(_ photos: [Data]) {
-        self.draft.product.photos
-            .append(contentsOf: photos.prefix(VoteCreatePolicy.photoLimit - self.draft.product.photos.count))
-    }
-
-    /// 삭제한 사진 뒤의 사진을 앞으로 당긴다.
-    func removePhoto(at index: Int) {
-        guard self.draft.product.photos.indices.contains(index) else {
-            return
-        }
-        self.draft.product.photos.remove(at: index)
+    /// 편집 중인 상품의 확정된 주소로 시트를 연다.
+    func makeLinkEditor(_ product: ProductDraft) -> ProductLinkViewModel {
+        ProductLinkViewModel(value: product.link, fetchPreview: self.fetchPreview)
     }
 
     /// 현재 작성 중인 글에만 공개 범위를 적용한다.

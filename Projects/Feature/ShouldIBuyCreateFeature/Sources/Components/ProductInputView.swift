@@ -6,16 +6,14 @@ import FeatureUtils
 /// 사진 아래에서 상품명과 구매 금액, 주소를 입력한다.
 struct ProductInputView: View {
 
-    /// 사진 행에 표시할 상품이다.
-    let product: ProductDraft
-    /// 금액을 숫자로 변환할 때 호출한다.
-    let onPrice: (String) -> Void
-    /// 가격 위에 표시하는 선택 입력값이다.
-    @Binding var name: String
-    /// 주소 편집 시트를 연다.
-    let onLink: () -> Void
-    /// 사진 선택과 삭제를 담당한다.
-    let picker: PhotoPickerView
+    /// 다른 상품의 편집 상태와 섞이지 않는 입력값이다.
+    @Bindable var product: ProductDraft
+    /// 사진 변환 중에는 상위 화면에서 등록을 막는다.
+    @Binding var loading: Bool
+    /// 선택한 상품의 링크를 편집할 때만 생성한다.
+    let makeEditor: () -> ProductLinkViewModel
+    /// 취소하면 임시 주소를 폐기한다.
+    @State private var editor: ProductLinkViewModel?
 
     /// 금액 행 전체를 눌러 키패드를 연다.
     @FocusState private var editingPrice: Bool
@@ -23,12 +21,17 @@ struct ProductInputView: View {
     /// 입력하는 동안에도 금액을 세 자리씩 끊어 표시한다.
     var body: some View {
         VStack(alignment: .leading, spacing: .s16) {
-            self.picker
-            TextField("", text: self.$name)
+            PhotoPickerView(
+                photos: self.product.photos,
+                onAdd: self.product.addPhotos,
+                onRemove: self.product.removePhoto,
+                isLoading: self.$loading
+            )
+            TextField("", text: self.$product.name)
                 .typography(.body3, weight: .medium)
                 .accessibilityLabel("상품명 (선택)")
                 .background(alignment: .leading) {
-                    if self.name.isEmpty {
+                    if self.product.name.isEmpty {
                         self.placeholder("상품명을 입력해주세요", scale: .body3).allowsHitTesting(false)
                     }
                 }
@@ -38,7 +41,7 @@ struct ProductInputView: View {
                     "0",
                     text: Binding(
                         get: { self.product.price.map(AmountFormat.number) ?? "" },
-                        set: { self.onPrice($0) }
+                        set: { self.product.updatePrice($0) }
                     ),
                     prompt: Text("0").foregroundColor(.textIconTertiary)
                 )
@@ -47,7 +50,7 @@ struct ProductInputView: View {
                 Spacer()
             }.contentShape(Rectangle()).onTapGesture { self.editingPrice = true }.typography(.body2, weight: .medium)
                 .padding(.bottom, .s12).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
-            Button(action: self.onLink) {
+            Button { self.editor = self.makeEditor() } label: {
                 HStack(spacing: .s8) {
                     IconView(.link, size: .s20).foregroundStyle(.textIconTertiary)
                     if let url = self.product.url {
@@ -61,6 +64,10 @@ struct ProductInputView: View {
                 .padding(.bottom, .s12).contentShape(Rectangle())
             }.buttonStyle(.plain).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
         }.padding(.horizontal, .s20).padding(.vertical, .s12)
+            .sheet(item: self.$editor) { editor in
+                ProductLinkSheet(viewModel: editor) { self.product.link = $0 }
+                    .presentationBackground(Color.bgWt)
+            }
     }
 
     /// 선택 표시는 입력 안내보다 가볍게 표시한다.
