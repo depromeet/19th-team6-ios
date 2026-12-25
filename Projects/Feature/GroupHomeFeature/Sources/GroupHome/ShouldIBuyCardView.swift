@@ -7,306 +7,227 @@ import ShouldIBuyFeature
 
 // MARK: - ShouldIBuyCardView
 
-/// 투표 중인 살까말까 카드 영역. 글이 있으면 카드를 좌우로 넘겨 보고, 없으면 빈 상태 카드, 받아 오기 전이면 아무것도 그리지 않는다.
+/// Figma `group_vote_card`. 살까말까 하나를 보여 주는 카드의 속 내용이다. 너비, 배경, 모서리, 그림자는 캐러셀이 씌운다.
+/// 투표 종류에 따라 사진, 가격, 버튼이 달라지고, 내 글이면 버튼 자리에 눌리지 않는 득표 수를 보여 준다.
 struct ShouldIBuyCardView: View {
 
-    /// 그룹 홈의 상태와 액션.
-    @Bindable var viewModel: GroupHomeViewModel
+    /// 보여 줄 살까말까.
+    let summary: ShouldIBuySummary
+
+    /// 투표 버튼을 눌렀을 때 할 일. 내 글이면 부르지 않는다.
+    let onSelectVote: (Vote.Choice) -> Void
 
     /// 뷰 본문.
     var body: some View {
-        // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
-        if let summaries = self.viewModel.summaries {
-            if summaries.isEmpty {
-                self.emptyCard
-                    .padding(.horizontal, .s16)
-            } else {
-                // 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
-                CardCarousel(summaries, index: self.$viewModel.currentSummaryIndex) { summary in
-                    self.card(summary)
-                }
-            }
-        }
-    }
-
-    /// 살까말까 하나를 보여 주는 카드 내용. 투표 종류에 따라 이미지와 버튼이 달라진다. 너비, 배경, 그림자는 캐러셀이 씌운다.
-    private func card(_ summary: ShouldIBuySummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            self.header(summary)
-            self.productImages(summary.shouldIBuy.vote.kind)
-                .frame(height: Constants.productImageHeight)
-                .padding(.top, .s16)
-            self.info(summary.shouldIBuy)
-                .padding(.top, .s12)
-            // A/B 투표는 가격 줄이 없어 내용이 짧다. 버튼을 카드 아래에 붙여 단품 투표와 같은 자리에 둔다.
-            Spacer(minLength: 0)
-            self.voteButtons(summary)
-                .padding(.top, .s16)
+            self.photoArea
+            VStack(alignment: .leading, spacing: 0) {
+                self.titleGroup
+                self.prices
+                    .padding(.top, .s8)
+                // 본문이 없으면 내용이 짧다. 버튼은 카드 아래에 붙여 늘 같은 자리에 둔다.
+                Spacer(minLength: 0)
+                self.voteButtons
+            }
+            .padding(.top, .s12)
+            .padding(.horizontal, .s16)
+            .padding(.bottom, .s20)
         }
-        .padding(.s16)
-        .frame(height: Constants.cardHeight, alignment: .top)
-        // 카드 전체가 상세로 가는 버튼이다. 안의 투표 버튼은 자기 탭을 먼저 받는다.
-        .contentShape(.rect(cornerRadius: .r20))
-        .onTapGesture {
-            self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
-        }
+        .frame(height: Layout.cardHeight, alignment: .top)
     }
 
-    /// 빈 상태 카드의 옅은 그림자가 있는 바탕색.
-    private var cardBackground: some ShapeStyle {
-        Color.bgWt.shadow(.drop(
-            color: GroupHomeUnlistedValue.cardShadowColor,
-            radius: GroupHomeUnlistedValue.cardShadowRadius
-        ))
+    // MARK: 사진
+
+    /// 상품 사진. 위쪽을 어둡게 덮고 그 위에 작성자와 남은 시간을 겹친다.
+    private var photoArea: some View {
+        self.photos
+            .frame(height: Layout.photoHeight)
+            .overlay {
+                LinearGradient(
+                    colors: [.black.opacity(Layout.scrimOpacity), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+                .allowsHitTesting(false)
+            }
+            .overlay(alignment: .top) {
+                self.header
+                    .padding(.s16)
+            }
     }
 
-    /// 투표 종류에 맞는 상품 이미지. 단품은 1장, A/B는 가격이 붙은 2장을 나란히 놓는다.
+    /// 투표 종류에 맞는 사진. 단품은 1장, A/B는 2장을 나란히 놓는다.
     @ViewBuilder
-    private func productImages(_ kind: Vote.Kind) -> some View {
-        switch kind {
+    private var photos: some View {
+        switch self.summary.shouldIBuy.vote.kind {
         case let .single(product):
-            self.productImage(url: product.imageURLs.first, contentMode: .fit)
+            self.photo(product)
         case let .choice(products):
-            HStack(alignment: .top, spacing: .s8) {
-                // TODO: 상품이 셋 이상일 때의 배지 문구가 정해지면 개수만큼 그린다. 지금은 A, B 두 개만 그린다.
-                ForEach(Array(zip(["A", "B"], products)), id: \.1.id) { badge, product in
-                    self.choiceOption(product, badge: LocalizedStringKey(badge))
+            HStack(spacing: .s2) {
+                ForEach(self.options(products)) { option in
+                    self.photo(option.product)
+                        .overlay(alignment: .bottomLeading) {
+                            self.letterChip(option.letter)
+                                .padding(.leading, option.isFirst ? .s16 : .s8)
+                                .padding(.bottom, .s8)
+                        }
                 }
             }
         }
     }
 
-    /// A/B 선택지 하나. 이미지 아래에 그 물건의 가격을 보여 준다.
-    private func choiceOption(_ product: Vote.Product, badge: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: .s8) {
-            self.productImage(url: product.imageURLs.first, contentMode: .fill)
-                .frame(height: Constants.choiceImageHeight)
-                .overlay(alignment: .topLeading) {
-                    self.optionBadge(badge)
-                }
-            self.priceText(product.price)
-        }
-    }
-
-    /// 가격 한 줄.
-    private func priceText(_ price: Int) -> some View {
-        Text("\(AmountFormat.number(price))원")
-            .typography(.body3, weight: .semibold)
-            .foregroundStyle(.textIconSecondary)
-            .lineLimit(1)
-    }
-
-    /// 테두리와 둥근 모서리가 있는 상품 이미지 한 장. 이미지가 없으면 가운데에 캐릭터를 보여 준다.
+    /// 상품의 첫 사진. 사진이 없으면 가운데에 캐릭터를 보여 준다.
     @ViewBuilder
-    private func productImage(url: URL?, contentMode: ContentMode) -> some View {
-        let shape = RoundedRectangle(cornerRadius: .r16)
-        Group {
-            if let url {
-                RemoteImageView(url: url, contentMode: contentMode)
-            } else {
-                Color.bgPrimary
-                    .overlay {
-                        CharacterThumbnail(size: .s112)
-                    }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(Color.borderSubtleLight, lineWidth: Constants.borderWidth)
+    private func photo(_ product: Vote.Product) -> some View {
+        if let url = product.imageURLs.first {
+            RemoteImageView(url: url)
+        } else {
+            Color.bgSecondary
+                .overlay {
+                    CharacterThumbnail(size: .s80)
+                }
         }
     }
 
-    /// A/B 이미지 위에 겹치는 A · B 표시.
-    private func optionBadge(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .typography(.caption1, weight: .semibold)
+    /// 사진 위에 겹치는 A, B 표시.
+    private func letterChip(_ letter: String) -> some View {
+        Text(letter)
+            .typography(.caption2, weight: .semibold)
             .foregroundStyle(.textIconPrimaryWt)
-            .frame(width: Constants.optionBadgeSize, height: Constants.optionBadgeSize)
-            .background(Color.bgBk, in: .circle)
-            .padding(Constants.optionBadgeInset)
+            .frame(width: Layout.letterChipSize, height: Layout.letterChipSize)
+            .background(.black.opacity(Layout.letterChipOpacity), in: .circle)
             .accessibilityHidden(true)
     }
 
-    /// 투표 버튼.
-    private func voteButtons(_ summary: ShouldIBuySummary) -> some View {
-        ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
-            Task {
-                await self.viewModel.selectVoteOption(choice, id: summary.shouldIBuy.id)
+    /// 작성자 프로필 이미지, 닉네임, 남은 시간. 마감했으면 남은 시간은 보이지 않는다.
+    private var header: some View {
+        let author = self.summary.shouldIBuy.author
+
+        return HStack(spacing: .s4) {
+            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
+                .frame(width: Layout.avatarSize, height: Layout.avatarSize)
+                .clipShape(.circle)
+                .overlay {
+                    Circle().strokeBorder(.borderSubtleLight, lineWidth: Layout.borderWidth)
+                }
+            Text(author.nickname)
+                .typography(.caption1, weight: .semibold)
+            Spacer(minLength: Space.s8.rawValue)
+            if let remainingTime = RemainingTimeFormat.text(until: self.summary.shouldIBuy.vote.closesAt) {
+                Text(remainingTime)
+                    .typography(.caption2, weight: .medium)
+                    .layoutPriority(1)
             }
         }
+        .lineLimit(1)
+        .foregroundStyle(.textIconPrimaryWt)
     }
 
-    /// 작성자, 댓글 수.
-    private func header(_ summary: ShouldIBuySummary) -> some View {
-        let author = summary.shouldIBuy.author
+    // MARK: 글
 
-        return HStack(spacing: .s8) {
-            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
-                .frame(width: Constants.avatarSize, height: Constants.avatarSize)
-                .clipShape(.circle)
-            Text(author.nickname)
+    /// 제목과 본문 한 줄. 본문이 없으면 그 줄은 빠진다.
+    private var titleGroup: some View {
+        VStack(alignment: .leading, spacing: .s4) {
+            Text(self.summary.shouldIBuy.title)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            HStack(spacing: .s2) {
-                IconView(.chat, size: .s18)
-                Text(summary.commentCount, format: .number)
-                    .typography(.caption1, weight: .semibold)
-            }
-            .foregroundStyle(.textIconSecondary)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("댓글 \(summary.commentCount)개")
-        }
-    }
-
-    /// 제목, 본문, 가격. 본문이 없으면 그 줄은 빠진다. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
-    private func info(_ shouldIBuy: ShouldIBuy) -> some View {
-        VStack(alignment: .leading, spacing: .s4) {
-            Text(shouldIBuy.title)
-                .typography(.body2, weight: .semibold)
-                .foregroundStyle(.textIconPrimaryBk)
-            if let content = shouldIBuy.content {
+            if let content = self.summary.shouldIBuy.content {
                 Text(content)
-                    .typography(.caption1)
+                    .typography(.caption2)
                     .foregroundStyle(.textIconSecondary)
-            }
-            if case let .single(product) = shouldIBuy.vote.kind {
-                self.priceText(product.price)
-                    .padding(.top, .s4)
             }
         }
         .lineLimit(1)
     }
 
-    /// 투표 중인 살까말까가 없을 때 보여 주는 티켓 모양 카드.
-    private var emptyCard: some View {
-        VStack(spacing: 0) {
-            // 흰 배경으로 점선을 가린다.
-            CharacterThumbnail(size: .s112, background: .white)
-                .padding(.top, Constants.notchOffset - CharacterThumbnail.Size.s112.points / 2)
-            Text("아직 올라온 살까말까가 없어요")
-                .typography(.body2, weight: .semibold)
-                .foregroundStyle(.textIconPrimaryBk)
-                .padding(.top, Constants.emptyTitleTopSpacing)
-            Text("고민되는 물건이 있으면 먼저 물어보세요")
-                .typography(.caption1)
-                .foregroundStyle(.textIconSecondary)
-                .padding(.top, .s4)
-            self.uploadButton
-                .padding(.top, .s24)
+    /// 가격. A/B는 A와 B의 가격을 반씩 나눠 보여 준다.
+    @ViewBuilder
+    private var prices: some View {
+        switch self.summary.shouldIBuy.vote.kind {
+        case let .single(product):
+            self.priceText(product.price)
+        case let .choice(products):
+            HStack(spacing: .s4) {
+                ForEach(self.options(products)) { option in
+                    HStack(spacing: .s4) {
+                        Text(option.letter)
+                            .typography(.caption1, weight: .semibold)
+                            .foregroundStyle(.textIconTertiary)
+                        self.priceText(option.product.price)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, .s16)
-        .frame(maxWidth: .infinity)
-        .frame(height: Constants.cardHeight, alignment: .top)
-        .background(alignment: .top) {
-            self.dashedLine
-        }
-        .background(
-            self.cardBackground,
-            in: TicketShape(
-                notchOffset: Constants.notchOffset,
-                notchRadius: Constants.notchRadius,
-                cornerRadius: Radius.r24.rawValue
-            )
-        )
     }
 
-    /// 두 홈을 잇는 점선.
-    private var dashedLine: some View {
-        DashedDivider()
-            .padding(.horizontal, .s16)
-            .offset(y: Constants.notchOffset)
+    /// 가격 한 줄. 예: `129000` → `129,000원`
+    private func priceText(_ price: Int) -> some View {
+        Text("\(AmountFormat.number(price))원")
+            .typography(.caption1, weight: .semibold)
+            .foregroundStyle(.textIconPrimaryBk)
+            .lineLimit(1)
     }
 
-    /// 살까말까 올리기 버튼. DS에 없는 버튼 모양이라 직접 만든다.
-    private var uploadButton: some View {
-        Button(action: self.viewModel.startWritingPost) {
-            Text("살까말까 올리기")
-                .typography(.caption1, weight: .semibold)
-                .foregroundStyle(.textIconPrimaryWt)
-                .padding(.horizontal, .s20)
-                .padding(.vertical, .s12)
-                .background(.brand500, in: .capsule)
-                .contentShape(.capsule)
+    // MARK: 투표
+
+    /// 투표 버튼. 내 글이면 회색 득표 수만 보여 주고, 눌러도 투표하거나 상세로 가지 않는다.
+    @ViewBuilder
+    private var voteButtons: some View {
+        let vote = self.summary.shouldIBuy.vote
+        if self.summary.isMine {
+            ShouldIBuyVoteButtons(resultOf: vote, highlightsLeader: false)
+                .contentShape(.rect)
+                // 카드 전체에 걸린 상세 이동이 이 자리에서는 일어나지 않게 탭을 여기서 받는다.
+                .onTapGesture {}
+        } else {
+            ShouldIBuyVoteButtons(vote: vote, myChoice: self.summary.myChoice, onSelect: self.onSelectVote)
         }
-        .buttonStyle(.plain)
     }
 }
 
-// MARK: - ShouldIBuyCardView.Constants
+// MARK: - ShouldIBuyCardView.Option
 
 private extension ShouldIBuyCardView {
 
-    /// 살까말까 카드 영역에서 쓰는 수치.
-    enum Constants {
+    /// A/B 투표의 선택지 하나.
+    struct Option: Identifiable {
 
-        /// 카드의 높이. 살까말까 카드와 빈 상태 카드가 같다.
-        static let cardHeight = 440.0
+        /// 선택지 글자. `A` 또는 `B`다.
+        let letter: String
 
-        /// 상품 이미지 영역의 높이. A/B 투표는 이미지와 가격을 합친 높이다.
-        static let productImageHeight = 192.0
+        /// 선택지의 상품.
+        let product: Vote.Product
 
-        /// A/B 투표에서 이미지 한 장의 높이.
-        static let choiceImageHeight = 160.0
+        /// 맨 왼쪽 선택지인지.
+        let isFirst: Bool
 
-        /// 작성자 프로필 이미지의 한 변 길이.
-        static let avatarSize = 36.0
-
-        /// 상품 이미지 테두리와 빈 상태 점선의 두께.
-        static let borderWidth = 1.0
-
-        /// A/B 이미지 위 A · B 표시의 지름.
-        static let optionBadgeSize = 28.0
-
-        /// A/B 이미지의 왼쪽 위 모서리에서 A · B 표시까지의 거리. DS 간격 토큰에 없는 값이다.
-        static let optionBadgeInset = 9.0
-
-        /// 빈 상태 카드 위에서 티켓의 홈과 점선까지의 거리.
-        static let notchOffset = 154.0
-
-        /// 빈 상태 카드 티켓 홈의 반지름.
-        static let notchRadius = 9.0
-
-        /// 빈 상태 카드에서 캐릭터 아래부터 제목까지의 거리. DS 간격 토큰에 없는 값이다.
-        static let emptyTitleTopSpacing = 18.0
-    }
-}
-
-// MARK: - TicketShape
-
-/// 좌우에 반원 홈이 파인 둥근 사각형.
-private struct TicketShape {
-
-    /// 위에서 홈의 중심까지의 거리.
-    let notchOffset: CGFloat
-
-    /// 홈의 반지름.
-    let notchRadius: CGFloat
-
-    /// 모서리 반지름.
-    let cornerRadius: CGFloat
-}
-
-// MARK: - Shape
-
-extension TicketShape: Shape {
-
-    /// 주어진 영역에 맞는 티켓 모양 경로를 만든다.
-    func path(in rect: CGRect) -> Path {
-        let centerY = rect.minY + self.notchOffset
-        var notches = Path()
-        for centerX in [rect.minX, rect.maxX] {
-            notches.addEllipse(in: CGRect(
-                x: centerX - self.notchRadius,
-                y: centerY - self.notchRadius,
-                width: self.notchRadius * 2,
-                height: self.notchRadius * 2
-            ))
+        /// 상품 ID로 구분한다.
+        var id: Vote.Product.ID {
+            self.product.id
         }
-        return Path(roundedRect: rect, cornerRadius: self.cornerRadius, style: .continuous)
-            .subtracting(notches)
     }
+
+    /// 상품마다 글자를 붙인 선택지.
+    func options(_ products: [Vote.Product]) -> [Option] {
+        // TODO: 상품이 셋 이상일 때의 배치가 정해지면 개수만큼 그린다. 지금은 A, B 두 개만 그린다.
+        zip(["A", "B"], products).map { letter, product in
+            Option(letter: letter, product: product, isFirst: product.id == products.first?.id)
+        }
+    }
+}
+
+// MARK: - Layout
+
+/// 살까말까 카드의 Figma 값.
+private enum Layout {
+
+    static let cardHeight: CGFloat = 374
+    static let photoHeight: CGFloat = 210
+    static let avatarSize: CGFloat = 22
+    static let letterChipSize: CGFloat = 20
+    static let borderWidth: CGFloat = 1
+
+    static let scrimOpacity: Double = 0.62
+    static let letterChipOpacity: Double = 0.5
 }
