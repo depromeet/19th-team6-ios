@@ -12,7 +12,7 @@ enum ShouldIBuyAPI {
     private static let basePath = "/api/v1/should-i-buys"
 
     /// 내 그룹들에 올라온 남의 글 중 투표 중인 글. `GET /api/v1/should-i-buys?scope=GROUP`.
-    static var fetchGroupSummaries: Endpoint<ShouldIBuyListResponse> {
+    static func fetchGroupSummaries() -> Endpoint<ShouldIBuyListResponse> {
         // TODO: 홈에 내 글을 넣을 때 `scope=MINE`도 부른다.
         Endpoint(path: self.basePath, queryItems: [URLQueryItem(name: "scope", value: "GROUP")])
     }
