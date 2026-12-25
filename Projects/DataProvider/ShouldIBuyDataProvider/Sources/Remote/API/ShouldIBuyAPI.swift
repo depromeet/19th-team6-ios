@@ -11,10 +11,19 @@ enum ShouldIBuyAPI {
     /// 모든 살까말까 API의 앞 경로.
     private static let basePath = "/api/v1/should-i-buys"
 
-    /// 내 그룹들에 올라온 남의 글 중 투표 중인 글. `GET /api/v1/should-i-buys?scope=GROUP`.
-    static func fetchGroupSummaries() -> Endpoint<ShouldIBuyListResponse> {
-        // TODO: 홈에 내 글을 넣을 때 `scope=MINE`도 부른다.
-        Endpoint(path: self.basePath, queryItems: [URLQueryItem(name: "scope", value: "GROUP")])
+    /// 투표 중인 글 목록에서 누구의 글을 받을지. 원시값은 서버가 받는 값이다.
+    enum Scope: String {
+
+        /// 내 그룹들에 올라온 남의 글.
+        case group = "GROUP"
+
+        /// 내가 쓴 글.
+        case mine = "MINE"
+    }
+
+    /// 투표 중인 글 목록. 예: `GET /api/v1/should-i-buys?scope=GROUP`.
+    static func fetchSummaries(scope: Scope) -> Endpoint<ShouldIBuyListResponse> {
+        Endpoint(path: self.basePath, queryItems: [URLQueryItem(name: "scope", value: scope.rawValue)])
     }
 
     /// 글 하나의 상세. 예: `GET /api/v1/should-i-buys/1`.

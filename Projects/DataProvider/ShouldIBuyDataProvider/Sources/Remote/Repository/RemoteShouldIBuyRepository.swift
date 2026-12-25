@@ -50,10 +50,12 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.eraseToAnyPublisher()
     }
 
-    /// 목록을 서버에서 받아, 들고 있는 목록을 통째로 바꾼다. 실패하면 목록은 그대로다.
+    /// 그룹 글과 내 글을 서버에서 동시에 받아, 들고 있는 목록을 통째로 바꾼다. 그룹 글이 앞, 내 글이 뒤다.
+    /// 둘 중 하나라도 실패하면 목록은 그대로다.
     public func loadSummaries() async throws {
-        let response: ShouldIBuyListResponse = try await self.client.send(ShouldIBuyAPI.fetchGroupSummaries())
-        let summaries = try response.toDomain()
+        async let group = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .group))
+        async let mine = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .mine))
+        let summaries = try await group.toDomain() + mine.toDomain()
         self.subject.send(summaries)
     }
 
