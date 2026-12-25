@@ -230,7 +230,7 @@ private struct InteractiveVoteButton: View {
 
 // MARK: - CharacterPage
 
-/// character_thumbnail. 크기 3종 × 배경 2종.
+/// character_thumbnail(크기 3종 × 배경 2종)과 뭉치 포즈.
 struct CharacterPage: View {
 
     var body: some View {
@@ -244,6 +244,11 @@ struct CharacterPage: View {
                     }
                     .padding(.s8)
                     .background(.bgSecondary)
+                }
+            }
+            DemoSection(title: "포즈") {
+                ForEach(CharacterPose.allCases, id: \.self) { pose in
+                    Image(character: pose)
                 }
             }
         }
