@@ -23,24 +23,19 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다. 볼 수 있는지는 서버가 판단해 내려준다.
     public let body: Body
 
-    /// 답글. 오래된 순이다. 답글에는 다시 답글을 달 수 없어서, 답글이면 빈 배열이다.
-    public let replies: [ShouldIBuyComment]
-
     /// 댓글을 만든다.
     public init(
         id: Int64,
         isMine: Bool,
         createdAt: Date,
         visibility: Visibility,
-        body: Body,
-        replies: [ShouldIBuyComment]
+        body: Body
     ) {
         self.id = id
         self.isMine = isMine
         self.createdAt = createdAt
         self.visibility = visibility
         self.body = body
-        self.replies = replies
     }
 }
 

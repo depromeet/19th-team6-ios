@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyCommentRepository {
 
-    /// 살까말까별 샘플 댓글. 글 0(A/B)과 글 1(단품)은 Figma와 같은 여섯 개이고, 글 0에는 답글 두 개를 더한다. 나머지 글은 간단한 댓글이다.
+    /// 살까말까별 샘플 댓글. 글 0(A/B)과 글 1(단품)은 Figma와 같은 여섯 개이고, 나머지 글은 간단한 댓글이다.
     static let sampleComments: [ShouldIBuy.ID: [ShouldIBuyComment]] = [0: choiceComments, 1: singleComments]
         .merging(otherComments) { current, _ in current }
 }
@@ -22,10 +22,7 @@ private extension InMemoryShouldIBuyCommentRepository {
         return [
             comment(0, 0, 2, "A가 디자인은 훨씬 예쁘데", 60, optionA),
             comment(0, 1, 0, "B가 배터리는 두 배래", 50, nil),
-            comment(0, 2, 3, "통학 길면 무조건 배터리지. B!", 30, optionB, replies: [
-                comment(0, 6, 0, "그치? 점점 B로 기우네", 25, nil),
-                comment(0, 7, 6, nil, 20, optionB, photoCount: 2)
-            ]),
+            comment(0, 2, 3, "통학 길면 무조건 배터리지. B!", 30, optionB),
             comment(0, 3, 6, "B 쓰는 중인데 만족해", 21, optionB, photoCount: 1),
             comment(0, 4, 4, "A도 다음 달에 할인한대", 12, optionA),
             comment(0, 5, 5, "B 이번 주까지 쿠폰 있대ㅋㅋ", 3, optionB, visibility: .members, isPrivate: true)
@@ -65,8 +62,7 @@ private extension InMemoryShouldIBuyCommentRepository {
         _ votedChoice: Vote.Choice?,
         photoCount: Int = 0,
         visibility: ShouldIBuyComment.Visibility = .everyone,
-        isPrivate: Bool = false,
-        replies: [ShouldIBuyComment] = []
+        isPrivate: Bool = false
     ) -> ShouldIBuyComment {
         let author = SampleMember.all[member]
         let shouldIBuyID = ShouldIBuy.ID(postID)
@@ -86,8 +82,7 @@ private extension InMemoryShouldIBuyCommentRepository {
             isMine: author.profile.id == SampleMember.me.profile.id,
             createdAt: Date().addingTimeInterval(-Double(minutesAgo) * 60),
             visibility: visibility,
-            body: isPrivate ? .private : .visible(content),
-            replies: replies
+            body: isPrivate ? .private : .visible(content)
         )
     }
 }

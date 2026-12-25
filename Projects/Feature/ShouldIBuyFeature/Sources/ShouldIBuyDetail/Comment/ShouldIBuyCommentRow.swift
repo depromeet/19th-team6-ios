@@ -20,11 +20,8 @@ struct ShouldIBuyCommentRow: Identifiable, Equatable {
         case option(index: Int)
     }
 
-    /// 댓글이나 답글.
+    /// 댓글.
     let comment: ShouldIBuyComment
-
-    /// 답글인지. 답글은 부모 댓글 아래에 들여서 보여 준다.
-    let isReply: Bool
 
     /// 댓글 작성자의 그룹을 줄인 글. 예: "우리의 절약방 외 1개". 그룹이 없으면 `nil`이다.
     let groupText: String?
