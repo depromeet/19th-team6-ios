@@ -30,7 +30,7 @@ public struct Vote: Equatable, Sendable {
         self.counts[choice, default: 0]
     }
 
-    /// 지정한 시각에 투표가 끝났는지. 작성자가 결정했거나 마감 시각이 지났으면 끝난 것이다.
+    /// 투표가 끝났는지. 작성자가 결정했거나 마감 시각이 지났으면 끝난 것이다.
     public func isClosed(at now: Date) -> Bool {
         self.decision != nil || now >= self.closesAt
     }
@@ -58,7 +58,7 @@ public extension Vote {
     /// 투표에 올라온 상품. 글마다 작성자가 입력한다.
     struct Product: Identifiable, Equatable, Sendable {
 
-        /// 상품 ID. 고른 상품과 산 상품을 가리킬 때 쓴다.
+        /// 상품 ID.
         public let id: Int64
 
         /// 가격(원).

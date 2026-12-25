@@ -11,7 +11,7 @@ public struct GroupSummary: Identifiable, Equatable, Sendable {
     /// 그룹 이름.
     public let name: String
 
-    /// 그룹 썸네일 이미지 주소. 없으면 기본 이미지를 보여 준다.
+    /// 그룹 썸네일 이미지 주소.
     public let thumbnailURL: URL?
 
     /// 그룹 요약을 만든다.

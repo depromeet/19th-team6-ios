@@ -20,7 +20,7 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 공개 범위.
     public let visibility: Visibility
 
-    /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다. 볼 수 있는지는 서버가 판단해 내려준다.
+    /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다.
     public let body: Body
 
     /// 댓글을 만든다.
