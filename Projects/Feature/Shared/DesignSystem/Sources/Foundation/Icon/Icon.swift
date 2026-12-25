@@ -21,6 +21,15 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 닫기.
     case close = "ui_close"
 
+    /// 살까말까 물어보기.
+    case fabSalkka = "fab_salkka"
+
+    /// 뭐살까 물어보기.
+    case fabShopping = "fab_shopping"
+
+    /// 지출 기록하기.
+    case fabReceipt = "fab_receipt"
+
     /// 더하기.
     case plus = "ui_plus"
 

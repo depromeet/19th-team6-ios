@@ -12,6 +12,8 @@ struct ContentView: View {
     /// 지금 보이는 탭.
     @State private var selectedTab: AppTab = .ledger
 
+    @State private var isMenuOpen = false
+
     /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
 
@@ -48,7 +50,91 @@ struct ContentView: View {
             }
         }
         .tint(.textIconPrimaryBk)
+        .accessibilityHidden(self.isMenuOpen)
+        .overlay {
+            if self.selectedTab == .ledger || self.selectedTab == .group {
+                self.floatingMenu
+            }
+        }
         .environment(\.showToast, self.showToast)
+    }
+
+    /// 배경과 버튼의 크기를 분리해 메뉴를 펼쳐도 버튼 중심이 움직이지 않는다.
+    private var floatingMenu: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Color.black.opacity(self.isMenuOpen ? 0.5 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { self.isMenuOpen = false }
+                .allowsHitTesting(self.isMenuOpen)
+                .accessibilityHidden(true)
+
+            if self.isMenuOpen {
+                VStack(spacing: .s8) {
+                    self.menuGroup {
+                        self.menuRow("살까말까 물어보기", icon: .fabSalkka)
+                        self.menuRow("뭐살까 물어보기", icon: .fabShopping)
+                    }
+                    self.menuGroup {
+                        self.menuRow("지출 기록하기", icon: .fabReceipt)
+                    }
+                }
+                .frame(width: 188)
+                .transition(.identity)
+                .padding(.bottom, GlassAddButton.diameter + Space.s12.rawValue)
+                .padding(.trailing, .s24)
+                .padding(.bottom, Self.tabBarClearance)
+            }
+
+            Button {
+                self.isMenuOpen.toggle()
+            } label: {
+                IconView(.plus, size: .s28)
+                    .rotationEffect(.degrees(self.isMenuOpen ? 45 : 0))
+                    .scaleEffect(self.isMenuOpen ? 1.21 : 1)
+                    .foregroundStyle(self.isMenuOpen ? Color.brand500 : Color.textIconPrimaryWt)
+                    .frame(width: GlassAddButton.diameter, height: GlassAddButton.diameter)
+                    .background(self.isMenuOpen ? Color.brand100 : Color.brand500, in: Circle())
+                    .contentShape(Circle())
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(self.isMenuOpen ? "메뉴 닫기" : "추가 메뉴 열기")
+            .padding(.trailing, .s24)
+            .padding(.bottom, Self.tabBarClearance)
+        }
+        .ignoresSafeArea()
+        .dsAnimation(.expand, value: self.isMenuOpen)
+        .accessibilityAction(.escape) { self.isMenuOpen = false }
+    }
+
+    /// 홈 인디케이터를 포함한 시안의 탭바 높이.
+    private static let tabBarClearance: CGFloat = 95
+
+    private func menuGroup(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0, content: content)
+            .padding(.s8)
+            .background(.bgWt, in: RoundedRectangle(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.02), radius: 2, y: 4)
+    }
+
+    private func menuRow(_ title: String, icon: Icon) -> some View {
+        Button {
+            self.isMenuOpen = false
+            // TODO: 작성 화면이 준비되면 각 메뉴에 연결한다.
+            self.showToast("준비 중인 기능이에요")
+        } label: {
+            HStack(spacing: .s12) {
+                IconView(icon, size: .s24)
+                Text(title)
+                    .typography(.body3, weight: .medium)
+                    .foregroundStyle(.textIconPrimaryBk)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.s8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.
@@ -100,12 +186,6 @@ private struct CommunityPlaceholderView: View {
     var body: some View {
         Text("커뮤니티")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottomTrailing) {
-                GlassAddButton(accessibilityLabel: "커뮤니티 글 작성", tint: Constants.communityPostButtonTint) {
-                    // TODO: 커뮤니티 글 작성 화면이 생기면 여기서 띄우기
-                }
-                .padding([.bottom, .trailing], .s16)
-            }
     }
 }
 
@@ -117,15 +197,6 @@ private struct MyPlaceholderView: View {
     var body: some View {
         Text("마이")
     }
-}
-
-// MARK: - Constants
-
-/// 커뮤니티 임시 화면의 버튼 색.
-private enum Constants {
-
-    // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
-    static let communityPostButtonTint = Color(red: 106 / 255, green: 135 / 255, blue: 202 / 255)
 }
 
 #Preview {
