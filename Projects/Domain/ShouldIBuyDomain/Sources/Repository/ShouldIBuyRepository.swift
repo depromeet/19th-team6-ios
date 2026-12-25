@@ -5,11 +5,11 @@ import Foundation
 /// 투표, 취소, 마감, 삭제가 성공하면 바뀐 결과를 구독에 바로 내보낸다. 부르는 쪽은 다시 받아 오지 않아도 된다.
 public protocol ShouldIBuyRepository: Sendable {
 
-    /// 이 범위의 투표 중인 살까말까 목록을 구독한다.
-    func summariesPublisher(scope: ShouldIBuyScope) -> AnyPublisher<[ShouldIBuySummary], Never>
+    /// 투표 중인 살까말까 목록을 구독한다.
+    func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never>
 
-    /// 이 범위의 투표 중인 살까말까 목록을 받아 온다.
-    func loadSummaries(scope: ShouldIBuyScope) async throws
+    /// 투표 중인 살까말까 목록을 받아 온다.
+    func loadSummaries() async throws
 
     /// 살까말까 하나를 구독한다.
     func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never>

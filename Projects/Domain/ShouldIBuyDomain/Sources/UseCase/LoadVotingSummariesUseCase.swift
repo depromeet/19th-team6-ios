@@ -5,8 +5,8 @@ import Foundation
 /// 투표 중인 살까말까 목록을 받아 오게 하는 규약.
 public protocol LoadVotingSummariesUseCase: Sendable {
 
-    /// 이 범위의 투표 중인 살까말까 목록을 받아 온다. 결과는 구독으로 받는다.
-    func execute(scope: ShouldIBuyScope) async throws
+    /// 투표 중인 살까말까 목록을 받아 온다. 결과는 구독으로 받는다.
+    func execute() async throws
 }
 
 // MARK: - LoadVotingSummariesUseCaseImpl
@@ -27,8 +27,8 @@ public struct LoadVotingSummariesUseCaseImpl {
 
 extension LoadVotingSummariesUseCaseImpl: LoadVotingSummariesUseCase {
 
-    /// 저장소에 이 범위의 살까말까 목록을 받아 오게 한다.
-    public func execute(scope: ShouldIBuyScope) async throws {
-        try await self.repository.loadSummaries(scope: scope)
+    /// 저장소에 살까말까 목록을 받아 오게 한다.
+    public func execute() async throws {
+        try await self.repository.loadSummaries()
     }
 }

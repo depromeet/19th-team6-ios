@@ -45,21 +45,18 @@ public actor RemoteShouldIBuyRepository {
 
 extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 이 범위의 글만 서버가 준 순서대로 내보낸다. 서버가 투표 중인 글만 준다. 목록을 받기 전이면 빈 배열을 내보낸다.
-    public nonisolated func summariesPublisher(
-        scope: ShouldIBuyScope
-    ) -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.subject
-            .map { summaries in summaries.filter { $0.isMine == (scope == .mine) } }
-            .eraseToAnyPublisher()
+    /// 서버가 준 목록을 그대로 내보낸다. 서버가 투표 중인 글만 준다. 목록을 받기 전이면 빈 배열을 내보낸다.
+    public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
+        self.subject.eraseToAnyPublisher()
     }
 
-    /// 이 범위의 목록을 서버에서 받아, 들고 있는 목록에서 그 범위의 글만 바꾼다. 실패하면 목록은 그대로다.
-    public func loadSummaries(scope: ShouldIBuyScope) async throws {
-        let isMine = scope == .mine
-        let response = try await self.client.send(ShouldIBuyAPI.fetchSummaries(scope: isMine ? .mine : .group))
-        let received = try response.toDomain()
-        self.subject.send(self.subject.value.filter { $0.isMine != isMine } + received)
+    /// 그룹 글과 내 글을 서버에서 동시에 받아, 들고 있는 목록을 통째로 바꾼다. 그룹 글이 앞, 내 글이 뒤다.
+    /// 둘 중 하나라도 실패하면 목록은 그대로다.
+    public func loadSummaries() async throws {
+        async let group = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .group))
+        async let mine = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .mine))
+        let summaries = try await group.toDomain() + mine.toDomain()
+        self.subject.send(summaries)
     }
 
     /// 목록에 있으면 바로 내보내고, 그 뒤로는 목록이 바뀔 때마다 내보낸다. 마감한 글도 내보낸다.

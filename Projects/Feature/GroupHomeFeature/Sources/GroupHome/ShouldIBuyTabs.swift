@@ -1,27 +1,26 @@
 import SwiftUI
 
 import DesignSystem
-import ShouldIBuyDomain
 
-// MARK: - GroupHomeScopeTabs
+// MARK: - ShouldIBuyTabs
 
 /// Figma `filter_tabs`. 그룹 글과 내 고민을 고르는 탭. 글이 있으면 이름 옆에 개수를 붙인다.
-struct GroupHomeScopeTabs: View {
+struct ShouldIBuyTabs: View {
 
     /// 지금 고른 탭.
-    let selection: ShouldIBuyScope
+    let selection: ShouldIBuyTab
 
-    /// 탭마다의 글 개수. 받아 오기 전이면 값이 없다.
-    let counts: [ShouldIBuyScope: Int]
+    /// 탭의 글 개수를 돌려주는 클로저. 받아 오기 전이면 `nil`을 돌려준다.
+    let count: (ShouldIBuyTab) -> Int?
 
     /// 탭을 눌렀을 때 할 일.
-    let onSelect: (ShouldIBuyScope) -> Void
+    let onSelect: (ShouldIBuyTab) -> Void
 
     /// 뷰 본문.
     var body: some View {
         HStack(spacing: .s4) {
-            ForEach(ShouldIBuyScope.allCases, id: \.self) { scope in
-                self.chip(scope)
+            ForEach(ShouldIBuyTab.allCases, id: \.self) { tab in
+                self.chip(tab)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,13 +34,13 @@ struct GroupHomeScopeTabs: View {
     }
 
     /// 탭 하나. 고르면 검은 바탕에 흰 글자다.
-    private func chip(_ scope: ShouldIBuyScope) -> some View {
-        let isSelected = scope == self.selection
+    private func chip(_ tab: ShouldIBuyTab) -> some View {
+        let isSelected = tab == self.selection
 
         return Button {
-            self.onSelect(scope)
+            self.onSelect(tab)
         } label: {
-            Text(self.title(scope))
+            Text(self.title(tab))
                 .typography(.caption1, weight: isSelected ? .semibold : .medium)
                 .foregroundStyle(isSelected ? .textIconPrimaryWt : .textIconSecondary)
                 .lineLimit(1)
@@ -59,12 +58,12 @@ struct GroupHomeScopeTabs: View {
     }
 
     /// 탭 이름. 글이 없거나 받아 오기 전이면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
-    private func title(_ scope: ShouldIBuyScope) -> String {
-        let name = switch scope {
+    private func title(_ tab: ShouldIBuyTab) -> String {
+        let name = switch tab {
         case .group: "그룹"
         case .mine: "내 고민"
         }
-        guard let count = self.counts[scope], count > 0 else { return name }
+        guard let count = self.count(tab), count > 0 else { return name }
 
         return "\(name) \(count.formatted())"
     }
@@ -79,7 +78,7 @@ private enum Layout {
 }
 
 #Preview {
-    @Previewable @State var selection = ShouldIBuyScope.group
+    @Previewable @State var selection = ShouldIBuyTab.group
 
-    GroupHomeScopeTabs(selection: selection, counts: [.group: 3, .mine: 0]) { selection = $0 }
+    ShouldIBuyTabs(selection: selection, count: { $0 == .group ? 3 : 0 }) { selection = $0 }
 }

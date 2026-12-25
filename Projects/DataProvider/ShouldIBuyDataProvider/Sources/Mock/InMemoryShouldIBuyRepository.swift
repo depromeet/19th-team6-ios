@@ -115,23 +115,18 @@ extension InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 이 범위의 투표 중인 글만 골라 목록을 구독한다. 서버가 범위에 맞는 목록만 주는 일을 흉내 낸다.
-    /// 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
-    public nonisolated func summariesPublisher(
-        scope: ShouldIBuyScope
-    ) -> AnyPublisher<[ShouldIBuySummary], Never> {
+    /// 투표 중인 글만 골라 목록을 구독한다. 서버가 투표 중인 목록만 주는 일을 흉내 낸다. 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
+    public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
         self.subject
             .map { summaries in
                 let now = Date()
-                return summaries.filter {
-                    $0.isMine == (scope == .mine) && !$0.shouldIBuy.vote.isClosed(at: now)
-                }
+                return summaries.filter { !$0.shouldIBuy.vote.isClosed(at: now) }
             }
             .eraseToAnyPublisher()
     }
 
     /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
-    public func loadSummaries(scope _: ShouldIBuyScope) async throws {}
+    public func loadSummaries() async throws {}
 
     /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {

@@ -13,13 +13,13 @@ import ShouldIBuyFeature
 public final class GroupHomeViewModel {
 
     /// 탭마다 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
-    var currentIndexes: [ShouldIBuyScope: Int] = [:]
+    var currentIndexes: [ShouldIBuyTab: Int] = [:]
 
     /// 지금 고른 탭. 그룹 글로 시작한다.
-    private(set) var selectedScope = ShouldIBuyScope.group
+    private(set) var selectedTab = ShouldIBuyTab.group
 
-    /// 탭마다의 투표 중인 살까말까. 받아 오기 전인 탭은 값이 없다.
-    private(set) var summaries: [ShouldIBuyScope: [ShouldIBuySummary]] = [:]
+    /// 투표 중인 살까말까. 그룹 글과 내 글이 함께 있다. 받아 오기 전이면 `nil`이다.
+    private var summaries: [ShouldIBuySummary]?
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -56,16 +56,14 @@ public final class GroupHomeViewModel {
         self.bind()
     }
 
-    /// 두 탭의 목록 구독을 시작한다.
+    /// 목록 구독을 시작한다.
     private func bind() {
-        for scope in ShouldIBuyScope.allCases {
-            self.observeVotingSummaries.execute(scope: scope)
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] summaries in
-                    self?.summaries[scope] = summaries
-                }
-                .store(in: &self.cancellables)
-        }
+        self.observeVotingSummaries.execute()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summaries in
+                self?.summaries = summaries
+            }
+            .store(in: &self.cancellables)
     }
 
     /// 처음 한 번만 목록을 받아 온다.
@@ -77,22 +75,15 @@ public final class GroupHomeViewModel {
         await self.reload()
     }
 
-    /// 두 탭의 목록을 다시 받아 오게 한다. 탭 이름에 개수가 보여서, 고르지 않은 탭도 함께 받는다.
+    /// 목록을 다시 받아 오게 한다.
     func reload() async {
-        async let group: Void = self.loadSummaries(scope: .group)
-        async let mine: Void = self.loadSummaries(scope: .mine)
-        _ = await (group, mine)
-    }
-
-    /// 탭 하나의 목록을 받아 오게 한다. 실패해도 다른 탭에는 영향이 없다.
-    private func loadSummaries(scope: ShouldIBuyScope) async {
         // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummaries.execute(scope: scope)
+        try? await self.loadVotingSummaries.execute()
     }
 
     /// 그룹 글과 내 고민 중 보여 줄 탭을 고른다.
-    func selectScope(_ scope: ShouldIBuyScope) {
-        self.selectedScope = scope
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.selectedTab = tab
     }
 
     /// 살까말까 상세로 이동한다.
@@ -162,8 +153,18 @@ extension GroupHomeViewModel {
 
 extension GroupHomeViewModel {
 
+    /// 탭에 보여 줄 살까말까. 받아 오기 전이면 `nil`이다.
+    func summaries(in tab: ShouldIBuyTab) -> [ShouldIBuySummary]? {
+        self.summaries?.filter(tab.contains)
+    }
+
+    /// 탭에 보여 줄 살까말까의 개수. 받아 오기 전이면 `nil`이다.
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.summaries(in: tab)?.count
+    }
+
     /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
     private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
-        self.summaries.values.joined().first { $0.shouldIBuy.id == id }
+        self.summaries?.first { $0.shouldIBuy.id == id }
     }
 }

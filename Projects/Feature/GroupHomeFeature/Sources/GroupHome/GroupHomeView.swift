@@ -57,10 +57,10 @@ public struct GroupHomeView: View {
     private var topBar: some View {
         VStack(spacing: 0) {
             GroupHomeHeaderView()
-            GroupHomeScopeTabs(
-                selection: self.viewModel.selectedScope,
-                counts: self.viewModel.summaries.mapValues(\.count),
-                onSelect: self.viewModel.selectScope
+            ShouldIBuyTabs(
+                selection: self.viewModel.selectedTab,
+                count: self.viewModel.summaryCount(in:),
+                onSelect: self.viewModel.selectTab
             )
         }
         .background(.bgWt)
@@ -85,8 +85,8 @@ public struct GroupHomeView: View {
     @ViewBuilder
     private var cardDeck: some View {
         // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
-        let scope = self.viewModel.selectedScope
-        if let summaries = self.viewModel.summaries[scope] {
+        let tab = self.viewModel.selectedTab
+        if let summaries = self.viewModel.summaries(in: tab) {
             if summaries.isEmpty {
                 VStack(spacing: Layout.pageControlSpacing) {
                     ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)
@@ -95,21 +95,21 @@ public struct GroupHomeView: View {
                 }
                 .padding(.top, .s32)
             } else {
-                CardCarousel(summaries, index: self.currentIndex(scope)) { summary in
+                CardCarousel(summaries, index: self.currentIndex(tab)) { summary in
                     self.card(summary)
                 }
                 // 탭마다 보던 카드가 달라서, 탭을 바꾸면 그 탭의 위치에서 새로 시작한다.
-                .id(scope)
+                .id(tab)
                 .padding(.top, .s24)
             }
         }
     }
 
     /// 탭에서 보고 있는 카드 위치의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
-    private func currentIndex(_ scope: ShouldIBuyScope) -> Binding<Int> {
+    private func currentIndex(_ tab: ShouldIBuyTab) -> Binding<Int> {
         Binding(
-            get: { self.viewModel.currentIndexes[scope, default: 0] },
-            set: { self.viewModel.currentIndexes[scope] = $0 }
+            get: { self.viewModel.currentIndexes[tab, default: 0] },
+            set: { self.viewModel.currentIndexes[tab] = $0 }
         )
     }
 
