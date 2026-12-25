@@ -50,7 +50,7 @@ public struct CardCarousel<Card, Content: View>: View {
         VStack(spacing: self.focusCount == 2 ? Constant.pairPageControlSpacing : Constant.pageControlSpacing) {
             self.pager
 
-            if self.canMove {
+            if self.showsPageControl {
                 self.pageControl
             }
         }
@@ -229,7 +229,7 @@ public struct CardCarousel<Card, Content: View>: View {
             .compositingGroup()
     }
 
-    /// 페이지 점. VoiceOver에서는 쓸어 올리고 내려 카드를 넘긴다.
+    /// 페이지 점. VoiceOver에서는 쓸어 올리고 내려 카드를 넘긴다. 넘길 카드가 없으면 VoiceOver에서 숨긴다.
     private var pageControl: some View {
         PageControl(pageCount: self.cards.count, currentIndex: self.index)
             .accessibilityAdjustableAction { direction in
@@ -242,6 +242,7 @@ public struct CardCarousel<Card, Content: View>: View {
                     break
                 }
             }
+            .accessibilityHidden(!self.canMove)
     }
 }
 
@@ -258,6 +259,11 @@ private extension CardCarousel {
     /// 넘길 카드가 있는지. 모든 카드가 이미 또렷하면 `false`다.
     var canMove: Bool {
         self.cards.count > self.focusCount
+    }
+
+    /// 페이지 점을 보여 줄지. 한 장뿐이어도 점 하나를 보여 준다. 두 장이 모두 또렷하면 숨긴다.
+    var showsPageControl: Bool {
+        self.canMove || self.cards.count == 1
     }
 
     /// 카드 사이 간격. 한 장이 또렷할 땐 음수라 옆 카드가 뒤로 조금 들어간다.
