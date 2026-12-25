@@ -26,7 +26,7 @@ struct ShouldIBuyPostSection: View {
 
     // MARK: 글 내용
 
-    /// 작성자, 제목, 본문.
+    /// 작성자, 제목, 본문. 본문이 없으면 제목까지만 보인다.
     private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s16) {
             self.author(shouldIBuy.author)
@@ -34,9 +34,11 @@ struct ShouldIBuyPostSection: View {
                 Text(shouldIBuy.title)
                     .typography(.body1, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
-                Text(shouldIBuy.content)
-                    .typography(.body3)
-                    .foregroundStyle(.textIconSecondary)
+                if let content = shouldIBuy.content {
+                    Text(content)
+                        .typography(.body3)
+                        .foregroundStyle(.textIconSecondary)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

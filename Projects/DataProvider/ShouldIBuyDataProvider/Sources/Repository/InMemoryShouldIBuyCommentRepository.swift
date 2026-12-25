@@ -10,8 +10,11 @@ import ShouldIBuyDomain
 /// 댓글을 올리면 살까말까 저장소의 댓글 수를 늘리고, 올린 시점의 내 투표를 댓글에 붙인다. 서버가 할 일을 흉내 내는 것이다.
 public actor InMemoryShouldIBuyCommentRepository {
 
-    /// 들고 있는 댓글. 오래된 순이다.
-    private var comments: [ShouldIBuyComment]
+    /// 살까말까별로 들고 있는 댓글.
+    private var comments: [ShouldIBuy.ID: [ShouldIBuyComment]]
+
+    /// 다음에 올릴 댓글의 ID. 댓글을 지워도 줄지 않아서, 지운 댓글의 ID를 다시 쓰지 않는다.
+    private var nextID: ShouldIBuyComment.ID
 
     /// 댓글을 올리는 나.
     private let me: SampleMember
@@ -22,8 +25,15 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
     public init(summaryRepository: InMemoryShouldIBuyRepository) {
         self.comments = Self.sampleComments
+        self.nextID = (Self.sampleComments.values.joined().map(\.id).max() ?? 0) + 1
         self.me = .me
         self.summaryRepository = summaryRepository
+    }
+
+    /// 새 댓글의 ID. 서버가 ID를 발급하는 일을 흉내 낸다.
+    private func makeID() -> ShouldIBuyComment.ID {
+        self.nextID += 1
+        return self.nextID - 1
     }
 }
 
@@ -33,9 +43,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
 
     /// 살까말까에 달린 댓글을 오래된 순으로 돌려준다.
     public func fetchComments(shouldIBuyID: ShouldIBuy.ID) async throws -> [ShouldIBuyComment] {
-        self.comments
-            .filter { $0.shouldIBuyID == shouldIBuyID }
-            .sorted { $0.createdAt < $1.createdAt }
+        (self.comments[shouldIBuyID] ?? []).sorted { $0.createdAt < $1.createdAt }
     }
 
     /// 내 댓글을 맨 뒤에 붙인다. 올린 시점의 내 투표를 붙이고, 살까말까의 댓글 수를 늘린다.
@@ -45,34 +53,36 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
         let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
-        self.comments.append(ShouldIBuyComment(
-            id: UUID().uuidString,
-            author: self.me.profile,
-            isPostAuthor: summary.isMine,
-            authorGroups: self.me.groups(in: summary.shouldIBuy.groupIDs, isMyPost: summary.isMine),
+        let sharedGroups = await self.summaryRepository.sharedGroups(id: shouldIBuyID)
+        self.comments[shouldIBuyID, default: []].append(ShouldIBuyComment(
+            id: self.makeID(),
             isMine: true,
-            shouldIBuyID: shouldIBuyID,
             createdAt: Date(),
-            content: .init(text: text, imageURL: nil),
-            authorVotedChoice: summary.myChoice,
             visibility: visibility,
-            isPrivate: false
+            body: .visible(.init(
+                author: self.me.profile,
+                isPostAuthor: summary.isMine,
+                authorGroups: self.me.groups(in: sharedGroups),
+                authorVotedChoice: summary.myChoice,
+                text: text,
+                imageURLs: []
+            ))
         ))
-        try await self.summaryRepository.increaseCommentCount(id: shouldIBuyID)
+        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
     }
 
-    /// 내 댓글을 지우고 살까말까의 댓글 수를 하나 줄인다. 없는 댓글이나 남의 댓글이면 오류를 던진다.
-    public func deleteComment(id: ShouldIBuyComment.ID) async throws {
-        guard let index = self.comments.firstIndex(where: { $0.id == id }) else {
+    /// 내 댓글을 지우고, 살까말까의 댓글 수를 줄인다.
+    /// 그 글에 없는 댓글이나 남의 댓글이면 오류를 던진다.
+    public func deleteComment(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws {
+        guard let comment = self.comments[shouldIBuyID]?.first(where: { $0.id == id }) else {
             throw InMemoryShouldIBuyCommentRepositoryError.notFound(id: id)
         }
-        guard self.comments[index].isMine else {
+        guard comment.isMine else {
             throw InMemoryShouldIBuyCommentRepositoryError.notAuthor(id: id)
         }
 
-        let shouldIBuyID = self.comments[index].shouldIBuyID
-        self.comments.remove(at: index)
-        try await self.summaryRepository.decreaseCommentCount(id: shouldIBuyID)
+        self.comments[shouldIBuyID]?.removeAll { $0.id == id }
+        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: -1)
     }
 }
 

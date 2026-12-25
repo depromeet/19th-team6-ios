@@ -151,13 +151,18 @@ extension ShouldIBuyCommentsViewModel {
         return self.comments.map { self.makeRow($0, kind: kind) }
     }
 
-    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다.
+    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다. 볼 수 없는 댓글에는 그룹과 배지가 없다.
     private func makeRow(_ comment: ShouldIBuyComment, kind: Vote.Kind) -> ShouldIBuyCommentRow {
-        ShouldIBuyCommentRow(
-            comment: comment,
-            groupText: GroupNamesFormat.text(names: comment.authorGroups.map(\.name)),
-            voteBadge: comment.isPostAuthor ? nil : self.voteBadge(comment.authorVotedChoice, kind: kind)
-        )
+        switch comment.body {
+        case let .visible(content):
+            ShouldIBuyCommentRow(
+                comment: comment,
+                groupText: GroupNamesFormat.text(names: content.authorGroups.map(\.name)),
+                voteBadge: content.isPostAuthor ? nil : self.voteBadge(content.authorVotedChoice, kind: kind)
+            )
+        case .private:
+            ShouldIBuyCommentRow(comment: comment, groupText: nil, voteBadge: nil)
+        }
     }
 
     /// 작성자가 투표한 쪽을 배지로 바꾼다. A/B는 몇 번째 상품인지만 담고, 글자는 화면이 정한다.

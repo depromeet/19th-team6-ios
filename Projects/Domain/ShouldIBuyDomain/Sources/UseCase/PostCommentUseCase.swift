@@ -40,8 +40,8 @@ extension PostCommentUseCaseImpl: PostCommentUseCase {
         text: String,
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
+        // TODO: 에러 처리 작업
         try await self.commentRepository.addComment(shouldIBuyID: shouldIBuyID, text: text, visibility: visibility)
-        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 댓글은 올라갔는데 받아 오기만 실패해도 오류를 던져, 올라간 댓글이 실패로 보인다.
-        try await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
+        try? await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
     }
 }

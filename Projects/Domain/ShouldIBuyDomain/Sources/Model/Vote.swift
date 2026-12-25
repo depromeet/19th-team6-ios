@@ -9,13 +9,13 @@ public struct Vote: Equatable, Sendable {
     public let kind: Kind
 
     /// 고른 쪽별 득표 수.
-    public var counts: [Choice: Int]
+    public let counts: [Choice: Int]
 
-    /// 마감 시각. 해당 값을 source로, 실제로 마감했는지의 여부를 결정한다 (아래 isClosed)
-    public var closesAt: Date
+    /// 올릴 때 정한 마감 시각.
+    public let closesAt: Date
 
     /// 작성자가 남긴 결정. 결정 전이면 `nil`.
-    public var decision: Decision?
+    public let decision: Decision?
 
     /// 투표를 만든다.
     public init(kind: Kind, counts: [Choice: Int], closesAt: Date, decision: Decision?) {
@@ -30,9 +30,9 @@ public struct Vote: Equatable, Sendable {
         self.counts[choice, default: 0]
     }
 
-    /// 지정한 시각에 투표가 끝났는지.
+    /// 투표가 끝났는지. 작성자가 결정했거나 마감 시각이 지났으면 끝난 것이다.
     public func isClosed(at now: Date) -> Bool {
-        now >= self.closesAt
+        self.decision != nil || now >= self.closesAt
     }
 }
 
@@ -58,8 +58,8 @@ public extension Vote {
     /// 투표에 올라온 상품. 글마다 작성자가 입력한다.
     struct Product: Identifiable, Equatable, Sendable {
 
-        /// 상품 ID. 고른 상품과 산 상품을 가리킬 때 쓴다.
-        public let id: String
+        /// 상품 ID.
+        public let id: Int64
 
         /// 가격(원).
         public let price: Int
@@ -71,7 +71,7 @@ public extension Vote {
         public let link: URL?
 
         /// 상품을 만든다.
-        public init(id: String, price: Int, imageURLs: [URL], link: URL?) {
+        public init(id: Int64, price: Int, imageURLs: [URL], link: URL?) {
             self.id = id
             self.price = price
             self.imageURLs = imageURLs

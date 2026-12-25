@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 
+import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyRepository
@@ -14,39 +15,61 @@ public actor InMemoryShouldIBuyRepository {
     /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
+    /// 서버만 아는 글별 공유 그룹. 댓글을 올릴 때 작성자의 그룹을 고르는 데 쓴다.
+    private let sharedGroups: [ShouldIBuy.ID: [GroupSummary]]
+
     /// 샘플을 들고 시작한다.
     public init() {
         self.init(summaries: Self.sampleSummaries)
     }
 
-    /// 처음 목록을 받아 만든다.
+    /// 처음 목록을 받아 만든다. 공유 그룹은 샘플의 것을 쓴다.
     public init(summaries: [ShouldIBuySummary]) {
         self.subject = CurrentValueSubject(summaries)
+        self.sharedGroups = Self.sampleSharedGroups
     }
 
-    /// 내 표를 `transform`이 돌려준 선택지로 옮기고, 바뀐 목록을 내보낸다. 없거나 마감한 살까말까면 오류를 던진다.
-    private func updateMyChoice(id: ShouldIBuy.ID, _ transform: (Vote.Choice?) -> Vote.Choice?) throws {
+    /// 내 표를 `newChoice`로 옮기고, 바뀐 목록을 내보낸다. `nil`이면 표를 뺀다. 없거나 마감한 살까말까면 오류를 던진다.
+    private func updateMyChoice(id: ShouldIBuy.ID, to newChoice: Vote.Choice?) throws {
         let index = try self.index(of: id)
         let summary = self.subject.value[index]
-        guard !summary.shouldIBuy.vote.isClosed(at: Date()) else {
+        let vote = summary.shouldIBuy.vote
+        guard !vote.isClosed(at: Date()) else {
             throw InMemoryShouldIBuyRepositoryError.closed(id: id)
         }
 
-        let newChoice = transform(summary.myChoice)
         guard newChoice != summary.myChoice else { return }
 
-        var shouldIBuy = summary.shouldIBuy
+        var counts = vote.counts
         if let oldChoice = summary.myChoice {
-            shouldIBuy.vote.counts[oldChoice, default: 0] -= 1
+            counts[oldChoice, default: 0] -= 1
         }
         if let newChoice {
-            shouldIBuy.vote.counts[newChoice, default: 0] += 1
+            counts[newChoice, default: 0] += 1
         }
-        self.subject.value[index] = ShouldIBuySummary(
-            shouldIBuy: shouldIBuy,
-            isMine: summary.isMine,
+        self.replace(
+            at: index,
+            vote: Vote(kind: vote.kind, counts: counts, closesAt: vote.closesAt, decision: vote.decision),
             myChoice: newChoice,
             commentCount: summary.commentCount
+        )
+    }
+
+    /// 투표, 내 선택, 댓글 수를 새 값으로 바꾼 살까말까를 그 자리에 넣고, 바뀐 목록을 내보낸다.
+    private func replace(at index: Int, vote: Vote, myChoice: Vote.Choice?, commentCount: Int) {
+        let summary = self.subject.value[index]
+        let shouldIBuy = summary.shouldIBuy
+        self.subject.value[index] = ShouldIBuySummary(
+            shouldIBuy: ShouldIBuy(
+                id: shouldIBuy.id,
+                author: shouldIBuy.author,
+                title: shouldIBuy.title,
+                content: shouldIBuy.content,
+                vote: vote
+            ),
+            isMine: summary.isMine,
+            myChoice: myChoice,
+            commentCount: commentCount
         )
     }
 
@@ -64,39 +87,26 @@ public actor InMemoryShouldIBuyRepository {
 
 extension InMemoryShouldIBuyRepository {
 
-    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표와 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
     func summary(id: ShouldIBuy.ID) throws -> ShouldIBuySummary {
-        guard let summary = self.subject.value.first(where: { $0.shouldIBuy.id == id }) else {
-            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
-        }
-
-        return summary
+        try self.subject.value[self.index(of: id)]
     }
 
-    /// 댓글 수를 하나 늘리고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다.
-    func increaseCommentCount(id: ShouldIBuy.ID) throws {
-        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
-            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
-        }
-
-        let summary = self.subject.value[index]
-        self.subject.value[index] = ShouldIBuySummary(
-            shouldIBuy: summary.shouldIBuy,
-            isMine: summary.isMine,
-            myChoice: summary.myChoice,
-            commentCount: summary.commentCount + 1
-        )
+    /// 글의 공유 그룹. 댓글을 올릴 때 서버가 작성자의 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    func sharedGroups(id: ShouldIBuy.ID) -> [GroupSummary] {
+        self.sharedGroups[id] ?? []
     }
 
-    /// 댓글 수를 하나 줄이고, 바뀐 목록을 내보낸다. 0 밑으로는 내려가지 않는다.
-    func decreaseCommentCount(id: ShouldIBuy.ID) throws {
+    /// 댓글 수를 `difference`만큼 바꾸고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다. 0 밑으로는 내려가지 않는다.
+    /// 예: 댓글을 올리면 `1`, 지우면 `-1`
+    func changeCommentCount(id: ShouldIBuy.ID, by difference: Int) throws {
         let index = try self.index(of: id)
         let summary = self.subject.value[index]
-        self.subject.value[index] = ShouldIBuySummary(
-            shouldIBuy: summary.shouldIBuy,
-            isMine: summary.isMine,
+        self.replace(
+            at: index,
+            vote: summary.shouldIBuy.vote,
             myChoice: summary.myChoice,
-            commentCount: max(summary.commentCount - 1, 0)
+            commentCount: max(summary.commentCount + difference, 0)
         )
     }
 }
@@ -133,42 +143,28 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         _ = try self.summary(id: id)
     }
 
-    /// 투표 전이면 고른 쪽에 표를 더한다.
+    /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice ?? choice
-        }
+        try self.updateMyChoice(id: id, to: choice)
     }
 
-    /// 이미 투표했으면 내 표를 고른 쪽으로 옮긴다.
-    public func changeVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice == nil ? nil : choice
-        }
+    /// 내 표를 뺀다. 투표 전이면 아무 일도 하지 않는다.
+    public func cancelVote(id: ShouldIBuy.ID) async throws {
+        try self.updateMyChoice(id: id, to: nil)
     }
 
-    /// 내 선택이 취소하려는 선택지와 같으면 표를 뺀다.
-    public func cancelVote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try self.updateMyChoice(id: id) { myChoice in
-            myChoice == choice ? nil : myChoice
-        }
-    }
-
-    /// 결정을 남기고 마감 시각을 지금으로 당긴 뒤, 바뀐 목록을 내보낸다. 이미 마감했으면 오류를 던진다.
+    /// 결정을 남기고, 바뀐 목록을 내보낸다. 이미 마감했으면 오류를 던진다.
     public func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws {
         let index = try self.index(of: id)
         let summary = self.subject.value[index]
-        let now = Date()
-        var shouldIBuy = summary.shouldIBuy
-        guard !shouldIBuy.vote.isClosed(at: now) else {
+        let vote = summary.shouldIBuy.vote
+        guard !vote.isClosed(at: Date()) else {
             throw InMemoryShouldIBuyRepositoryError.closed(id: id)
         }
 
-        shouldIBuy.vote.closesAt = now
-        shouldIBuy.vote.decision = decision
-        self.subject.value[index] = ShouldIBuySummary(
-            shouldIBuy: shouldIBuy,
-            isMine: summary.isMine,
+        self.replace(
+            at: index,
+            vote: Vote(kind: vote.kind, counts: vote.counts, closesAt: vote.closesAt, decision: decision),
             myChoice: summary.myChoice,
             commentCount: summary.commentCount
         )

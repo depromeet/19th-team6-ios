@@ -17,6 +17,7 @@ public struct ShouldIBuySummary: Equatable, Sendable {
     /// 댓글 수.
     public let commentCount: Int
 
+    /// 내가 보는 살까말까를 만든다.
     public init(shouldIBuy: ShouldIBuy, isMine: Bool, myChoice: Vote.Choice?, commentCount: Int) {
         self.shouldIBuy = shouldIBuy
         self.isMine = isMine

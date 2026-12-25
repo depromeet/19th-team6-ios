@@ -16,7 +16,7 @@ public protocol VoteUseCase: Sendable {
 
 // MARK: - VoteUseCaseImpl
 
-/// 저장소에 투표, 바꾸기, 취소를 보내는 구현.
+/// 저장소에 투표와 취소를 보내는 구현.
 public struct VoteUseCaseImpl {
 
     /// 살까말까 저장소.
@@ -32,21 +32,16 @@ public struct VoteUseCaseImpl {
 
 extension VoteUseCaseImpl: VoteUseCase {
 
-    /// 투표 전이면 투표, 같은 쪽이면 취소, 다른 쪽이면 투표 바꾸기를 하고, 바뀐 살까말까를 받아 온다.
+    /// 고른 쪽을 다시 누르면 취소하고, 투표 전이거나 다른 쪽이면 누른 쪽에 투표한다.
     public func execute(
         id: ShouldIBuy.ID,
         choice: Vote.Choice,
         currentChoice: Vote.Choice?
     ) async throws {
-        switch currentChoice {
-        case nil:
+        if choice == currentChoice {
+            try await self.repository.cancelVote(id: id)
+        } else {
             try await self.repository.vote(id: id, choice: choice)
-        case .some(choice):
-            try await self.repository.cancelVote(id: id, choice: choice)
-        case .some:
-            try await self.repository.changeVote(id: id, choice: choice)
         }
-        // TODO: 서버 도입 후 받아 오기 실패를 따로 처리하기. 지금은 투표는 됐는데 받아 오기만 실패해도 오류를 던져, 된 투표가 실패로 보인다.
-        try await self.repository.loadSummary(id: id)
     }
 }

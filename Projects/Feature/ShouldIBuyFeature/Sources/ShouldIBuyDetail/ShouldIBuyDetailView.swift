@@ -48,7 +48,7 @@ public struct ShouldIBuyDetailView: View {
         .dsAlert(
             isPresented: self.isPresentingDeletePostAlert,
             title: "살까말까를 삭제할까요?",
-            message: "공유된 방 \(self.viewModel.post.sharedGroupCount)곳에서 모두 삭제돼요",
+            message: "공유된 방에서 모두 삭제돼요",
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
@@ -119,7 +119,7 @@ public struct ShouldIBuyDetailView: View {
         }
     }
 
-    /// 더보기 버튼. 내 글이고 마감 시각 전일 때만 보인다.
+    /// 더보기 버튼. 내 글이고 투표가 끝나기 전일 때만 보인다.
     @ViewBuilder
     private var moreButton: some View {
         if self.viewModel.post.canManage(now: Date()) {
