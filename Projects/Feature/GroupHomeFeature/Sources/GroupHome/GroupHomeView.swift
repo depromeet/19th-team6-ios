@@ -66,10 +66,13 @@ public struct GroupHomeView: View {
         .background(.bgWt)
     }
 
-    /// 탭 아래에서 스크롤되는 영역. 살까말까 카드다.
+    /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 살까말까 카드다.
     private var scrollContent: some View {
         ScrollView {
             VStack(spacing: 0) {
+                WritePostBannerView()
+                    .padding(.horizontal, .s16)
+                    .padding(.vertical, .s12)
                 self.cardDeck
             }
             .padding(.bottom, .s24)
