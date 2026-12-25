@@ -100,6 +100,18 @@ struct VotePage: View {
                     sample.makeButtonGroup(leftCount: 0, rightCount: 5, selection: .right)
                 }
             }
+            DemoSection(title: "눌리지 않는 결과") {
+                VoteButtonGroup(
+                    left: .init(title: "사", icon: .likeFill, count: 3),
+                    right: .init(title: "사지마", icon: .dislikeFill, count: 1, tone: .red),
+                    resultHighlighting: .left
+                )
+                VoteButtonGroup(
+                    left: .init(title: "A", count: 2),
+                    right: .init(title: "B", count: 2),
+                    resultHighlighting: nil
+                )
+            }
         }
     }
 }
@@ -124,10 +136,10 @@ private enum VoteSample: CaseIterable {
     ) -> VoteButtonGroup {
         let isBuyOrNot = self == .buyOrNot
         return VoteButtonGroup(
-            left: .init(title: isBuyOrNot ? "사" : "A", icon: isBuyOrNot ? .like : nil, count: leftCount),
+            left: .init(title: isBuyOrNot ? "사" : "A", icon: isBuyOrNot ? .likeFill : nil, count: leftCount),
             right: .init(
                 title: isBuyOrNot ? "사지마" : "B",
-                icon: isBuyOrNot ? .dislike : nil,
+                icon: isBuyOrNot ? .dislikeFill : nil,
                 count: rightCount,
                 tone: isBuyOrNot ? .red : .green
             ),
