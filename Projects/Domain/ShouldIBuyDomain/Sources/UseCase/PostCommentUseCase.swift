@@ -40,8 +40,8 @@ extension PostCommentUseCaseImpl: PostCommentUseCase {
         text: String,
         visibility: ShouldIBuyComment.Visibility
     ) async throws {
+        // TODO: 에러 처리 작업
         try await self.commentRepository.addComment(shouldIBuyID: shouldIBuyID, text: text, visibility: visibility)
-        // 댓글은 이미 반영됐으므로, 받아 오기만 실패하면 오류로 보지 않는다. 댓글 수는 다음에 받아 올 때 맞는다.
         try? await self.shouldIBuyRepository.loadSummary(id: shouldIBuyID)
     }
 }

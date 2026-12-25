@@ -114,7 +114,7 @@ extension ShouldIBuyPostViewModel {
         return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
     }
 
-    /// 마감까지 남은 시간. "3시간 남음"처럼 올림해서 보여 주고, 마감했으면 `nil`이다.
+    /// 마감까지 남은 시간.
     var remainingTimeText: String? {
         guard let vote = self.summary?.shouldIBuy.vote, !vote.isClosed(at: Date()) else { return nil }
 

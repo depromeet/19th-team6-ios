@@ -38,10 +38,9 @@ extension VoteUseCaseImpl: VoteUseCase {
         choice: Vote.Choice,
         currentChoice: Vote.Choice?
     ) async throws {
-        switch currentChoice {
-        case choice:
+        if choice == currentChoice {
             try await self.repository.cancelVote(id: id)
-        default:
+        } else {
             try await self.repository.vote(id: id, choice: choice)
         }
     }
