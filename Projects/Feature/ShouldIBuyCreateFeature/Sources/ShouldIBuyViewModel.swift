@@ -99,7 +99,7 @@ extension ShouldIBuyViewModel {
 extension ShouldIBuyViewModel {
 
     /// 등록 중에는 추가 요청을 받지 않는다.
-    var canPublish: Bool { !self.isPublishing && self.draft.isReady }
+    var canPublish: Bool { !self.isPublishing && self.draft.makeSubmission() != nil }
 
     /// 선택한 기간을 포함한 등록 요청을 만든다.
     func publish() async throws -> Bool {

@@ -40,43 +40,26 @@ struct VoteDraft {
         return hasText || !self.products.isEmpty || self.visibility.isValid || self.deadline != nil
     }
 
-    /// 미선택 상태와 잘못된 링크를 걸러내고 확정된 입력만 전달한다.
-    private var inputs: (product: ProductDraft, price: Int, duration: VoteDuration, link: URL?)? {
-        // TODO: 비교 투표 등록을 연결할 때 두 상품을 함께 검증한다.
-        guard case let .single(product) = self.products else { return nil }
-        let url = product.url
-        guard let deadline = self.deadline, let price = product.price,
-              product.link.isEmpty || url != nil else {
-            return nil
-        }
-
-        return (product, price, deadline, url)
-    }
-
-    /// 입력을 마쳤는지 검사할 때는 등록 시각을 만들지 않는다.
-    var isReady: Bool {
-        guard let inputs else {
-            return false
-        }
-
-        return VoteSubmission.isValid(
-            title: self.title,
-            content: self.content,
-            price: inputs.price,
-            audience: self.visibility
-        )
-    }
-
-    /// 제목과 상품명 양끝 공백을 정리하고 빈 상품명은 생략한다.
+    /// 버튼 활성화와 등록 요청에 같은 검증을 사용한다.
     func makeSubmission() -> VoteSubmission? {
-        guard let inputs else {
-            return nil
+        guard let deadline = self.deadline else { return nil }
+
+        let products: VoteSubmission.Products
+        switch self.products {
+        case let .single(product):
+            guard let item = product.makeProduct() else { return nil }
+            products = .single(item)
+        case let .comparison(a, b):
+            guard let first = a.makeProduct(), let second = b.makeProduct() else { return nil }
+            products = .comparison(a: first, b: second)
         }
 
-        let name = inputs.product.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return VoteSubmission(title: self.title.trimmingCharacters(in: .whitespacesAndNewlines),
-                              content: self.content, photos: inputs.product.photos,
-                              productName: name.isEmpty ? nil : name, price: inputs.price,
-                              link: inputs.link, audience: self.visibility, duration: inputs.duration)
+        return VoteSubmission(
+            title: self.title.trimmingCharacters(in: .whitespacesAndNewlines),
+            content: self.content,
+            products: products,
+            audience: self.visibility,
+            duration: deadline
+        )
     }
 }

@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 
+import ShouldIBuyDomain
+
 // MARK: - VoteCreatePolicy
 
 /// 작성 화면에서 허용하는 입력 범위다.
@@ -72,5 +74,24 @@ extension ProductDraft {
     func removePhoto(at index: Int) {
         guard self.photos.indices.contains(index) else { return }
         self.photos.remove(at: index)
+    }
+}
+
+// MARK: - 등록
+
+extension ProductDraft {
+
+    /// 선택 입력은 비워 둘 수 있지만 잘못된 주소를 생략하고 등록하지는 않는다.
+    func makeProduct() -> VoteSubmission.Product? {
+        let url = self.url
+        guard let price = self.price, self.link.isEmpty || url != nil else { return nil }
+
+        let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VoteSubmission.Product(
+            photos: self.photos,
+            name: name.isEmpty ? nil : name,
+            price: price,
+            link: url
+        )
     }
 }

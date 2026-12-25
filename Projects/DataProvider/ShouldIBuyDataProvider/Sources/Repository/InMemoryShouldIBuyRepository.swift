@@ -61,18 +61,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
     /// 작성한 투표를 맨 앞에 넣고 구독자에게 알린다.
     public func create(_ submission: VoteSubmission) async throws {
         let id = UUID().uuidString
-        let urls = try submission.photos.enumerated().map { index, data in
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(id)-\(index).jpg")
-            try data.write(to: url, options: .atomic)
-            return url
-        }
-        let product = Vote.Product(
-            id: UUID().uuidString,
-            price: submission.price,
-            imageURLs: urls,
-            link: submission.link,
-            name: submission.productName
-        )
+        let kind = try self.makeKind(submission.products)
         // 데모에서는 저장소가 서버의 등록 시각과 마감 시각을 정한다.
         let createdAt = Date()
         let closesAt = createdAt.addingTimeInterval(TimeInterval(submission.duration.rawValue) * 3600)
@@ -83,7 +72,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             createdAt: createdAt,
             title: submission.title,
             content: submission.content,
-            vote: Vote(kind: .single(product), counts: [:], closesAt: closesAt, decision: nil)
+            vote: Vote(kind: kind, counts: [:], closesAt: closesAt, decision: nil)
         )
         self.summaries.insert(ShouldIBuySummary(shouldIBuy: post, myChoice: nil, commentCount: 0), at: 0)
         self.subject.send(self.summaries)
@@ -118,6 +107,43 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         try self.updateMyChoice(id: id) { myChoice in
             myChoice == choice ? nil : myChoice
         }
+    }
+}
+
+// MARK: - 상품 저장
+
+private extension InMemoryShouldIBuyRepository {
+
+    /// 두 상품을 모두 저장하기 전에 실패하면 이번 요청에서 만든 사진만 정리한다.
+    func makeKind(_ products: VoteSubmission.Products) throws -> Vote.Kind {
+        var saved: [URL] = []
+        do {
+            switch products {
+            case let .single(product):
+                return try .single(self.saveProduct(product, saved: &saved))
+            case let .comparison(a, b):
+                let first = try self.saveProduct(a, saved: &saved)
+                let second = try self.saveProduct(b, saved: &saved)
+                return .choice([first, second])
+            }
+        } catch {
+            for url in saved {
+                try? FileManager.default.removeItem(at: url)
+            }
+            throw error
+        }
+    }
+
+    /// 상품별 식별자를 파일명에 사용해 서로 다른 상품의 대표 사진을 구분한다.
+    func saveProduct(_ product: VoteSubmission.Product, saved: inout [URL]) throws -> Vote.Product {
+        let id = UUID().uuidString
+        let urls = try product.photos.enumerated().map { index, data in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(id)-\(index).jpg")
+            try data.write(to: url, options: .atomic)
+            saved.append(url)
+            return url
+        }
+        return Vote.Product(id: id, price: product.price, imageURLs: urls, link: product.link, name: product.name)
     }
 }
 
