@@ -10,40 +10,35 @@ import ShouldIBuyFeature
 /// 데모 목록에서 고를 수 있는 살까말까 데이터 구성.
 enum DemoScenario: CaseIterable, Hashable {
 
-    /// 여덟 개. page control의 5칸 모양을 확인한다.
-    case eight
+    /// 그룹 7개, 내 고민 2개. page control의 5칸 모양을 확인한다.
+    case seven
 
-    /// 여러 개.
-    case many
+    /// 그룹 3개, 내 고민 1개.
+    case three
 
-    /// 한 개.
+    /// 그룹 1개, 내 고민 1개. 점이 하나인 모양을 확인한다.
     case single
 
-    /// 없음.
+    /// 둘 다 없음.
     case empty
 
-    /// 구성에 해당하는 살까말까.
+    /// 구성에 해당하는 살까말까. 그룹 글 다음에 내 고민을 둔다.
     var summaries: [ShouldIBuySummary] {
-        switch self {
-        case .eight:
-            InMemoryShouldIBuyRepository.sampleSummaries
-        case .many:
-            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(3))
-        case .single:
-            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(1))
-        case .empty:
-            []
+        let samples = InMemoryShouldIBuyRepository.sampleSummaries
+        let group = samples.filter { !$0.isMine }
+        let mine = samples.filter(\.isMine)
+        return switch self {
+        case .seven: group + mine
+        case .three: Array(group.prefix(3) + mine.suffix(1))
+        case .single: Array(group.prefix(1) + mine.prefix(1))
+        case .empty: []
         }
     }
 
     /// 목록과 내비게이션 바에 보이는 이름.
     var title: String {
-        switch self {
-        case .eight, .many, .single:
-            "카드 \(self.summaries.count.formatted())개"
-        case .empty:
-            "카드 없음"
-        }
+        let mineCount = self.summaries.count(where: \.isMine)
+        return self == .empty ? "카드 없음" : "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
