@@ -38,14 +38,6 @@ public struct GroupHomeView: View {
         .task {
             await self.viewModel.loadIfNeeded()
         }
-        .overlay(alignment: .bottomTrailing) {
-            GlassAddButton(
-                accessibilityLabel: "살까말까 글 작성",
-                tint: Constants.writePostButtonTint,
-                action: self.onCreate
-            )
-            .padding([.bottom, .trailing], .s16)
-        }
     }
 
     /// 제목 줄과 살까말까 카드. 위에서 아래로 옅어지는 배경을 깐다.
@@ -104,8 +96,5 @@ private extension GroupHomeView {
 
         /// 섹션 제목이 한 줄에 들어가지 않을 때 줄일 수 있는 글자 크기 비율.
         static let sectionTitleMinimumScale = 0.7
-
-        // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
-        static let writePostButtonTint = Color(red: 216 / 255, green: 120 / 255, blue: 94 / 255)
     }
 }
