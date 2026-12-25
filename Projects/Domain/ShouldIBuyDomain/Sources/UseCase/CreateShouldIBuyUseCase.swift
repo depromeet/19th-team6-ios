@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - CreateShouldIBuyUseCase
 
-/// 단일 상품 투표를 등록한다.
+/// 단일 상품 또는 비교 투표를 등록한다.
 public protocol CreateShouldIBuyUseCase: Sendable {
 
     /// 작성한 투표를 저장한다.

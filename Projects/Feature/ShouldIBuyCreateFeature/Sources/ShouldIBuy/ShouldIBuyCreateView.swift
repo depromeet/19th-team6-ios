@@ -1,15 +1,16 @@
 import SwiftUI
 
 import DesignSystem
+import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCreateView
 
-/// 단일 상품의 구매 여부를 묻는 투표를 작성한다.
+/// 살까말까와 뭐살까의 공통 작성 화면이다.
 public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
-    @Bindable private var viewModel: ShouldIBuyViewModel
+    private let viewModel: ShouldIBuyViewModel
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -19,7 +20,9 @@ public struct ShouldIBuyCreateView: View {
     /// 공개 범위 선택 시트를 표시한다.
     @State private var showingVisibility = false
     /// 사진이 준비될 때까지 등록을 막는다.
-    @State private var loadingPhotos = false
+    @State private var loadingFirst = false
+    /// 상품 B의 사진 변환은 A와 독립적으로 끝난다.
+    @State private var loadingSecond = false
     /// 실패한 동작을 다시 시도할 수 있도록 안내한다.
     @State private var errorMessage: String?
     /// 시트를 열기 전에 키보드를 닫는다.
@@ -43,7 +46,7 @@ public struct ShouldIBuyCreateView: View {
 
                     self.showingDiscardDialog = true
                 }
-                Text("살까말까 작성하기").typography(.body2, weight: .semibold)
+                Text("\(self.voteTitle) 작성하기").typography(.body2, weight: .semibold)
                 Spacer()
             }.frame(height: Layout.header).background(.bgWt)
             ScrollView {
@@ -51,7 +54,7 @@ public struct ShouldIBuyCreateView: View {
             }.scrollDismissesKeyboard(.interactively)
             Button("투표 올리기") {
                 Task { await self.publish() }
-            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish || self.loadingPhotos)
+            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish || self.loadingFirst || self.loadingSecond)
                 .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
         .disabled(self.viewModel.isPublishing)
@@ -61,6 +64,7 @@ public struct ShouldIBuyCreateView: View {
         .overlay {
             if self.showingDiscardDialog {
                 DiscardVoteDialog(
+                    title: self.voteTitle,
                     cancel: { self.showingDiscardDialog = false },
                     leave: { self.dismiss() }
                 )
@@ -68,10 +72,6 @@ public struct ShouldIBuyCreateView: View {
             }
         }
         .task { await self.load() }
-        .sheet(item: self.$viewModel.linkEditor) { editor in
-            ProductLinkSheet(viewModel: editor, confirm: self.viewModel.updateLink)
-                .presentationBackground(Color.bgWt)
-        }
         .sheet(isPresented: self.$showingVisibility) {
             VisibilitySheet(
                 groups: self.viewModel.groups,
@@ -105,20 +105,17 @@ public struct ShouldIBuyCreateView: View {
                     set: { self.viewModel.updateContent($0) }
                 )
             )
-            ProductInputView(product: self.viewModel.draft.product, onPrice: self.viewModel.updatePrice,
-                             name: Binding(
-                                 get: { self.viewModel.draft.product.name },
-                                 set: { self.viewModel.updateProductName($0) }
-                             ),
-                             onLink: {
-                                 self.viewModel.openLinkEditor()
-                             },
-                             picker: PhotoPickerView(
-                                 photos: self.viewModel.draft.product.photos,
-                                 onAdd: self.viewModel.addPhotos,
-                                 onRemove: self.viewModel.removePhoto,
-                                 isLoading: self.$loadingPhotos
-                             ))
+            switch self.viewModel.draft.products {
+            case let .single(product):
+                self.productSection(product, loading: self.$loadingFirst)
+            case let .comparison(a, b):
+                self.productSection(a, loading: self.$loadingFirst)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("상품 A")
+                self.productSection(b, loading: self.$loadingSecond)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("상품 B")
+            }
             VoteSettingsSection(visibility: self.viewModel.visibilityTitle, deadline: self.viewModel.draft.deadline) {
                 self.editing = false
                 Task { await self.load(open: true) }
@@ -126,6 +123,22 @@ public struct ShouldIBuyCreateView: View {
                 self.editing = false
                 self.showingDeadline = true
             }
+        }
+    }
+
+    /// 각 상품이 자신의 링크 시트와 사진 선택 상태를 갖는다.
+    private func productSection(_ product: ProductDraft, loading: Binding<Bool>) -> some View {
+        ProductInputView(product: product, loading: loading) {
+            self.editing = false
+            return self.viewModel.makeLinkEditor(product)
+        }
+    }
+
+    /// 작성 화면과 이탈 안내에서 같은 이름을 쓴다.
+    private var voteTitle: String {
+        switch self.viewModel.draft.products {
+        case .single: "살까말까"
+        case .comparison: "뭐살까"
         }
     }
 
@@ -156,6 +169,9 @@ public struct ShouldIBuyCreateView: View {
 /// 나가기를 확정한 경우에만 작성 화면을 닫는다.
 private struct DiscardVoteDialog: View {
 
+    /// 작성 중인 투표 이름이다.
+    let title: String
+
     /// 작성 중인 내용을 보존하고 팝업만 닫는다.
     let cancel: () -> Void
 
@@ -169,7 +185,7 @@ private struct DiscardVoteDialog: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: .s16) {
                 VStack(alignment: .leading, spacing: .s4) {
-                    Text("살까말까를 나갈까요?")
+                    Text("\(self.title)를 나갈까요?")
                         .typography(.body1, weight: .semibold)
                         .foregroundStyle(.textIconPrimaryBk)
                         .accessibilityAddTraits(.isHeader)
@@ -227,3 +243,54 @@ private enum Layout {
 
     static let header: CGFloat = 54
 }
+
+#if DEBUG
+
+    // MARK: - Preview
+
+    /// 작성 화면의 입력 상태만 확인하고 네트워크와 저장소는 호출하지 않는다.
+    private struct PreviewDependencies: FetchMyGroupsUseCase, FetchProductPreviewUseCase, CreateShouldIBuyUseCase {
+
+        func execute() async throws -> [GroupSummary] {
+            [GroupSummary(id: "group", name: "우리의 절약방", thumbnailURL: nil)]
+        }
+
+        func execute(url: URL) async throws -> ProductPreview {
+            ProductPreview(url: url)
+        }
+
+        func execute(_ submission: VoteSubmission) async throws {}
+
+        /// 상품명은 선택 입력이므로 가격만 입력한 경우도 확인한다.
+        @MainActor
+        func comparison(filled: Bool = false, names: Bool = false) -> ShouldIBuyCreateView {
+            let model = ShouldIBuyViewModel(fetchMyGroups: self, createShouldIBuy: self, fetchPreview: self)
+            model.startComparison()
+            if filled, case let .comparison(a, b) = model.draft.products {
+                model.updateTitle("어떤 헤드폰을 살까요?")
+                model.updateContent("지금 쓰는 게 아직 멀쩡해 고민이에요.")
+                model.selectDeadline(.oneDay)
+                model.selectVisibility(VoteAudience(ids: ["group"], community: true))
+                a.updatePrice("159000")
+                b.updatePrice("189000")
+                if names {
+                    a.name = "스튜디오 무선 헤드폰 블랙"
+                    b.name = "에어 무선 헤드폰 화이트"
+                }
+            }
+            return ShouldIBuyCreateView(viewModel: model)
+        }
+    }
+
+    #Preview("뭐살까 기본") {
+        PreviewDependencies().comparison()
+    }
+
+    #Preview("뭐살까 가격 입력") {
+        PreviewDependencies().comparison(filled: true)
+    }
+
+    #Preview("뭐살까 상품명 입력") {
+        PreviewDependencies().comparison(filled: true, names: true)
+    }
+#endif
