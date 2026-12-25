@@ -119,17 +119,19 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지우고 댓글 목록을 다시 불러온다. 댓글 수는 구독으로 받는다.
+    /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
-        // TODO: 서버 도입 후 낙관적 업데이트로 바꾸기. 목록에서 먼저 빼고, 실패하면 되돌린다. 투표와 함께 한다.
+        guard self.comments.contains(where: { $0.id == commentID }) else { return }
+
+        let previousComments = self.comments
+        self.comments.removeAll { $0.id == commentID }
+
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
         } catch {
-            // TODO: 서버 도입 후 삭제 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 목록을 그대로 둔다.
-            return
+            // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 목록만 되돌린다.
+            self.comments = previousComments
         }
-
-        await self.reload()
     }
 }
 
