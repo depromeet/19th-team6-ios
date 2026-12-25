@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 /// 서버 API로 살까말까 댓글을 가져오고, 올리고, 지우는 구현. 받은 댓글을 들고 있지 않는다.
 public struct RemoteShouldIBuyCommentRepository: Sendable {
 
-    /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 Repository가 같이 쓴다.
+    /// 서버에 요청을 보내는 통로.
     private let client: APIClient
 
     /// 구현을 만든다.
@@ -19,6 +19,7 @@ public struct RemoteShouldIBuyCommentRepository: Sendable {
 
 extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
 
+    /// 글에 달린 댓글을 서버에서 받아 돌려준다. 순서는 서버가 준 그대로다.
     public func fetchComments(shouldIBuyID: ShouldIBuy.ID) async throws -> [ShouldIBuyComment] {
         let endpoint = ShouldIBuyCommentAPI.fetchComments(shouldIBuyID: shouldIBuyID)
         let response: CommentListResponse = try await self.client.send(endpoint)
@@ -26,6 +27,7 @@ extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         return try response.comments.map { try $0.toDomain() }
     }
 
+    /// 댓글을 서버에 올린다. 올라간 댓글은 돌려주지 않으므로, 보려면 `fetchComments(shouldIBuyID:)`로 다시 받아야 한다.
     public func addComment(
         shouldIBuyID: ShouldIBuy.ID,
         text: String,
@@ -35,6 +37,7 @@ extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         _ = try await self.client.send(ShouldIBuyCommentAPI.addComment(shouldIBuyID: shouldIBuyID, request: request))
     }
 
+    /// 내 댓글을 서버에서 지운다. 지운 뒤의 목록은 돌려주지 않는다.
     public func deleteComment(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws {
         _ = try await self.client.send(ShouldIBuyCommentAPI.deleteComment(id: id, shouldIBuyID: shouldIBuyID))
     }
