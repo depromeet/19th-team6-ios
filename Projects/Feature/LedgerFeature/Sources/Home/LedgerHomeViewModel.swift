@@ -17,7 +17,7 @@ public final class LedgerHomeViewModel {
     // MARK: 공통
 
     /// 선택한 날짜(0시). 처음엔 오늘이다.
-    private(set) var selectedDate: Date
+    public private(set) var selectedDate: Date
 
     /// 오늘(0시). 미래 날짜를 가리는 기준이다. 날짜가 바뀌면 `updateToday(now:)`로 갱신한다.
     private(set) var today: Date
@@ -190,7 +190,7 @@ extension LedgerHomeViewModel {
     }
 
     /// `date`를 선택 날짜로 바꾼다. 미래 날짜와 최소 지원 연도 이전 날짜는 고를 수 없다.
-    func selectDate(_ date: Date) async {
+    public func selectDate(_ date: Date) async {
         guard !self.isFuture(date),
               date >= self.firstSupportedDay,
               !Calendar.gregorian.isDate(date, inSameDayAs: self.selectedDate) else {

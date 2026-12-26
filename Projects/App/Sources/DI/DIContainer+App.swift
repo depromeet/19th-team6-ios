@@ -1,3 +1,5 @@
+import Foundation
+
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -60,6 +62,16 @@ extension DIContainer {
             )
         }
 
+        self.register((any AddTransactionsUseCase).self) { container in
+            AddTransactionsUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
+        }
+
+        self.register((any FetchTransactionCategoriesUseCase).self) { container in
+            FetchTransactionCategoriesUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
+            )
+        }
+
         self.register((any ObserveVotingSummariesUseCase).self) { container in
             ObserveVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
@@ -95,5 +107,19 @@ extension DIContainer {
                 voteUseCase: container.resolve((any VoteUseCase).self)
             )
         }
+    }
+}
+
+// MARK: - 띄울 때 값을 받는 화면
+
+extension DIContainer {
+
+    /// 내역추가 화면의 상태를 만든다. 띄우는 순간에 정해지는 `recordDate`가 필요해 등록해 두지 않고 부를 때마다 만든다.
+    func makeAddTransactionViewModel(recordDate: Date) -> AddTransactionViewModel {
+        AddTransactionViewModel(
+            recordDate: recordDate,
+            addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+        )
     }
 }
