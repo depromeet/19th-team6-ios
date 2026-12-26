@@ -17,7 +17,10 @@ struct LedgerFeatureDemoApp: App {
 
         return LedgerHomeViewModel(
             fetchDailyAchievementsUseCase: FetchDailyAchievementsUseCaseImpl(budgetRepository: budgetRepository),
-            fetchMonthlyTransactionsUseCase: FetchMonthlyTransactionsUseCaseImpl(
+            observeMonthlyTransactionsUseCase: ObserveMonthlyTransactionsUseCaseImpl(
+                transactionRepository: transactionRepository
+            ),
+            loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
             )
         )

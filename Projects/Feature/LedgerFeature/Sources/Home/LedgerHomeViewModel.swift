@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Observation
 
@@ -43,20 +44,28 @@ public final class LedgerHomeViewModel {
     // MARK: 일일 내역
 
     /// 달마다 내역을 어디까지 불러왔는지. 아직 조회한 적 없는 달은 키가 없다.
-    /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다.
+    /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다. 내역은 구독으로 받아 넣는다.
     private var transactionStateByMonth: [YearMonth: MonthlyTransactionsState] = [:]
 
-    /// 한 달의 내역을 가져오는 곳.
-    @ObservationIgnored private let fetchMonthlyTransactionsUseCase: any FetchMonthlyTransactionsUseCase
+    /// 한 달의 내역을 구독하는 곳.
+    @ObservationIgnored private let observeMonthlyTransactionsUseCase: any ObserveMonthlyTransactionsUseCase
+
+    /// 한 달의 내역을 받아 오게 하는 곳. 결과는 구독으로 받는다.
+    @ObservationIgnored private let loadMonthlyTransactionsUseCase: any LoadMonthlyTransactionsUseCase
+
+    /// 달마다의 내역 구독. ViewModel이 사라지면 함께 해제된다.
+    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         fetchDailyAchievementsUseCase: any FetchDailyAchievementsUseCase,
-        fetchMonthlyTransactionsUseCase: any FetchMonthlyTransactionsUseCase,
+        observeMonthlyTransactionsUseCase: any ObserveMonthlyTransactionsUseCase,
+        loadMonthlyTransactionsUseCase: any LoadMonthlyTransactionsUseCase,
         now: Date = Date()
     ) {
         self.fetchDailyAchievementsUseCase = fetchDailyAchievementsUseCase
-        self.fetchMonthlyTransactionsUseCase = fetchMonthlyTransactionsUseCase
+        self.observeMonthlyTransactionsUseCase = observeMonthlyTransactionsUseCase
+        self.loadMonthlyTransactionsUseCase = loadMonthlyTransactionsUseCase
 
         let today = Calendar.gregorian.startOfDay(for: now)
         let firstSupportedDay = Calendar.gregorian.date(from: DateComponents(
@@ -284,27 +293,35 @@ extension LedgerHomeViewModel {
         }
     }
 
-    /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
+    /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다. 처음 불러오는 달은 구독도 시작한다.
     private func fetchTransactionsIfNeeded(inMonthOf date: Date) async {
         let month = YearMonth(containing: date)
         switch self.transactionStateByMonth[month] {
         case .loading, .loaded:
             return
-        case .failed, nil:
+        case .failed:
             break
+        case nil:
+            self.observeTransactions(in: month)
         }
 
         self.transactionStateByMonth[month] = .loading
 
         do {
-            let transactions = try await self.fetchMonthlyTransactionsUseCase.execute(
-                year: month.year,
-                month: month.month
-            )
-            self.transactionStateByMonth[month] = .loaded(transactions)
+            try await self.loadMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
         } catch {
             self.transactionStateByMonth[month] = .failed
         }
+    }
+
+    /// `month`의 내역을 구독한다. 그 달을 받아 왔을 때와, 다른 화면에서 그 달 내역을 바꿨을 때 새 내역이 들어온다.
+    private func observeTransactions(in month: YearMonth) {
+        self.observeMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] transactions in
+                self?.transactionStateByMonth[month] = .loaded(transactions)
+            }
+            .store(in: &self.cancellables)
     }
 }
 
