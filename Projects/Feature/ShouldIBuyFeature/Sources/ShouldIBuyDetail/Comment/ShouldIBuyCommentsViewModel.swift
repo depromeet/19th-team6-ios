@@ -98,7 +98,7 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 입력창의 글을 입력한 그대로 댓글로 올리고, 올라간 댓글을 목록 끝에 붙인다. 입력창은 바로 비우고, 실패하면 글을 되돌린다.
+    /// 입력창의 글을 입력한 그대로 댓글로 올리고, 올라간 댓글을 목록 끝에 붙인다. 입력창은 바로 비우고, 실패해도 글을 되돌리지 않는다.
     func sendComment() async {
         guard self.canSendComment else { return }
 
@@ -114,8 +114,8 @@ extension ShouldIBuyCommentsViewModel {
             )
             self.append(postedComment)
         } catch {
-            // TODO: 실패 안내 디자인이 정해지면 전송 실패를 토스트로 알린다. 지금은 글만 되돌리고, 그사이 새로 입력한 글은 덮어쓴다.
-            self.commentText = text
+            // TODO: 실패 안내 디자인이 정해지면 전송 실패를 토스트로 알린다. 지금은 콘솔에만 남기고, 쓴 글은 되돌리지 않는다.
+            print("댓글을 올리지 못했다")
         }
     }
 
