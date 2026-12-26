@@ -114,7 +114,7 @@ extension ShouldIBuyCommentsViewModel {
             )
             self.append(postedComment)
         } catch {
-            // TODO: 서버 도입 후 전송 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 글만 되돌리고, 그사이 새로 입력한 글은 덮어쓴다.
+            // TODO: 실패 안내 디자인이 정해지면 전송 실패를 토스트로 알린다. 지금은 글만 되돌리고, 그사이 새로 입력한 글은 덮어쓴다.
             self.commentText = text
         }
     }
@@ -139,7 +139,7 @@ extension ShouldIBuyCommentsViewModel {
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
         } catch {
-            // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 실패를 버리고 목록을 그대로 둔다.
+            // TODO: 실패 안내 디자인이 정해지면 삭제 실패를 토스트로 알린다. 지금은 실패를 버리고 목록을 그대로 둔다.
             return
         }
 

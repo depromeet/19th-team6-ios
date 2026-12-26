@@ -147,7 +147,7 @@ extension ShouldIBuyDetailViewModel {
                 try await self.post.delete()
                 self.close()
             } catch {
-                // TODO: 서버 도입 후 삭제 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+                // TODO: 실패 안내 디자인이 정해지면 삭제 실패를 토스트로 알린다. 지금은 실패를 버리고 상세 화면에 그대로 남는다.
             }
         }
     }
@@ -160,7 +160,7 @@ extension ShouldIBuyDetailViewModel {
             try await self.post.closeVote(with: decision)
             self.close()
         } catch {
-            // TODO: 서버 도입 후 마감 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
+            // TODO: 실패 안내 디자인이 정해지면 마감 실패를 토스트로 알린다. 지금은 실패를 버리고 상세 화면에 그대로 남는다.
         }
     }
 

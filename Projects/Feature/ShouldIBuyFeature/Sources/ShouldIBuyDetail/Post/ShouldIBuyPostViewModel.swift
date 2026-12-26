@@ -120,7 +120,8 @@ extension ShouldIBuyPostViewModel {
     func selectVoteOption(_ choice: Vote.Choice) async {
         guard let summary = self.loadState.value else { return }
 
-        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
+        // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 득표 수가 바뀐다.
+        // TODO: 실패 안내 디자인이 정해지면 투표 실패를 토스트로 알린다. 지금은 실패를 버리고 득표 수를 그대로 둔다.
         try? await self.vote.execute(
             id: self.id,
             choice: choice,

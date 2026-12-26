@@ -125,7 +125,7 @@ public final class GroupHomeViewModel {
         do {
             try await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
         } catch {
-            // TODO: 세부 에러 화면이 정의되면 실패를 사용자에게 알린다. 지금은 콘솔에만 남긴다.
+            // TODO: 실패 안내 디자인이 정해지면 투표 실패를 토스트로 알린다. 지금은 콘솔에만 남긴다.
             print("투표에 실패했다")
         }
     }
