@@ -4,6 +4,7 @@ import Foundation
 // MARK: - TransactionRepository
 
 /// 내역을 읽고 쓰는 규약. 데이터가 어디서 오는지는 모르고, 구현은 TransactionDataProvider 모듈에 둔다.
+/// 내역을 추가, 수정, 삭제하면 그 달을 구독한 곳이 바뀐 내역을 받는다.
 public protocol TransactionRepository: Sendable {
 
     /// `year`년 `month`월의 내역을 구독한다. 이미 받은 달이면 구독하자마자 받고, 안 받은 달이면 받아 온 뒤에 받는다.
