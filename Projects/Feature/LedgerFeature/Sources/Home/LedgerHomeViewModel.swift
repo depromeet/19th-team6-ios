@@ -26,9 +26,6 @@ public final class LedgerHomeViewModel {
     /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
     private(set) var pageableWeekStarts: [Date]
 
-    /// 처음 불러오기를 시작했는지. `loadIfNeeded()`가 두 번 불러오지 않게 한다.
-    @ObservationIgnored private var hasLoaded = false
-
     // MARK: 캘린더
 
     /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
@@ -40,36 +37,26 @@ public final class LedgerHomeViewModel {
     /// 한 달 하루하루의 달성 결과를 가져오는 곳.
     @ObservationIgnored private let fetchDailyAchievements: any FetchDailyAchievementsUseCase
 
-    /// 달성 결과 조회마다 새로 매기는 번호. 조회가 겹쳤을 때 어느 응답이 최신인지 가리려고 둔다.
-    /// 먼저 시작한 조회가 늦게 끝나면 이전 값으로 덮어쓰기 때문이다(스와이프를 빠르게 하거나 `refresh()`가 겹칠 때).
-    @ObservationIgnored private var achievementsRequestID = 0
-
-    /// 달마다 그 달을 마지막으로 조회한 요청 번호. 조회 한 번이 여러 달을 가져오므로,
-    /// 응답이 오면 달마다 이 번호와 비교해 그 달을 더 나중에 조회한 요청이 있는 달만 버린다.
-    @ObservationIgnored private var latestAchievementsRequestIDByMonth: [DateComponents: Int] = [:]
+    /// 지금 달성 결과를 불러오는 중인 달. 응답이 오기 전에 같은 달을 또 조회하지 않게 한다.
+    @ObservationIgnored private var loadingAchievementMonths: Set<YearMonth> = []
 
     // MARK: 일일 내역
 
-    /// 선택 날짜의 내역.
-    private(set) var transactions: [CategorizedTransaction] = []
+    /// 달마다 내역을 어디까지 불러왔는지. 아직 조회한 적 없는 달은 키가 없다.
+    /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다.
+    private var transactionStateByMonth: [YearMonth: MonthlyTransactionsState] = [:]
 
-    /// 내역 조회 실패를 알리고 있는지. 뷰가 알림을 닫으면 `false`로 돌려놓는다.
-    var isShowingTransactionsLoadFailure = false
-
-    /// 마지막으로 시작한 내역 조회의 번호. 늦게 끝난 이전 조회의 응답을 버리는 데 쓴다.
-    @ObservationIgnored private var transactionsRequestID = 0
-
-    /// 하루의 내역을 가져오는 곳.
-    @ObservationIgnored private let fetchDailyTransactions: any FetchDailyTransactionsUseCase
+    /// 한 달의 내역을 가져오는 곳.
+    @ObservationIgnored private let fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase
 
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         fetchDailyAchievements: any FetchDailyAchievementsUseCase,
-        fetchDailyTransactions: any FetchDailyTransactionsUseCase,
+        fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase,
         now: Date = Date()
     ) {
         self.fetchDailyAchievements = fetchDailyAchievements
-        self.fetchDailyTransactions = fetchDailyTransactions
+        self.fetchMonthlyTransactions = fetchMonthlyTransactions
 
         let today = Calendar.gregorian.startOfDay(for: now)
         let firstSupportedDay = Calendar.gregorian.date(from: DateComponents(
@@ -104,14 +91,17 @@ extension LedgerHomeViewModel {
     /// 선택 날짜가 속한 달.
     var displayedMonth: Int { Calendar.gregorian.component(.month, from: self.selectedDate) }
 
-    /// 아직 안 불러왔으면 불러온다. 여러 번 불러도 처음 한 번만 불러온다.
+    /// 선택 날짜의 화면에 필요한 달성 결과와 내역 중 아직 못 불러온 달만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
+    /// 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부르고, 선택 날짜를 바꾼 뒤에도 부른다. 실패한 달은 여기서 다시 불러온다.
     func loadIfNeeded() async {
-        guard !self.hasLoaded else {
-            return
-        }
+        let date = self.selectedDate
 
-        self.hasLoaded = true
-        await self.reloadForSelectedDate()
+        // 받는 중에 화면을 나가 뷰의 작업이 취소돼도 조회는 마저 끝나도록 따로 띄운다.
+        await Task {
+            async let achievements: Void = self.fetchAchievementsIfNeeded(aroundWeekContaining: date)
+            async let transactions: Void = self.fetchTransactionsIfNeeded(inMonthOf: date)
+            _ = await (achievements, transactions)
+        }.value
     }
 
     /// 날짜가 바뀌었을 때 뷰가 부른다. 오늘과 넘겨 볼 수 있는 주를 `now` 기준으로 다시 정한다. 선택 날짜는 그대로 둔다.
@@ -123,20 +113,6 @@ extension LedgerHomeViewModel {
 
         self.today = today
         self.pageableWeekStarts = Self.weekStarts(from: self.firstSupportedDay, to: today)
-    }
-
-    /// 내역을 추가·수정·삭제한 화면이 저장 콜백에서 부른다. 지금 보이는 달과 내역을 다시 불러온다.
-    public func refresh() async {
-        await self.reloadForSelectedDate()
-    }
-
-    /// 선택 날짜 기준으로 캘린더의 달성 결과와 일일 내역을 동시에 다시 불러온다.
-    private func reloadForSelectedDate() async {
-        let date = self.selectedDate
-
-        async let achievements: Void = self.fetchAchievements(aroundWeekContaining: date)
-        async let transactions: Void = self.fetchTransactions(on: date)
-        _ = await (achievements, transactions)
     }
 }
 
@@ -205,7 +181,7 @@ extension LedgerHomeViewModel {
         }
 
         self.selectedDate = min(max(moved, self.firstSupportedDay), self.today)
-        await self.reloadForSelectedDate()
+        await self.loadIfNeeded()
     }
 
     /// `date`를 선택 날짜로 바꾼다. 미래 날짜와 최소 지원 연도 이전 날짜는 고를 수 없다.
@@ -217,7 +193,7 @@ extension LedgerHomeViewModel {
         }
 
         self.selectedDate = date
-        await self.reloadForSelectedDate()
+        await self.loadIfNeeded()
     }
 
     /// `year`년 `month`월로 옮긴다. 이번 달이면 오늘, 지난 달이면 그 달 1일을 고른다. 미래 달과 최소 지원 연도 이전은 무시한다.
@@ -238,68 +214,52 @@ extension LedgerHomeViewModel {
         self.isExpanded.toggle()
     }
 
-    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들의 달성 결과를 불러와 날짜별로 덮어쓴다.
+    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들 중 아직 못 불러온 달의 달성 결과를 불러와 날짜별로 넣는다.
     /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
-    /// 실패한 달과, 그 사이 더 나중에 시작한 조회가 있는 달은 덮어쓰지 않는다. 추후 오류 디자인 나오면 추가 필요.
-    private func fetchAchievements(aroundWeekContaining date: Date) async {
+    /// 실패한 달은 넣지 않는다. 추후 오류 디자인 나오면 추가 필요.
+    private func fetchAchievementsIfNeeded(aroundWeekContaining date: Date) async {
         let months = self.months(aroundWeekContaining: date)
-        let fetchDailyAchievements = self.fetchDailyAchievements
-
-        self.achievementsRequestID += 1
-        let requestID = self.achievementsRequestID
-        for month in months {
-            self.latestAchievementsRequestIDByMonth[DateComponents(year: month.year, month: month.month)] = requestID
+            .filter { !self.hasAchievements(in: $0) && !self.loadingAchievementMonths.contains($0) }
+        guard !months.isEmpty else {
+            return
         }
 
-        let results = await withTaskGroup(of: (year: Int, month: Int, days: [DailyAchievement]?).self) { group in
+        self.loadingAchievementMonths.formUnion(months)
+
+        let fetchDailyAchievements = self.fetchDailyAchievements
+
+        await withTaskGroup(of: (month: YearMonth, days: [DailyAchievement]?).self) { group in
             for month in months {
                 group.addTask {
                     let days = try? await fetchDailyAchievements.execute(year: month.year, month: month.month)
-                    return (month.year, month.month, days)
+                    return (month, days)
                 }
             }
 
-            var results: [(year: Int, month: Int, days: [DailyAchievement]?)] = []
+            // 한 달이 늦어도 먼저 온 달은 바로 보이도록 도착하는 대로 넣는다.
             for await result in group {
-                results.append(result)
-            }
+                self.loadingAchievementMonths.remove(result.month)
 
-            return results
-        }
-
-        for result in results {
-            // 그 사이 같은 달을 더 나중에 조회했다면 그 결과를 남긴다.
-            let month = DateComponents(year: result.year, month: result.month)
-            guard self.latestAchievementsRequestIDByMonth[month] == requestID else {
-                continue
-            }
-
-            for day in result.days ?? [] {
-                self.achievementByDate[Calendar.gregorian.startOfDay(for: day.date)] = day
+                for day in result.days ?? [] {
+                    self.achievementByDate[Calendar.gregorian.startOfDay(for: day.date)] = day
+                }
             }
         }
     }
 
+    /// 그 달의 달성 결과를 불러왔는지. 한 달은 1일부터 말일까지 한 번에 들어오므로 1일만 본다.
+    private func hasAchievements(in month: YearMonth) -> Bool {
+        month.firstDay.flatMap { self.dailyAchievement(on: $0) } != nil
+    }
+
     /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들. 보통 하나, 달이 바뀌는 곳에서는 둘이다.
-    private func months(aroundWeekContaining date: Date) -> [(year: Int, month: Int)] {
-        var result: [(year: Int, month: Int)] = []
+    private func months(aroundWeekContaining date: Date) -> Set<YearMonth> {
         let days = (-1 ... 1).flatMap { offset in
             Calendar.gregorian.date(byAdding: .day, value: offset * 7, to: date)
                 .map { MonthGrid.week(containing: $0) } ?? []
         }
 
-        for day in days {
-            let components = Calendar.gregorian.dateComponents([.year, .month], from: day)
-            guard let year = components.year, let month = components.month else {
-                continue
-            }
-
-            if !result.contains(where: { $0 == (year, month) }) {
-                result.append((year, month))
-            }
-        }
-
-        return result
+        return Set(days.map { YearMonth(containing: $0) })
     }
 }
 
@@ -307,38 +267,70 @@ extension LedgerHomeViewModel {
 
 extension LedgerHomeViewModel {
 
-    /// 선택 날짜의 지출 내역.
-    var expenses: [CategorizedTransaction] {
-        self.transactions.filter { $0.type == .expense }
+    /// 선택 날짜의 내역 카드가 무엇을 보여 줄지. 이미 불러온 달이면 늘 `loaded`다.
+    var transactionsLoadState: TransactionsLoadState {
+        switch self.transactionStateByMonth[YearMonth(containing: self.selectedDate)] {
+        case let .loaded(monthlyTransactions):
+            let transactions = monthlyTransactions
+                .filter { Calendar.gregorian.isDate($0.date, inSameDayAs: self.selectedDate) }
+            return .loaded(
+                expenses: transactions.filter { $0.category.type == .expense },
+                incomes: transactions.filter { $0.category.type == .income }
+            )
+        case .failed:
+            return .failed
+        case .loading, nil:
+            return .loading
+        }
     }
 
-    /// 선택 날짜의 수입 내역.
-    var incomes: [CategorizedTransaction] {
-        self.transactions.filter { $0.type == .income }
-    }
-
-    /// 선택 날짜의 지출 합계(원). 목록과 같은 내역에서 더한다. 불러오기 전이면 0.
-    var dailyExpense: Int {
-        self.expenses.reduce(0) { $0 + $1.transaction.amount }
-    }
-
-    /// `date`의 내역을 불러온다. 응답이 왔을 때 더 나중에 시작한 조회가 있으면 버린다.
-    /// 선택 날짜가 바뀌면 늘 새로 조회하므로, 다른 날짜의 응답과 같은 날짜의 이전 응답이 함께 걸러진다.
-    /// 실패하면 이전 값을 그대로 두고 실패를 알린다.
-    private func fetchTransactions(on date: Date) async {
-        self.transactionsRequestID += 1
-        let requestID = self.transactionsRequestID
-
-        let fetched = try? await self.fetchDailyTransactions.execute(date: date)
-        guard requestID == self.transactionsRequestID else {
+    /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
+    private func fetchTransactionsIfNeeded(inMonthOf date: Date) async {
+        let month = YearMonth(containing: date)
+        switch self.transactionStateByMonth[month] {
+        case .loading, .loaded:
             return
+        case .failed, nil:
+            break
         }
 
-        guard let fetched else {
-            self.isShowingTransactionsLoadFailure = true
-            return
-        }
+        self.transactionStateByMonth[month] = .loading
 
-        self.transactions = fetched
+        do {
+            let transactions = try await self.fetchMonthlyTransactions.execute(year: month.year, month: month.month)
+            self.transactionStateByMonth[month] = .loaded(transactions)
+        } catch {
+            self.transactionStateByMonth[month] = .failed
+        }
     }
+}
+
+// MARK: - MonthlyTransactionsState
+
+/// 한 달의 내역을 어디까지 불러왔는지. 화면에 그날 내역만 골라 주는 `TransactionsLoadState`와 달리 한 달 전체를 담는다.
+private enum MonthlyTransactionsState {
+
+    /// 불러오는 중이다. 응답이 오기 전에 같은 달을 또 조회하지 않는다.
+    case loading
+
+    /// 불러온 그 달의 내역 전체. 내역이 없는 달이면 빈 배열이다.
+    case loaded([Transaction])
+
+    /// 마지막 조회가 실패했다. 다음에 그 달이 필요할 때 다시 불러온다.
+    case failed
+}
+
+// MARK: - TransactionsLoadState
+
+/// 선택 날짜의 내역을 어디까지 불러왔는지. 내역은 불러왔을 때만 들어 있다.
+enum TransactionsLoadState {
+
+    /// 그 달을 아직 불러오지 못했다. 처음 불러오는 중이다.
+    case loading
+
+    /// 그 달을 불러왔다. 그날의 지출과 수입 내역이고, 내역이 없는 날이면 둘 다 빈 배열이다.
+    case loaded(expenses: [Transaction], incomes: [Transaction])
+
+    /// 그 달을 한 번도 불러오지 못했고 마지막 조회가 실패했다.
+    case failed
 }

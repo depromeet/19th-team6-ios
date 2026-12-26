@@ -4,6 +4,7 @@ import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
+import Network
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
@@ -21,13 +22,12 @@ extension DIContainer {
     }
 
     /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
+    /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
     private func registerRepositories() {
-        let transactionRepository = MockTransactionRepository()
-        let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
-        let budgetRepository = MockBudgetRepository(
-            transactionRepository: transactionRepository,
-            categoryRepository: categoryRepository
-        )
+        let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
+        let transactionRepository = RemoteTransactionRepository(client: client)
+        let categoryRepository = RemoteTransactionCategoryRepository(client: client)
+        let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
         let profileRepository = InMemoryUserProfileRepository()
@@ -46,10 +46,9 @@ extension DIContainer {
             FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
-        self.register((any FetchDailyTransactionsUseCase).self) { container in
-            FetchDailyTransactionsUseCaseImpl(
-                transactionRepository: container.resolve((any TransactionRepository).self),
-                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
+        self.register((any FetchMonthlyTransactionsUseCase).self) { container in
+            FetchMonthlyTransactionsUseCaseImpl(
+                transactionRepository: container.resolve((any TransactionRepository).self)
             )
         }
 
@@ -75,7 +74,7 @@ extension DIContainer {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
                 fetchDailyAchievements: container.resolve((any FetchDailyAchievementsUseCase).self),
-                fetchDailyTransactions: container.resolve((any FetchDailyTransactionsUseCase).self)
+                fetchMonthlyTransactions: container.resolve((any FetchMonthlyTransactionsUseCase).self)
             )
         }
 

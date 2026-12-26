@@ -21,15 +21,15 @@
 
 - 의존은 App → Feature → Domain ← DataProvider 한 방향이다. Feature는 구현을 모르고, 구현을 갈아 끼워도 Feature는 바뀌지 않는다.
 - 도메인은 개념별로 나누고, 쓰는 쪽이 필요 없는 걸 끌고 오지 않게 한다. 도메인끼리는 한 방향으로만 안다.
-- 기능마다 데모 앱으로 따로 띄울 수 있게 한다. 데모와 App은 같은 구현과 샘플 데이터를 쓴다.
+- 기능마다 데모 앱으로 따로 띄울 수 있게 한다. 데모는 Mock 구현과 샘플 데이터를 쓴다.
 - 어디에 둘지 헷갈리면: 화면 디자인이 통째로 바뀌어도 그대로인 코드는 Domain, 같이 바뀌는 코드는 Feature.
 - 코드를 읽거나 리뷰할 때는 아래 계층부터: 의존 설정 → Domain → DataProvider → ViewModel → View → App 조립.
 
-# 데이터 방침 (서버 연동 전)
+# 데이터 방침 (서버에 연결하지 않은 기능)
 
-아직 서버가 없어서 Mock 데이터로 만든다. 서버 연동을 시작하면 이 섹션을 지운다.
+아직 서버에 연결하지 않은 기능은 App에서도 Mock 데이터로 만든다. 서버에 연결한 기능은 App이 Remote 구현을 쓰고, Mock 구현은 데모용으로 남긴다. 모든 기능을 서버에 연결하면 이 섹션을 지운다.
 
-- '작동하는 것처럼' 만든다. 내역을 추가, 수정, 삭제하면 캘린더와 홈에 바로 반영돼야 한다.
+- '작동하는 것처럼' 만든다. 예를 들어 살까말까에 투표하면 득표 수와 내 선택이 화면에 바로 반영돼야 한다.
 - Mock 구현은 DataProvider 모듈에 둔다. 샘플 데이터도 그 모듈이 들고, 인자 없는 `init()`으로 샘플을 든 채 시작한다. 데모와 App이 같은 샘플을 쓰게 하기 위해서다. 나중에 네트워크 구현으로 갈아 끼울 때 Feature 코드가 바뀌지 않아야 한다.
 - Mock 구현은 App이 하나만 만들어 여러 화면에 같이 넣는다. 화면마다 따로 만들면 한 화면에서 바꾼 게 다른 화면에 안 보인다.
 
@@ -107,7 +107,7 @@ feat/#3-something-happened
 ### 이름
 
 - ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
-- 주입받는 UseCase 변수에서는 `UseCase` 접미사를 뺀다. 예: `fetchDailyTransactions.execute(date:)`. 타입은 `any FetchDailyTransactionsUseCase`로 드러난다.
+- 주입받는 UseCase 변수에서는 `UseCase` 접미사를 뺀다. 예: `fetchMonthlyTransactions.execute(year:month:)`. 타입은 `any FetchMonthlyTransactionsUseCase`로 드러난다.
 - 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
 - 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
 - 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.
@@ -129,7 +129,8 @@ feat/#3-something-happened
 - `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
 - init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
 - 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
-- 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다. 예: `LedgerHomeViewModel.fetchTransactions(on:)`.
+- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchTransactionsIfNeeded(inMonthOf:)`.
+- 검색어처럼 조건이 바뀌어 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다.
 - 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
 - 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
 - 이미지 변환처럼 무거운 일은 메인 스레드 밖에서 하고, 화면을 갱신할 때만 메인으로 돌아온다.

@@ -16,30 +16,15 @@ public actor MockBudgetRepository {
     /// 합계를 낼 내역을 가져오는 곳. 앱이 다른 화면에 넣는 것과 같은 인스턴스여야 추가한 내역이 합계에 들어간다.
     private let transactionRepository: any TransactionRepository
 
-    /// 내역이 지출인지 수입인지 가릴 카테고리를 가져오는 곳.
-    private let categoryRepository: any TransactionCategoryRepository
-
     /// 샘플 목표를 들고 시작한다.
-    public init(
-        transactionRepository: any TransactionRepository,
-        categoryRepository: any TransactionCategoryRepository
-    ) {
-        self.init(
-            budgets: Self.sampleBudgets(),
-            transactionRepository: transactionRepository,
-            categoryRepository: categoryRepository
-        )
+    public init(transactionRepository: any TransactionRepository) {
+        self.init(budgets: Self.sampleBudgets(), transactionRepository: transactionRepository)
     }
 
     /// 처음 들고 있을 목표를 받아 만든다.
-    public init(
-        budgets: [MonthlyBudget],
-        transactionRepository: any TransactionRepository,
-        categoryRepository: any TransactionCategoryRepository
-    ) {
+    public init(budgets: [MonthlyBudget], transactionRepository: any TransactionRepository) {
         self.budgets = Dictionary(budgets.map { (Self.key(year: $0.year, month: $0.month), $0) }) { _, last in last }
         self.transactionRepository = transactionRepository
-        self.categoryRepository = categoryRepository
     }
 
     /// 지난달과 이번 달 모두 450,000원인 샘플 목표.
@@ -70,17 +55,13 @@ extension MockBudgetRepository: BudgetRepository {
 
     public func fetchMonthlyAchievement(year: Int, month: Int) async throws -> MonthlyAchievement {
         let transactions = try await self.transactionRepository.fetchMonthlyTransactions(year: year, month: month)
-        let categories = try await self.categoryRepository.fetchCategories()
         let budget = self.budgets[Self.key(year: year, month: month)]
-        let entriesByDay = Dictionary(
-            grouping: CategorizedTransaction.make(transactions, categories: categories),
-            by: { Calendar.gregorian.startOfDay(for: $0.transaction.date) }
-        )
+        let transactionsByDay = Dictionary(grouping: transactions) { Calendar.gregorian.startOfDay(for: $0.date) }
 
         // 서버처럼 기록이 있는 날만 날짜 오름차순으로 준다.
-        let recordedDays = entriesByDay.sorted { $0.key < $1.key }.map { date, entries in
-            let expense = entries.filter { $0.type == .expense }.reduce(0) { $0 + $1.transaction.amount }
-            let income = entries.filter { $0.type == .income }.reduce(0) { $0 + $1.transaction.amount }
+        let recordedDays = transactionsByDay.sorted { $0.key < $1.key }.map { date, transactions in
+            let expense = transactions.filter { $0.category.type == .expense }.reduce(0) { $0 + $1.amount }
+            let income = transactions.filter { $0.category.type == .income }.reduce(0) { $0 + $1.amount }
 
             return DailyAchievement(
                 date: date,

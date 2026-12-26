@@ -9,25 +9,25 @@ import TransactionDomain
 public actor MockTransactionCategoryRepository {
 
     /// 지운 지출 카테고리의 내역이 옮겨 가는 곳.
-    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "etc", type: .expense, isCustom: false)
+    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "etc", type: .expense)
 
     /// 지운 수입 카테고리의 내역이 옮겨 가는 곳.
-    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "etc", type: .income, isCustom: false)
+    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "etc", type: .income)
 
     /// 기본 카테고리. `id`, `name`, `iconKey`는 서버의 기본 카테고리와 같다. 샘플 내역도 이 카테고리들을 가리킨다.
     static let defaultCategories: [TransactionCategory] = [
-        TransactionCategory(id: 1, name: "식비", iconKey: "food", type: .expense, isCustom: false),
-        TransactionCategory(id: 2, name: "카페", iconKey: "cafe", type: .expense, isCustom: false),
-        TransactionCategory(id: 3, name: "쇼핑", iconKey: "shopping", type: .expense, isCustom: false),
-        TransactionCategory(id: 4, name: "교통", iconKey: "transport", type: .expense, isCustom: false),
-        TransactionCategory(id: 5, name: "생활", iconKey: "living", type: .expense, isCustom: false),
-        TransactionCategory(id: 6, name: "문화", iconKey: "culture", type: .expense, isCustom: false),
-        TransactionCategory(id: 7, name: "건강", iconKey: "health", type: .expense, isCustom: false),
+        TransactionCategory(id: 1, name: "식비", iconKey: "food", type: .expense),
+        TransactionCategory(id: 2, name: "카페", iconKey: "cafe", type: .expense),
+        TransactionCategory(id: 3, name: "쇼핑", iconKey: "shopping", type: .expense),
+        TransactionCategory(id: 4, name: "교통", iconKey: "transport", type: .expense),
+        TransactionCategory(id: 5, name: "생활", iconKey: "living", type: .expense),
+        TransactionCategory(id: 6, name: "문화", iconKey: "culture", type: .expense),
+        TransactionCategory(id: 7, name: "건강", iconKey: "health", type: .expense),
         expenseEtc,
-        TransactionCategory(id: 9, name: "월급", iconKey: "salary", type: .income, isCustom: false),
-        TransactionCategory(id: 10, name: "용돈", iconKey: "allowance", type: .income, isCustom: false),
-        TransactionCategory(id: 11, name: "부수입", iconKey: "side_income", type: .income, isCustom: false),
-        TransactionCategory(id: 12, name: "환급", iconKey: "refund", type: .income, isCustom: false),
+        TransactionCategory(id: 9, name: "월급", iconKey: "salary", type: .income),
+        TransactionCategory(id: 10, name: "용돈", iconKey: "allowance", type: .income),
+        TransactionCategory(id: 11, name: "부수입", iconKey: "side_income", type: .income),
+        TransactionCategory(id: 12, name: "환급", iconKey: "refund", type: .income),
         incomeEtc
     ]
 
@@ -62,7 +62,10 @@ extension MockTransactionCategoryRepository: TransactionCategoryRepository {
     }
 
     public func delete(id: TransactionCategory.ID) async throws {
-        guard let category = self.categories.first(where: { $0.id == id }), category.isCustom else {
+        // 서버처럼 기본 카테고리는 지우지 않는다.
+        guard let category = self.categories.first(where: { $0.id == id }),
+              !Self.defaultCategories.contains(where: { $0.id == id })
+        else {
             return
         }
 
@@ -71,7 +74,7 @@ extension MockTransactionCategoryRepository: TransactionCategoryRepository {
         case .income: Self.incomeEtc
         }
 
-        await self.transactionRepository.moveTransactions(from: id, to: etc.id)
+        await self.transactionRepository.moveTransactions(from: id, to: etc)
         self.categories.removeAll { $0.id == id }
     }
 }

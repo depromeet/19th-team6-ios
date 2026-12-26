@@ -26,6 +26,9 @@ struct HomeCalendarCard: View {
     /// 월 선택 바텀시트의 내용 높이. 시트 높이를 내용에 맞추는 데 쓴다.
     @State private var monthPickerHeight: CGFloat = 0
 
+    /// 시스템 "동작 줄이기" 설정. 켜져 있으면 캘린더가 애니메이션 없이 펼쳐지고 접힌다.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(spacing: .s16) {
             self.header
@@ -50,7 +53,7 @@ struct HomeCalendarCard: View {
             }
 
             Button {
-                withAnimation(.easeInOut(duration: Constant.Animation.expandDuration)) {
+                withAnimation(Motion.expand.animation(reduceMotion: self.reduceMotion)) {
                     self.viewModel.toggleExpansion()
                 }
             } label: {
@@ -238,7 +241,6 @@ private enum Constant {
 
     enum Animation {
 
-        static let expandDuration: Double = 0.25
         static let pageDuration: Double = 0.25
     }
 }
