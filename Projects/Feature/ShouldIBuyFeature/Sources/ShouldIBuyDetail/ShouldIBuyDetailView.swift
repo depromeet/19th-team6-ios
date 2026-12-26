@@ -22,10 +22,14 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if self.viewModel.post.summary != nil {
-                self.loaded
-            } else {
-                // TODO: 서버 도입 후 첫 불러오기 실패 화면과 다시 시도 붙이기. 지금은 실패하면 빈 화면으로 남는다. (viewState 필요)
+            switch self.viewModel.loadState {
+            case .loading:
+                // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
+                Color.clear
+            case let .loaded(content):
+                self.loaded(content)
+            case .failed:
+                // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
                 Color.clear
             }
         }
@@ -74,14 +78,14 @@ public struct ShouldIBuyDetailView: View {
     // MARK: 불러온 뒤
 
     /// 글과 댓글, 아래 고정된 댓글 입력창.
-    private var loaded: some View {
+    private func loaded(_ content: ShouldIBuyDetailViewModel.Content) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ShouldIBuyPostSection(viewModel: self.viewModel.post)
+                ShouldIBuyPostSection(viewModel: content.post)
                 Color.bgSecondary
                     .frame(height: Constants.sectionDividerHeight)
                 ShouldIBuyCommentSection(
-                    viewModel: self.viewModel.comments,
+                    viewModel: content.comments,
                     onMore: self.viewModel.showCommentMenu
                 )
             }
@@ -91,7 +95,7 @@ public struct ShouldIBuyDetailView: View {
             self.isCommentFocused = false
         })
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
+            ShouldIBuyCommentInput(viewModel: content.comments, isFocused: self.$isCommentFocused)
         }
     }
 
@@ -122,7 +126,7 @@ public struct ShouldIBuyDetailView: View {
     /// 더보기 버튼. 내 글이고 투표가 끝나기 전일 때만 보인다.
     @ViewBuilder
     private var moreButton: some View {
-        if self.viewModel.post.canManage(now: Date()) {
+        if self.viewModel.canManagePost(now: Date()) {
             IconButton(.more, accessibilityLabel: "더보기") {
                 self.viewModel.showPostMenu()
             }
@@ -135,7 +139,7 @@ public struct ShouldIBuyDetailView: View {
             IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
                 self.viewModel.close()
             }
-            Text(self.viewModel.post.screenTitle)
+            Text(self.viewModel.screenTitle)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .fixedSize()

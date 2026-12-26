@@ -13,8 +13,8 @@ import ShouldIBuyDomain
 @Observable
 final class ShouldIBuyCommentsViewModel {
 
-    /// 살까말까 요약. 받기 전이면 `nil`이다.
-    private(set) var summary: ShouldIBuySummary?
+    /// 댓글이 달린 살까말까.
+    private(set) var summary: ShouldIBuySummary
 
     /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
     private(set) var comments: [ShouldIBuyComment] = []
@@ -25,11 +25,8 @@ final class ShouldIBuyCommentsViewModel {
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
 
-    /// 진행 중인 댓글 조회 작업. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
+    /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
-
-    /// 댓글이 달린 살까말까의 식별자.
-    private let id: ShouldIBuy.ID
 
     /// 댓글을 가져오는 UseCase.
     private let fetchComments: any FetchCommentsUseCase
@@ -40,14 +37,14 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 지우는 UseCase.
     private let deleteComment: any DeleteCommentUseCase
 
-    /// 식별자와 UseCase를 받아 만든다.
+    /// 처음 받은 살까말까와 UseCase를 받아 만든다.
     init(
-        id: ShouldIBuy.ID,
+        summary: ShouldIBuySummary,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase,
         deleteComment: any DeleteCommentUseCase
     ) {
-        self.id = id
+        self.summary = summary
         self.fetchComments = fetchComments
         self.postComment = postComment
         self.deleteComment = deleteComment
@@ -63,6 +60,13 @@ extension ShouldIBuyCommentsViewModel {
         self.summary = summary
     }
 
+    /// 처음 한 번만 댓글을 불러온다. 댓글 영역이 화면에 나타날 때 부른다.
+    func loadIfNeeded() async {
+        guard self.commentsTask == nil else { return }
+
+        await self.reload()
+    }
+
     /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
     func reload() async {
         self.commentsTask?.cancel()
@@ -75,7 +79,7 @@ extension ShouldIBuyCommentsViewModel {
     /// 댓글을 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
     private func loadComments() async {
         // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 빈 값으로 둔다.
-        let comments = await (try? self.fetchComments.execute(shouldIBuyID: self.id)) ?? []
+        let comments = await (try? self.fetchComments.execute(shouldIBuyID: self.summary.shouldIBuy.id)) ?? []
         guard !Task.isCancelled else { return }
 
         self.comments = comments
@@ -106,7 +110,7 @@ extension ShouldIBuyCommentsViewModel {
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 내 댓글이 보인다. 앱이 내 이름과 사진을 들고 있어야 먼저 보여 줄 수 있다.
         do {
             let postedComment = try await self.postComment.execute(
-                shouldIBuyID: self.id,
+                shouldIBuyID: self.summary.shouldIBuy.id,
                 text: text,
                 visibility: self.commentVisibility
             )
@@ -133,7 +137,7 @@ extension ShouldIBuyCommentsViewModel {
 
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 목록과 댓글 수에서 빠진다.
         do {
-            try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
+            try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.summary.shouldIBuy.id)
             self.comments.removeAll { $0.id == commentID }
         } catch {
             // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 실패를 버리고 목록을 그대로 둔다.
@@ -152,10 +156,9 @@ extension ShouldIBuyCommentsViewModel {
         self.comments.count
     }
 
-    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 살까말까를 받기 전이면 빈 배열이다.
+    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다.
     var rows: [ShouldIBuyCommentRow] {
-        guard let kind = self.summary?.shouldIBuy.vote.kind else { return [] }
-
+        let kind = self.summary.shouldIBuy.vote.kind
         return self.comments.map { self.makeRow($0, kind: kind) }
     }
 

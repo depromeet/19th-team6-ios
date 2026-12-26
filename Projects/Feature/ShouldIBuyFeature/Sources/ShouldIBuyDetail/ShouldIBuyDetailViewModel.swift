@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailViewModel
@@ -11,11 +12,8 @@ import ShouldIBuyDomain
 @Observable
 public final class ShouldIBuyDetailViewModel {
 
-    /// 글 영역(글쓴이, 상품, 투표)의 ViewModel.
-    let post: ShouldIBuyPostViewModel
-
-    /// 댓글 영역(목록, 입력창)의 ViewModel.
-    let comments: ShouldIBuyCommentsViewModel
+    /// 화면의 상태. 글이 정한다. 글 영역과 댓글 영역은 글을 받은 뒤에만 있다.
+    private(set) var loadState: LoadState<Content> = .loading
 
     /// 지금 띄운 시트나 알럿. 아무것도 띄우지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -38,7 +36,10 @@ public final class ShouldIBuyDetailViewModel {
     /// 살까말까 하나를 받아 오는 UseCase.
     private let loadSummary: any LoadSummaryUseCase
 
-    /// 식별자와 UseCase를 받아 글 영역과 댓글 영역의 ViewModel을 만들고, 살까말까 구독을 시작한다.
+    /// 처음 받은 살까말까로 글 영역과 댓글 영역의 ViewModel을 만드는 클로저.
+    private let makeContent: @MainActor (ShouldIBuySummary) -> Content
+
+    /// 식별자와 UseCase를 받아 만들고, 살까말까 구독을 시작한다.
     public init(
         id: ShouldIBuy.ID,
         observeSummary: any ObserveSummaryUseCase,
@@ -53,30 +54,59 @@ public final class ShouldIBuyDetailViewModel {
         self.id = id
         self.observeSummary = observeSummary
         self.loadSummary = loadSummary
-        self.post = ShouldIBuyPostViewModel(
-            id: id,
-            vote: vote,
-            closeVote: closeVote,
-            deleteShouldIBuy: deleteShouldIBuy
-        )
-        self.comments = ShouldIBuyCommentsViewModel(
-            id: id,
-            fetchComments: fetchComments,
-            postComment: postComment,
-            deleteComment: deleteComment
-        )
+        self.makeContent = { summary in
+            Content(
+                post: ShouldIBuyPostViewModel(
+                    summary: summary,
+                    vote: vote,
+                    closeVote: closeVote,
+                    deleteShouldIBuy: deleteShouldIBuy
+                ),
+                comments: ShouldIBuyCommentsViewModel(
+                    summary: summary,
+                    fetchComments: fetchComments,
+                    postComment: postComment,
+                    deleteComment: deleteComment
+                )
+            )
+        }
         self.bind()
     }
 
-    /// 살까말까 구독을 시작한다. 받은 살까말까를 글 영역과 댓글 영역에 넘긴다.
+    /// 살까말까 구독을 시작한다.
     private func bind() {
         self.observeSummary.execute(id: self.id)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summary in
-                self?.post.update(summary)
-                self?.comments.update(summary)
+                self?.receive(summary)
             }
             .store(in: &self.cancellables)
+    }
+
+    /// 받은 살까말까를 화면에 반영한다. 처음이면 두 영역의 ViewModel을 만들고, 그 뒤로는 값만 바꾼다.
+    /// 다시 만들면 쓰던 댓글과 보던 상품이 사라진다.
+    private func receive(_ summary: ShouldIBuySummary) {
+        if let content = self.loadState.value {
+            content.post.update(summary)
+            content.comments.update(summary)
+        } else {
+            self.loadState.receive(self.makeContent(summary))
+        }
+    }
+}
+
+// MARK: - ShouldIBuyDetailViewModel.Content
+
+extension ShouldIBuyDetailViewModel {
+
+    /// 글을 받은 뒤에 보여 줄 두 영역의 ViewModel.
+    struct Content {
+
+        /// 글 영역(글쓴이, 상품, 투표)의 ViewModel.
+        let post: ShouldIBuyPostViewModel
+
+        /// 댓글 영역(목록, 입력창)의 ViewModel.
+        let comments: ShouldIBuyCommentsViewModel
     }
 }
 
@@ -84,25 +114,56 @@ public final class ShouldIBuyDetailViewModel {
 
 extension ShouldIBuyDetailViewModel {
 
-    /// 처음 한 번만 불러온다. 같은 요청을 다시 보내지 않는다.
+    /// 처음이거나 에러 상태일 때만 글을 불러온다. 댓글은 댓글 영역이 화면에 나타날 때 스스로 불러온다.
     func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
+        guard !self.didStartLoading || self.loadState.isFailed else { return }
 
         self.didStartLoading = true
-        await self.reload()
+        await self.reloadSummary()
     }
 
-    /// 살까말까와 댓글을 함께 다시 불러온다. 서로 기다리지 않아서 먼저 도착한 쪽이 먼저 보인다.
+    /// 글과 댓글을 함께 다시 불러온다. 서로 기다리지 않아서 먼저 도착한 쪽이 먼저 보인다.
     func reload() async {
         async let summaryReload: Void = self.reloadSummary()
-        async let commentsReload: Void = self.comments.reload()
+        async let commentsReload: Void = self.reloadComments()
         _ = await (summaryReload, commentsReload)
     }
 
-    /// 살까말까를 다시 받아 오게 한다. 결과는 구독으로 받는다.
+    /// 글을 다시 받아 오게 한다. 받는 중에 화면이 사라져도 취소하지 않는다.
     private func reloadSummary() async {
-        // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 값을 유지한다.
-        try? await self.loadSummary.execute(id: self.id)
+        self.loadState.startLoading()
+        await Task {
+            await self.fetchSummary()
+        }.value
+    }
+
+    /// 댓글을 다시 받아 오게 한다. 글을 받기 전이면 댓글 영역이 없어서 아무것도 하지 않는다.
+    private func reloadComments() async {
+        await self.loadState.value?.comments.reload()
+    }
+
+    /// 글을 받아 온다. 받은 글은 구독으로 오므로, 여기서는 실패만 상태에 반영한다.
+    private func fetchSummary() async {
+        do {
+            try await self.loadSummary.execute(id: self.id)
+        } catch {
+            self.loadState.fail()
+        }
+    }
+}
+
+// MARK: - 표시 값
+
+extension ShouldIBuyDetailViewModel {
+
+    /// 화면 위쪽 제목. 글을 받기 전에는 "살까말까"다.
+    var screenTitle: String {
+        self.loadState.value?.post.screenTitle ?? "살까말까"
+    }
+
+    /// 내 글 더보기 버튼을 보여 줄지. 글을 받기 전에는 `false`다.
+    func canManagePost(now: Date) -> Bool {
+        self.loadState.value?.post.canManage(now: now) ?? false
     }
 }
 
@@ -132,7 +193,7 @@ extension ShouldIBuyDetailViewModel {
 
     /// 글 메뉴 대신 마감 시트를 띄운다.
     func showCloseVoteSheet() {
-        guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
+        guard let kind = self.loadState.value?.post.summary.shouldIBuy.vote.kind else { return }
 
         self.destination = .closeVoteSheet(kind)
     }
@@ -157,9 +218,11 @@ extension ShouldIBuyDetailViewModel {
     /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
     func confirmDeletePost() {
         self.closeDestination()
+        guard let post = self.loadState.value?.post else { return }
+
         Task {
             do {
-                try await self.post.delete()
+                try await post.delete()
                 self.close()
             } catch {
                 // TODO: 서버 도입 후 삭제 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
@@ -170,8 +233,10 @@ extension ShouldIBuyDetailViewModel {
     /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
     func confirmCloseVote(_ decision: Vote.Decision) async {
         self.closeDestination()
+        guard let post = self.loadState.value?.post else { return }
+
         do {
-            try await self.post.closeVote(with: decision)
+            try await post.closeVote(with: decision)
             self.close()
         } catch {
             // TODO: 서버 도입 후 마감 실패 처리하기. 지금은 실패를 가정하지 않아 상세 화면에 그대로 남는다.
@@ -183,8 +248,10 @@ extension ShouldIBuyDetailViewModel {
         guard case let .deleteCommentAlert(commentID) = self.destination else { return }
 
         self.closeDestination()
+        guard let comments = self.loadState.value?.comments else { return }
+
         Task {
-            await self.comments.delete(id: commentID)
+            await comments.delete(id: commentID)
         }
     }
 }

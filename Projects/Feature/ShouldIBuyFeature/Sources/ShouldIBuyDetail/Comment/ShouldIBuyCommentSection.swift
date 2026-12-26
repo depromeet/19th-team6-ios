@@ -35,6 +35,9 @@ struct ShouldIBuyCommentSection: View {
         .padding(.horizontal, .s16)
         .padding(.bottom, .s24)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .task {
+            await self.viewModel.loadIfNeeded()
+        }
     }
 }
 

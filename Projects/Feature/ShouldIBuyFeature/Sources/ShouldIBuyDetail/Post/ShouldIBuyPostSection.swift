@@ -7,7 +7,7 @@ import UserDomain
 
 // MARK: - ShouldIBuyPostSection
 
-/// 상세 화면의 글 영역. 글쓴이, 제목, 본문, 상품, 투표 버튼이다. 글을 불러오기 전이면 보이지 않는다.
+/// 상세 화면의 글 영역. 글쓴이, 제목, 본문, 상품, 투표 버튼이다.
 struct ShouldIBuyPostSection: View {
 
     /// 글 영역의 상태와 액션.
@@ -15,12 +15,11 @@ struct ShouldIBuyPostSection: View {
 
     /// 뷰 본문.
     var body: some View {
-        if let summary = self.viewModel.summary {
-            VStack(alignment: .leading, spacing: 0) {
-                self.info(summary.shouldIBuy)
-                self.productSection(summary.shouldIBuy.vote.kind)
-                self.voteSection(summary)
-            }
+        let summary = self.viewModel.summary
+        VStack(alignment: .leading, spacing: 0) {
+            self.info(summary.shouldIBuy)
+            self.productSection(summary.shouldIBuy.vote.kind)
+            self.voteSection(summary)
         }
     }
 
