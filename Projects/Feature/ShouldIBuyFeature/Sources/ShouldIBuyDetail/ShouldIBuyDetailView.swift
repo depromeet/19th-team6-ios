@@ -22,11 +22,13 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if self.viewModel.post.summary != nil {
-                self.loaded
-            } else {
-                // TODO: 서버 도입 후 첫 불러오기 실패 화면과 다시 시도 붙이기. 지금은 실패하면 빈 화면으로 남는다. (viewState 필요)
-                Color.clear
+            switch self.viewModel.loadState {
+            case .loading:
+                self.loadingView
+            case let .loaded(summary):
+                self.loaded(summary)
+            case .failed:
+                self.failureView
             }
         }
         .background(Color.bgWt)
@@ -71,17 +73,40 @@ public struct ShouldIBuyDetailView: View {
         }
     }
 
+    // MARK: 불러오기 전
+
+    /// 보여 줄 글 없이 불러오는 동안 화면 가운데에 도는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 글을 받지 못했을 때 화면 가운데에 보이는 문구와 새로고침 버튼.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.post.reload() }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     // MARK: 불러온 뒤
 
-    /// 글과 댓글, 아래 고정된 댓글 입력창.
-    private var loaded: some View {
+    /// 글과 댓글, 아래 고정된 댓글 입력창. 글이 로드됐을 때만 그려서, 댓글이 먼저 와도 글 없이 보이지 않는다.
+    private func loaded(_ summary: ShouldIBuySummary) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ShouldIBuyPostSection(viewModel: self.viewModel.post)
+                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
                 Color.bgSecondary
                     .frame(height: Constants.sectionDividerHeight)
                 ShouldIBuyCommentSection(
                     viewModel: self.viewModel.comments,
+                    voteKind: summary.shouldIBuy.vote.kind,
                     onMore: self.viewModel.showCommentMenu
                 )
             }
@@ -122,7 +147,7 @@ public struct ShouldIBuyDetailView: View {
     /// 더보기 버튼. 내 글이고 투표가 끝나기 전일 때만 보인다.
     @ViewBuilder
     private var moreButton: some View {
-        if self.viewModel.post.canManage(now: Date()) {
+        if self.viewModel.canManagePost(now: Date()) {
             IconButton(.more, accessibilityLabel: "더보기") {
                 self.viewModel.showPostMenu()
             }

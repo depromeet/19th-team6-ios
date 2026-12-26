@@ -14,7 +14,7 @@ enum ShouldIBuyCommentAPI {
     }
 
     /// 댓글을 올린다. 예: `POST /api/v1/should-i-buys/1/comments`.
-    /// 서버가 올라간 댓글을 준다.
+    /// 응답은 방금 올라간 댓글이다.
     static func addComment(shouldIBuyID: ShouldIBuy.ID, request: CommentCreateRequest) -> Endpoint<CommentResponse> {
         Endpoint(path: self.path(shouldIBuyID: shouldIBuyID), method: .post, body: request)
     }

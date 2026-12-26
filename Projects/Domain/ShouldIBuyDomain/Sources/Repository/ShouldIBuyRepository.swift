@@ -6,6 +6,7 @@ import Foundation
 public protocol ShouldIBuyRepository: Sendable {
 
     /// 투표 중인 살까말까 목록을 구독한다.
+    /// 목록을 받기 전에는 아무것도 내보내지 않는다. 빈 배열은 받았는데 글이 없다는 뜻이다.
     func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never>
 
     /// 투표 중인 살까말까 목록을 받아 온다.

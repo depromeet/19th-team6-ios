@@ -12,8 +12,8 @@ public actor RemoteShouldIBuyRepository {
     /// 서버에 요청을 보내는 통로.
     private let client: APIClient
 
-    /// 서버에서 받은 목록. 받기 전이면 빈 배열이다. 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
-    private nonisolated(unsafe) let subject = CurrentValueSubject<[ShouldIBuySummary], Never>([])
+    /// 서버에서 받은 목록. 받기 전이면 `nil`이고, 받았는데 글이 없으면 빈 배열이다. actor 안에서만 바꾼다.
+    private nonisolated(unsafe) let subject = CurrentValueSubject<[ShouldIBuySummary]?, Never>(nil)
 
     /// 구현을 만든다. 만들 때는 요청을 보내지 않는다.
     public init(client: APIClient) {
@@ -29,10 +29,11 @@ public actor RemoteShouldIBuyRepository {
     }
 
     /// 서버에 요청하지 않고, 들고 있는 목록에서 ID가 같은 글만 새 글로 바꿔 구독자(홈, 상세)에게 내보낸다.
-    /// 목록에 없는 글이면 아무것도 하지 않는다.
+    /// 목록을 받기 전이거나 목록에 없는 글이면 아무것도 하지 않는다.
     private func replace(_ summary: ShouldIBuySummary) {
-        var summaries = self.subject.value
-        guard let index = summaries.firstIndex(where: { $0.shouldIBuy.id == summary.shouldIBuy.id }) else {
+        guard var summaries = self.subject.value,
+              let index = summaries.firstIndex(where: { $0.shouldIBuy.id == summary.shouldIBuy.id })
+        else {
             return
         }
 
@@ -45,9 +46,11 @@ public actor RemoteShouldIBuyRepository {
 
 extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
 
-    /// 서버가 준 목록을 그대로 내보낸다. 서버가 투표 중인 글만 준다. 목록을 받기 전이면 빈 배열을 내보낸다.
+    /// 서버가 준 목록을 그대로 내보낸다. 서버가 투표 중인 글만 준다. 목록을 받기 전에는 아무것도 내보내지 않는다.
     public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
-        self.subject.eraseToAnyPublisher()
+        self.subject
+            .compactMap(\.self)
+            .eraseToAnyPublisher()
     }
 
     /// 그룹 글과 내 글을 서버에서 동시에 받아, 들고 있는 목록을 통째로 바꾼다. 그룹 글이 앞, 내 글이 뒤다.
@@ -63,7 +66,7 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
     public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
         self.subject
             .compactMap { summaries in
-                summaries.first { $0.shouldIBuy.id == id }
+                summaries?.first { $0.shouldIBuy.id == id }
             }
             .eraseToAnyPublisher()
     }
@@ -91,6 +94,6 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
     /// 서버에서 글을 지우고, 성공하면 목록에서도 뺀다. 응답이 비어 있어서 목록에서 직접 뺀다.
     public func delete(id: ShouldIBuy.ID) async throws {
         _ = try await self.client.send(ShouldIBuyAPI.delete(id: id))
-        self.subject.send(self.subject.value.filter { $0.shouldIBuy.id != id })
+        self.subject.send(self.subject.value?.filter { $0.shouldIBuy.id != id })
     }
 }
