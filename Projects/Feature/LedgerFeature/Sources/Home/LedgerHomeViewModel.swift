@@ -100,16 +100,21 @@ extension LedgerHomeViewModel {
     /// 선택 날짜가 속한 달.
     var displayedMonth: Int { Calendar.gregorian.component(.month, from: self.selectedDate) }
 
-    /// 선택 날짜의 화면에 필요한 달성 결과와 내역 중 아직 못 불러온 달만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
+    /// 선택 날짜가 있는 주와 그 앞뒤 주에 걸친 달들의 달성 결과와 내역 중 아직 못 불러온 달만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
+    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
     /// 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부르고, 선택 날짜를 바꾼 뒤에도 부른다. 실패한 달은 여기서 다시 불러온다.
     func loadIfNeeded() async {
-        let date = self.selectedDate
+        let months = self.months(aroundWeekContaining: self.selectedDate)
 
         // 받는 중에 화면을 나가 뷰의 작업이 취소돼도 조회는 마저 끝나도록 따로 띄운다.
         await Task {
-            async let achievements: Void = self.fetchAchievementsIfNeeded(aroundWeekContaining: date)
-            async let transactions: Void = self.fetchTransactionsIfNeeded(inMonthOf: date)
-            _ = await (achievements, transactions)
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await self.fetchAchievementsIfNeeded(in: months) }
+
+                for month in months {
+                    group.addTask { await self.fetchTransactionsIfNeeded(in: month) }
+                }
+            }
         }.value
     }
 
@@ -223,16 +228,16 @@ extension LedgerHomeViewModel {
         self.isExpanded.toggle()
     }
 
-    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들 중 아직 못 불러온 달의 달성 결과를 불러와 날짜별로 넣는다.
-    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
-    /// 실패한 달은 넣지 않는다. 추후 오류 디자인 나오면 추가 필요.
-    private func fetchAchievementsIfNeeded(aroundWeekContaining date: Date) async {
-        let months = self.months(aroundWeekContaining: date)
-            .filter { !self.hasAchievements(in: $0) && !self.loadingAchievementMonths.contains($0) }
-        guard !months.isEmpty else {
-            return
-        }
+    /// `months` 중 아직 못 불러온 달의 달성 결과를 불러온다.
+    private func fetchAchievementsIfNeeded(in months: Set<YearMonth>) async {
+        await self.fetchAchievements(in: months.filter {
+            !self.hasAchievements(in: $0) && !self.loadingAchievementMonths.contains($0)
+        })
+    }
 
+    /// `months`의 달성 결과를 동시에 불러와 날짜별로 넣는다. 실패한 달은 넣지 않아, 다시 받는 중이었으면 이전 합계가 남는다.
+    /// 추후 오류 디자인 나오면 추가 필요.
+    private func fetchAchievements(in months: Set<YearMonth>) async {
         self.loadingAchievementMonths.formUnion(months)
 
         let fetchDailyAchievementsUseCase = self.fetchDailyAchievementsUseCase
@@ -293,9 +298,8 @@ extension LedgerHomeViewModel {
         }
     }
 
-    /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다. 처음 불러오는 달은 구독도 시작한다.
-    private func fetchTransactionsIfNeeded(inMonthOf date: Date) async {
-        let month = YearMonth(containing: date)
+    /// `month`의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다. 처음 불러오는 달은 구독도 시작한다.
+    private func fetchTransactionsIfNeeded(in month: YearMonth) async {
         switch self.transactionStateByMonth[month] {
         case .loading, .loaded:
             return
@@ -314,14 +318,23 @@ extension LedgerHomeViewModel {
         }
     }
 
-    /// `month`의 내역을 구독한다. 그 달을 받아 왔을 때와, 다른 화면에서 그 달 내역을 바꿨을 때 새 내역이 들어온다.
+    /// `month`의 내역을 구독한다. 내역이 올 때마다 `updateTransactions(_:in:)`를 부른다.
     private func observeTransactions(in month: YearMonth) {
         self.observeMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] transactions in
-                self?.transactionStateByMonth[month] = .loaded(transactions)
-            }
+            .sink { [weak self] transactions in self?.updateTransactions(transactions, in: month) }
             .store(in: &self.cancellables)
+    }
+
+    /// 구독으로 받은 `month`의 내역을 화면 상태에 넣는다. 그 달을 받아 왔을 때와, 다른 화면에서 그 달 내역을 바꿨을 때 불린다.
+    /// 내역이 바뀌면 서버가 계산하는 그 달의 달성 결과도 다시 받는다.
+    private func updateTransactions(_ transactions: [Transaction], in month: YearMonth) {
+        // 이미 받은 달이 또 오면 내역이 바뀐 것이다.
+        if case .loaded = self.transactionStateByMonth[month] {
+            Task { await self.fetchAchievements(in: [month]) }
+        }
+
+        self.transactionStateByMonth[month] = .loaded(transactions)
     }
 }
 
