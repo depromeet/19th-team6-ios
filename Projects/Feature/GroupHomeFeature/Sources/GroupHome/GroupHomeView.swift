@@ -22,7 +22,7 @@ public struct GroupHomeView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 self.topBar
-                self.scrollContent
+                self.content
             }
             .background(.bgSecondary)
             .overlay(alignment: .bottomTrailing) {
@@ -78,14 +78,49 @@ public struct GroupHomeView: View {
         return "\(name) \(count.formatted())"
     }
 
-    /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 살까말까 카드다.
-    private var scrollContent: some View {
-        ScrollView {
+    /// 탭 아래 영역. 목록의 상태에 따라 통째로 바뀌고, 배너와 카드는 목록을 받은 뒤에만 보인다.
+    @ViewBuilder
+    private var content: some View {
+        switch self.viewModel.loadState {
+        case .loading:
+            self.loadingView
+        case let .loaded(summaries):
+            self.scrollContent(summaries)
+        case .failed:
+            self.failureView
+        }
+    }
+
+    /// 목록을 처음 받는 동안 탭 아래 가운데에 도는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 목록을 받지 못했을 때 탭 아래 가운데에 보이는 문구와 새로고침 버튼.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.loadIfNeeded() }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 고른 탭의 살까말까 카드다.
+    private func scrollContent(_ summaries: [ShouldIBuySummary]) -> some View {
+        let tab = self.viewModel.selectedTab
+
+        return ScrollView {
             VStack(spacing: 0) {
                 WritePostBannerView()
                     .padding(.horizontal, .s16)
                     .padding(.vertical, .s12)
-                self.cardDeck
+                self.cardDeck(summaries.filter(tab.contains), tab: tab)
             }
             .padding(.bottom, .s24)
         }
@@ -93,25 +128,9 @@ public struct GroupHomeView: View {
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
     }
 
-    /// 고른 탭의 카드 영역. 목록의 상태에 따라 바뀐다.
-    @ViewBuilder
-    private var cardDeck: some View {
-        switch self.viewModel.loadState {
-        case .loading:
-            // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
-            EmptyView()
-        case let .loaded(summaries):
-            let tab = self.viewModel.selectedTab
-            self.loadedCardDeck(summaries.filter(tab.contains), tab: tab)
-        case .failed:
-            // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
-            EmptyView()
-        }
-    }
-
     /// 탭에 보여 줄 살까말까 카드. 글이 없으면 글 없음 카드를 그린다.
     @ViewBuilder
-    private func loadedCardDeck(_ summaries: [ShouldIBuySummary], tab: ShouldIBuyTab) -> some View {
+    private func cardDeck(_ summaries: [ShouldIBuySummary], tab: ShouldIBuyTab) -> some View {
         if summaries.isEmpty {
             VStack(spacing: Layout.pageControlSpacing) {
                 ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)

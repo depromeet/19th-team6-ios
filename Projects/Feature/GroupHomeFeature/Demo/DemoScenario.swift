@@ -22,13 +22,16 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 둘 다 없음.
     case empty
 
+    /// 목록과 상세의 댓글이 2초씩 걸리고 처음 한 번 실패한다. 새로고침하면 성공한다.
+    case failure
+
     /// 구성에 해당하는 살까말까. 그룹 글 다음에 내 고민을 둔다.
     var summaries: [ShouldIBuySummary] {
         let samples = InMemoryShouldIBuyRepository.sampleSummaries
         let group = samples.filter { !$0.isMine }
         let mine = samples.filter(\.isMine)
         return switch self {
-        case .seven: group + mine
+        case .seven, .failure: group + mine
         case .three: Array(group.prefix(3) + mine.suffix(1))
         case .single: Array(group.prefix(1) + mine.prefix(1))
         case .empty: []
@@ -38,7 +41,11 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 목록과 내비게이션 바에 보이는 이름.
     var title: String {
         let mineCount = self.summaries.count(where: \.isMine)
-        return self == .empty ? "카드 없음" : "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
+        return switch self {
+        case .empty: "카드 없음"
+        case .failure: "느린 연결 · 처음 한 번 실패"
+        case .seven, .three, .single: "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
+        }
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
@@ -48,13 +55,16 @@ enum DemoScenario: CaseIterable, Hashable {
         let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
         let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
 
+        let fails = self == .failure
+
         let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel = { id in
-            ShouldIBuyDetailViewModel(
+            let fetchComments = FetchCommentsUseCaseImpl(repository: commentRepository)
+            return ShouldIBuyDetailViewModel(
                 id: id,
                 observeSummary: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
                 loadSummary: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
                 vote: VoteUseCaseImpl(repository: shouldIBuyRepository),
-                fetchComments: FetchCommentsUseCaseImpl(repository: commentRepository),
+                fetchComments: fails ? FailingOnceFetchCommentsUseCase(base: fetchComments) : fetchComments,
                 postComment: PostCommentUseCaseImpl(repository: commentRepository),
                 deleteComment: DeleteCommentUseCaseImpl(repository: commentRepository),
                 closeVote: CloseVoteUseCaseImpl(repository: shouldIBuyRepository),
@@ -62,9 +72,14 @@ enum DemoScenario: CaseIterable, Hashable {
             )
         }
 
+        let observeVotingSummaries = ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository)
+        let failingOnce = FailingOnceVotingSummaries()
+
         return GroupHomeViewModel(
-            observeVotingSummaries: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            loadVotingSummaries: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            observeVotingSummaries: fails ? failingOnce.observing(observeVotingSummaries) : observeVotingSummaries,
+            loadVotingSummaries: fails
+                ? failingOnce
+                : LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             vote: VoteUseCaseImpl(repository: shouldIBuyRepository),
             makeShouldIBuyDetailViewModel: makeShouldIBuyDetailViewModel
         )

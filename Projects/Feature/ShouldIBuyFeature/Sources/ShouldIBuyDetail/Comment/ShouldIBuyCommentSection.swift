@@ -44,8 +44,7 @@ struct ShouldIBuyCommentSection: View {
     private var list: some View {
         switch self.viewModel.loadState {
         case .loading:
-            // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
-            EmptyView()
+            self.loadingView
         case let .loaded(comments):
             ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
                 ShouldIBuyCommentRowView(row: row) {
@@ -53,9 +52,30 @@ struct ShouldIBuyCommentSection: View {
                 }
             }
         case .failed:
-            // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
-            EmptyView()
+            self.failureView
         }
+    }
+
+    /// 댓글을 처음 받는 동안 댓글 자리에 도는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, .s32)
+    }
+
+    /// 댓글을 받지 못했을 때 댓글 자리에 보이는 문구와 새로고침 버튼.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.reload() }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, .s32)
     }
 }
 
