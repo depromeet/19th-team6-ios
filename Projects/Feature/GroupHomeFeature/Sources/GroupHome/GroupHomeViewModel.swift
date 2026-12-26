@@ -12,11 +12,14 @@ import ShouldIBuyFeature
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
-    var currentSummaryIndex = 0
+    /// 탭마다 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
+    var currentIndexes: [ShouldIBuyTab: Int] = [:]
 
-    /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
-    private(set) var summaries: [ShouldIBuySummary]?
+    /// 지금 고른 탭. 그룹 글로 시작한다.
+    private(set) var selectedTab = ShouldIBuyTab.group
+
+    /// 투표 중인 살까말까. 그룹 글과 내 글이 함께 있다. 받아 오기 전이면 `nil`이다.
+    private var summaries: [ShouldIBuySummary]?
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -76,6 +79,11 @@ public final class GroupHomeViewModel {
     func reload() async {
         // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
         try? await self.loadVotingSummaries.execute()
+    }
+
+    /// 그룹 글과 내 고민 중 보여 줄 탭을 고른다.
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.selectedTab = tab
     }
 
     /// 살까말까 상세로 이동한다.
@@ -144,6 +152,16 @@ extension GroupHomeViewModel {
 // MARK: - 목록에서 찾기
 
 extension GroupHomeViewModel {
+
+    /// 탭에 보여 줄 살까말까. 받아 오기 전이면 `nil`이다.
+    func summaries(in tab: ShouldIBuyTab) -> [ShouldIBuySummary]? {
+        self.summaries?.filter(tab.contains)
+    }
+
+    /// 탭에 보여 줄 살까말까의 개수. 받아 오기 전이면 `nil`이다.
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.summaries(in: tab)?.count
+    }
 
     /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
     private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {

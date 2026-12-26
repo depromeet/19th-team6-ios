@@ -6,7 +6,7 @@ import ShouldIBuyFeature
 
 // MARK: - GroupHomeView
 
-/// 그룹 홈 화면. 투표 중인 살까말까를 보여 준다.
+/// 그룹 홈 화면. 투표 중인 살까말까를 그룹 글과 내 고민으로 나눠 보여 준다.
 public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
@@ -20,14 +20,24 @@ public struct GroupHomeView: View {
     /// 뷰 본문.
     public var body: some View {
         NavigationStack {
-            self.scrollContent
-                .toolbarVisibility(.hidden, for: .navigationBar)
-                .navigationDestination(item: self.destination) { destination in
-                    switch destination {
-                    case let .shouldIBuyDetail(detailViewModel):
-                        ShouldIBuyDetailView(viewModel: detailViewModel)
-                    }
+            VStack(spacing: 0) {
+                self.topBar
+                self.scrollContent
+            }
+            .background(.bgSecondary)
+            .overlay(alignment: .bottomTrailing) {
+                self.writePostButton
+            }
+            .task {
+                await self.viewModel.loadIfNeeded()
+            }
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationDestination(item: self.destination) { destination in
+                switch destination {
+                case let .shouldIBuyDetail(detailViewModel):
+                    ShouldIBuyDetailView(viewModel: detailViewModel)
                 }
+            }
         }
     }
 
@@ -43,92 +53,105 @@ public struct GroupHomeView: View {
         )
     }
 
-    /// 그룹 홈의 내용. 제목과 살까말까 섹션을 세로로 쌓는다.
+    /// 위에 고정된 영역. 맨 위 줄과 그룹 / 내 고민 탭이다.
+    private var topBar: some View {
+        VStack(spacing: 0) {
+            GroupHomeHeaderView()
+            FilterTabs(selection: self.selectedTab, options: ShouldIBuyTab.allCases, title: self.tabTitle)
+        }
+        .background(.bgWt)
+    }
+
+    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
+    private var selectedTab: Binding<ShouldIBuyTab> {
+        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
+    }
+
+    /// 탭 이름. 글이 없거나 받아 오기 전이면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
+        let name = switch tab {
+        case .group: "그룹"
+        case .mine: "내 고민"
+        }
+        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else { return name }
+
+        return "\(name) \(count.formatted())"
+    }
+
+    /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 살까말까 카드다.
     private var scrollContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("그룹")
-                    .typography(.title3, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
+            VStack(spacing: 0) {
+                WritePostBannerView()
                     .padding(.horizontal, .s16)
-                    .frame(minHeight: Constants.titleHeight)
-                self.section
-                    .padding(.bottom, .s24)
+                    .padding(.vertical, .s12)
+                self.cardDeck
             }
+            .padding(.bottom, .s24)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
-        .background(.bgPrimary)
-        .task {
-            await self.viewModel.loadIfNeeded()
-        }
-        .overlay(alignment: .bottomTrailing) {
-            GlassAddButton(
-                accessibilityLabel: "살까말까 글 작성",
-                tint: Constants.writePostButtonTint,
-                action: self.viewModel.startWritingPost
-            )
-            .padding([.bottom, .trailing], .s16)
+    }
+
+    /// 고른 탭의 살까말까 카드. 글이 없으면 글 없음 카드를, 받아 오기 전이면 아무것도 그리지 않는다.
+    @ViewBuilder
+    private var cardDeck: some View {
+        // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
+        let tab = self.viewModel.selectedTab
+        if let summaries = self.viewModel.summaries(in: tab) {
+            if summaries.isEmpty {
+                VStack(spacing: Layout.pageControlSpacing) {
+                    ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)
+                    PageControl(pageCount: 1, currentIndex: 0)
+                        .accessibilityHidden(true)
+                }
+                .padding(.top, .s32)
+            } else {
+                CardCarousel(summaries, index: self.currentIndex(tab)) { summary in
+                    self.card(summary)
+                }
+                // 탭마다 보던 카드가 달라서, 탭을 바꾸면 그 탭의 위치에서 새로 시작한다.
+                .id(tab)
+                .padding(.top, .s24)
+            }
         }
     }
 
-    /// 제목 줄과 살까말까 카드. 위에서 아래로 옅어지는 배경을 깐다.
-    private var section: some View {
-        VStack(spacing: 0) {
-            self.sectionHeader
-                .padding(.horizontal, .s20)
-                .padding(.top, .s8)
-                .padding(.bottom, .s12)
-            ShouldIBuyCardView(viewModel: self.viewModel)
-        }
-        .padding(.top, .s12)
-        .padding(.bottom, .s8)
-        .background(
-            LinearGradient(
-                colors: [GroupHomeUnlistedValue.sectionGradientTop, .bgPrimary],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+    /// 탭에서 보고 있는 카드 위치의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
+    private func currentIndex(_ tab: ShouldIBuyTab) -> Binding<Int> {
+        Binding(
+            get: { self.viewModel.currentIndexes[tab, default: 0] },
+            set: { self.viewModel.currentIndexes[tab] = $0 }
         )
     }
 
-    /// 섹션 제목. 받아 오기 전이거나 살까말까가 없으면 숫자를 붙이지 않는다.
-    private var sectionHeader: some View {
-        HStack(spacing: .s4) {
-            self.titleText("투표중인 살까말까")
-            if let count = self.viewModel.summaries?.count, count > 0 {
-                Text(count, format: .number)
-                    .typography(.body2, weight: .medium)
-                    .foregroundStyle(.brand600)
-            }
-            Spacer(minLength: 0)
+    /// 살까말까 카드 하나. 카드 전체가 상세로 가는 버튼이고, 안의 투표 버튼은 자기 탭을 먼저 받는다.
+    private func card(_ summary: ShouldIBuySummary) -> some View {
+        ShouldIBuyCardView(summary: summary) { choice in
+            Task { await self.viewModel.selectVoteOption(choice, id: summary.shouldIBuy.id) }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(Constants.sectionTitleMinimumScale)
-        .accessibilityElement(children: .combine)
+        .contentShape(.rect(cornerRadius: .r20))
+        .onTapGesture {
+            self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
+        }
     }
 
-    /// 섹션 제목 글자.
-    private func titleText(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .typography(.body2, weight: .semibold)
-            .foregroundStyle(.textIconPrimaryBk)
+    /// 오른쪽 아래에 떠 있는 글 작성 버튼.
+    private var writePostButton: some View {
+        GlassAddButton(
+            accessibilityLabel: "살까말까 글 작성",
+            tint: .brand500,
+            action: self.viewModel.startWritingPost
+        )
+        .padding(.bottom, .s16)
+        .padding(.trailing, .s24)
     }
 }
 
-// MARK: - GroupHomeView.Constants
+// MARK: - Layout
 
-private extension GroupHomeView {
+/// 그룹 홈 화면의 Figma 값.
+private enum Layout {
 
-    /// 그룹 홈 화면의 크기와 색.
-    enum Constants {
-
-        /// 상단 제목 영역의 높이.
-        static let titleHeight = 54.0
-
-        /// 섹션 제목이 한 줄에 들어가지 않을 때 줄일 수 있는 글자 크기 비율.
-        static let sectionTitleMinimumScale = 0.7
-
-        // TODO: 글 작성 버튼 색이 정해지면 DS에서 가져다 쓰기. 지금은 여기에 둔다.
-        static let writePostButtonTint = Color(red: 216 / 255, green: 120 / 255, blue: 94 / 255)
-    }
+    static let pageControlSpacing: CGFloat = 57
 }

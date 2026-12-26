@@ -21,6 +21,24 @@ public enum Motion: Sendable {
     /// 캐러셀 카드 넘기기. 520ms · 끝에서 천천히 멈추는 ease-out.
     case cardSlide
 
+    /// 투표 버튼의 너비와 내용 위치가 바뀜. 480ms · 빠르게 나가 천천히 멈춘다.
+    case voteResize
+
+    /// 투표 버튼의 배경, 글자, 아이콘 색이 바뀜. 280ms · ease-out.
+    case voteTint
+
+    /// 투표 버튼에서 글자가 나타나고 사라지거나 숫자가 사라짐. 140ms · ease-out.
+    case voteTitleFade
+
+    /// `voteTitleFade`와 함께 위아래로 움직임. 320ms · `voteResize`와 같은 곡선.
+    case voteTitleSlide
+
+    /// 투표 버튼에 숫자가 나타남. 220ms · ease-out.
+    case voteCountFade
+
+    /// `voteCountFade`와 함께 아래에서 올라옴. 360ms · `voteResize`와 같은 곡선.
+    case voteCountSlide
+
     /// 입력창처럼 영역이 늘어나고 줄어듦. 모든 변화가 함께 진행된다. 250ms · ease-out.
     case expand
 
@@ -50,6 +68,12 @@ extension Motion {
         case .toggle: .timingCurve(0, 0, 0.58, 1, duration: 0.15)
         case .slide: .timingCurve(0.42, 0, 0.58, 1, duration: 0.25)
         case .cardSlide: .timingCurve(0.25, 1, 0.5, 1, duration: 0.52)
+        case .voteResize: .timingCurve(0.32, 0.72, 0, 1, duration: 0.48)
+        case .voteTint: .timingCurve(0, 0, 0.58, 1, duration: 0.28)
+        case .voteTitleFade: .timingCurve(0, 0, 0.58, 1, duration: 0.14)
+        case .voteTitleSlide: .timingCurve(0.32, 0.72, 0, 1, duration: 0.32)
+        case .voteCountFade: .timingCurve(0, 0, 0.58, 1, duration: 0.22)
+        case .voteCountSlide: .timingCurve(0.32, 0.72, 0, 1, duration: 0.36)
         case .expand: .timingCurve(0, 0, 0.58, 1, duration: 0.25)
         case .toastIn: .timingCurve(0, 0, 0.58, 1, duration: 0.3).delay(0.2)
         case .toastOut: .timingCurve(0.42, 0, 1, 1, duration: 0.25)
