@@ -16,8 +16,8 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글이 달린 살까말까.
     private(set) var summary: ShouldIBuySummary
 
-    /// 불러온 댓글. 오래된 순이고, 불러오기 전이면 빈 배열이다.
-    private(set) var comments: [ShouldIBuyComment] = []
+    /// 댓글 목록의 상태. 댓글은 오래된 순이다. 글의 상태와 따로 움직여서, 실패해도 글과 입력창은 그대로 보인다.
+    private(set) var loadState: LoadState<[ShouldIBuyComment]> = .loading
 
     /// 입력창에 쓰고 있는 댓글.
     var commentText = ""
@@ -60,9 +60,9 @@ extension ShouldIBuyCommentsViewModel {
         self.summary = summary
     }
 
-    /// 처음 한 번만 댓글을 불러온다. 댓글 영역이 화면에 나타날 때 부른다.
+    /// 처음이거나 에러 상태일 때만 댓글을 불러온다. 댓글 영역이 화면에 나타날 때 부른다.
     func loadIfNeeded() async {
-        guard self.commentsTask == nil else { return }
+        guard self.commentsTask == nil || self.loadState.isFailed else { return }
 
         await self.reload()
     }
@@ -70,6 +70,7 @@ extension ShouldIBuyCommentsViewModel {
     /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
     func reload() async {
         self.commentsTask?.cancel()
+        self.loadState.startLoading()
         self.commentsTask = Task {
             await self.loadComments()
         }
@@ -78,11 +79,16 @@ extension ShouldIBuyCommentsViewModel {
 
     /// 댓글을 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
     private func loadComments() async {
-        // TODO: 서버 도입 후 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 빈 값으로 둔다.
-        let comments = await (try? self.fetchComments.execute(shouldIBuyID: self.summary.shouldIBuy.id)) ?? []
-        guard !Task.isCancelled else { return }
+        do {
+            let comments = try await self.fetchComments.execute(shouldIBuyID: self.summary.shouldIBuy.id)
+            guard !Task.isCancelled else { return }
 
-        self.comments = comments
+            self.loadState.receive(comments)
+        } catch {
+            guard !Task.isCancelled else { return }
+
+            self.loadState.fail()
+        }
     }
 }
 
@@ -121,9 +127,11 @@ extension ShouldIBuyCommentsViewModel {
         }
     }
 
-    /// 올라간 댓글을 목록 끝에 붙인다. 그사이 새로 불러온 목록에 이미 있으면 하나만 남긴다.
+    /// 올라간 댓글을 목록 끝에 붙인다. 목록을 다시 받지는 않는다. 붙일 목록이 없으면 아무것도 하지 않고, 다음에 불러올 때 함께 온다.
     private func append(_ postedComment: ShouldIBuyComment) {
-        self.comments = self.comments.filter { $0.id != postedComment.id } + [postedComment]
+        guard let comments = self.loadState.value else { return }
+
+        self.loadState.receive(comments.filter { $0.id != postedComment.id } + [postedComment])
     }
 }
 
@@ -131,17 +139,22 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 목록에 없으면 아무것도 하지 않는다.
+    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 불러온 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
-        guard self.comments.contains(where: { $0.id == commentID }) else { return }
+        guard let comments = self.loadState.value, comments.contains(where: { $0.id == commentID }) else { return }
 
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 목록과 댓글 수에서 빠진다.
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.summary.shouldIBuy.id)
-            self.comments.removeAll { $0.id == commentID }
         } catch {
             // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 실패를 버리고 목록을 그대로 둔다.
+            return
         }
+
+        // 기다리는 동안 목록이 바뀌었을 수 있어 지금 목록에서 뺀다.
+        guard let latestComments = self.loadState.value else { return }
+
+        self.loadState.receive(latestComments.filter { $0.id != commentID })
     }
 }
 
@@ -149,17 +162,10 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    // TODO: 답글을 다루기 시작하면 답글도 함께 센다.
-
-    /// 헤더에 보일 댓글 개수. 불러온 댓글에서 세고, 불러오기 전이면 `0`이다.
-    var commentCount: Int {
-        self.comments.count
-    }
-
     /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다.
-    var rows: [ShouldIBuyCommentRow] {
+    func rows(for comments: [ShouldIBuyComment]) -> [ShouldIBuyCommentRow] {
         let kind = self.summary.shouldIBuy.vote.kind
-        return self.comments.map { self.makeRow($0, kind: kind) }
+        return comments.map { self.makeRow($0, kind: kind) }
     }
 
     /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다. 볼 수 없는 댓글에는 그룹과 배지가 없다.

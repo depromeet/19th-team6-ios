@@ -19,24 +19,42 @@ struct ShouldIBuyCommentSection: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: .s4) {
                 Text("댓글")
-                Text(self.viewModel.commentCount, format: .number)
-                    .foregroundStyle(Color.brand600)
+                // TODO: 답글을 다루기 시작하면 답글도 함께 센다.
+                if let comments = self.viewModel.loadState.value {
+                    Text(comments.count, format: .number)
+                        .foregroundStyle(Color.brand600)
+                }
             }
             .typography(.body3, weight: .semibold)
             .foregroundStyle(.textIconPrimaryBk)
             .padding(.top, .s20)
             .padding(.bottom, .s8)
-            ForEach(self.viewModel.rows) { row in
-                ShouldIBuyCommentRowView(row: row) {
-                    self.onMore(row.id)
-                }
-            }
+            self.list
         }
         .padding(.horizontal, .s16)
         .padding(.bottom, .s24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             await self.viewModel.loadIfNeeded()
+        }
+    }
+
+    /// 댓글 목록. 목록의 상태에 따라 바뀐다.
+    @ViewBuilder
+    private var list: some View {
+        switch self.viewModel.loadState {
+        case .loading:
+            // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
+            EmptyView()
+        case let .loaded(comments):
+            ForEach(self.viewModel.rows(for: comments)) { row in
+                ShouldIBuyCommentRowView(row: row) {
+                    self.onMore(row.id)
+                }
+            }
+        case .failed:
+            // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
+            EmptyView()
         }
     }
 }
