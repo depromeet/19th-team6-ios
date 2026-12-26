@@ -83,20 +83,24 @@ public extension Project {
     /// `demoDependencies`는 데모 앱에만 더 연결할 모듈입니다. 모듈 자신은 몰라야 하지만 데모를 띄우는 데 필요한 것(Mock이 든 DataProvider 모듈 등)을 넣습니다.
     /// `resources`를 주면 모듈 타깃에 리소스를 넣습니다. 정적 프레임워크라 Tuist가 리소스 번들을 따로 만들고, 코드에서는 `Bundle.module`로 찾습니다.
     /// `resourceSynthesizers`는 리소스 접근 코드(`<모듈>Asset` 등) 합성기입니다. 기본은 켜 두고, 끌 모듈만 `[]`를 넘깁니다.
+    /// `testDependencies`를 지정한 모듈에만 단위 테스트 타깃을 추가한다.
+    /// `product`는 별도 제품 형식이 필요한 모듈에만 지정한다.
     static func module(
         _ module: Module,
+        product: Product = .staticFramework,
         dependencies: [Module] = [],
         resources: ResourceFileElements? = nil,
         resourceSynthesizers: [ResourceSynthesizer] = .default,
         hasDemo: Bool = false,
-        demoDependencies: [Module] = []
+        demoDependencies: [Module] = [],
+        testDependencies: [Module]? = nil
     ) -> Project {
         let name = module.rawValue
         var targets: [Target] = [
             .target(
                 name: name,
                 destinations: destinations,
-                product: .staticFramework,
+                product: product,
                 bundleId: "\(bundleIdPrefix).MoongChi.\(name)",
                 deploymentTargets: deploymentTargets,
                 sources: ["Sources/**/*.swift"],
