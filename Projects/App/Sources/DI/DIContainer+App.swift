@@ -25,7 +25,9 @@ extension DIContainer {
     /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
-        let transactionRepository = RemoteTransactionRepository(client: client)
+        let transactionRepository = PublishingTransactionRepository(
+            dataSource: RemoteTransactionDataSource(client: client)
+        )
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()

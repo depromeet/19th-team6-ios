@@ -3,12 +3,12 @@ import Foundation
 import Network
 import TransactionDomain
 
-// MARK: - RemoteTransactionRepository
+// MARK: - RemoteTransactionDataSource
 
-/// 서버 API로 내역을 가져오는 구현.
-public struct RemoteTransactionRepository: Sendable {
+/// 서버 API로 내역을 가져오고 저장하는 구현.
+public struct RemoteTransactionDataSource: Sendable {
 
-    /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 Repository가 같이 쓴다.
+    /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 구현이 같이 쓴다.
     private let client: APIClient
 
     /// 구현을 만든다.
@@ -17,9 +17,9 @@ public struct RemoteTransactionRepository: Sendable {
     }
 }
 
-// MARK: - TransactionRepository
+// MARK: - TransactionDataSource
 
-extension RemoteTransactionRepository: TransactionRepository {
+extension RemoteTransactionDataSource: TransactionDataSource {
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
         // TODO: 지금은 받은 달을 홈 ViewModel이 들고 있어서, 다른 화면에서 내역을 바꿔도 홈이 모른다.

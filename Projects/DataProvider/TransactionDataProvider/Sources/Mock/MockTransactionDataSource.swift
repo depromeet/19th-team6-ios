@@ -3,11 +3,11 @@ import Foundation
 import FoundationExtension
 import TransactionDomain
 
-// MARK: - MockTransactionRepository
+// MARK: - MockTransactionDataSource
 
 /// 서버 없이 메모리에 내역을 들고 있는 구현. 추가·수정·삭제한 내용이 앱을 끄기 전까지 유지된다.
-/// 여러 화면에 같은 인스턴스를 넣어야 한 화면에서 바꾼 내용이 다른 화면에도 보인다.
-public actor MockTransactionRepository {
+/// 서버의 저장소를 흉내 내느라 내역을 들고 있다. 바뀐 내역을 화면에 알리지는 않는다.
+public actor MockTransactionDataSource {
 
     /// 지금 들고 있는 내역 전체.
     private var transactions: [Transaction]
@@ -104,9 +104,9 @@ public actor MockTransactionRepository {
     }
 }
 
-// MARK: - TransactionRepository
+// MARK: - TransactionDataSource
 
-extension MockTransactionRepository: TransactionRepository {
+extension MockTransactionDataSource: TransactionDataSource {
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
         self.transactions.filter {
