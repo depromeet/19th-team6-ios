@@ -22,8 +22,6 @@ public struct RemoteTransactionDataSource: Sendable {
 extension RemoteTransactionDataSource: TransactionDataSource {
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        // TODO: 지금은 받은 달을 홈 ViewModel이 들고 있어서, 다른 화면에서 내역을 바꿔도 홈이 모른다.
-        // 가계부를 Combine 구독으로 바꿀 때 받은 달을 Repository가 들고 있게 한다. 내역을 바꾸면 BudgetRepository의 합계도 같이 갱신해야 한다.
         let endpoint = TransactionAPI.fetchMonthlyTransactions(year: year, month: month)
         let response: MonthlyTransactionsResponse = try await self.client.send(endpoint)
 

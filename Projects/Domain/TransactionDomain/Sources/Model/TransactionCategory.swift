@@ -1,7 +1,7 @@
 // MARK: - TransactionCategory
 
 /// 내역을 나누는 분류. 지출용인지 수입용인지는 카테고리가 정한다.
-public struct TransactionCategory: Identifiable, Sendable {
+public struct TransactionCategory: Identifiable, Equatable, Sendable {
 
     /// 카테고리를 구분하는 값. 서버가 발급한다.
     public let id: Int64

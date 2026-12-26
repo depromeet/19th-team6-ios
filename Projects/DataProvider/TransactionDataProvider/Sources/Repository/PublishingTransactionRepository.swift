@@ -1,14 +1,22 @@
+import Combine
+import Foundation
+
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - PublishingTransactionRepository
 
-/// 가져오고 저장하는 일을 `TransactionDataSource`에 맡기는 구현. 바뀐 내역을 내보내는 일이 여기에 들어온다.
+/// 받은 달의 내역을 들고 있다가 구독한 곳에 내보내는 구현.
+/// 가져오고 저장하는 일은 `TransactionDataSource`에 맡긴다. 여러 화면이 같은 내역을 보도록 App이 하나만 만든다.
 public actor PublishingTransactionRepository {
+
+    /// 달마다 받아 둔 내역. 값을 넣으면 구독한 곳에 바로 나간다. 아직 안 받은 달은 키가 없고, 내역이 없는 달은 빈 배열이다.
+    private nonisolated(unsafe) let transactionsByMonth = CurrentValueSubject<[YearMonth: [Transaction]], Never>([:])
 
     /// 내역을 가져오고 저장하는 곳. 서버일 수도, Mock일 수도 있다.
     private let dataSource: any TransactionDataSource
 
-    /// 구현을 만든다.
+    /// 아무 달도 받지 않은 채로 시작한다.
     public init(dataSource: any TransactionDataSource) {
         self.dataSource = dataSource
     }
@@ -17,6 +25,28 @@ public actor PublishingTransactionRepository {
 // MARK: - TransactionRepository
 
 extension PublishingTransactionRepository: TransactionRepository {
+
+    /// 최근 날짜가 먼저 오고, 같은 날은 나중에 추가한 내역이 먼저 온다. 다른 달만 바뀌면 내보내지 않는다.
+    public nonisolated func transactionsPublisher(year: Int, month: Int) -> AnyPublisher<[Transaction], Never> {
+        let month = YearMonth(year: year, month: month)
+
+        return self.transactionsByMonth
+            .compactMap { $0[month] }
+            .removeDuplicates()
+            .map { $0.sorted { ($0.date, $0.id) > ($1.date, $1.id) } }
+            .eraseToAnyPublisher()
+    }
+
+    /// 받는 중인 달을 또 부르면 다시 요청하므로, 중복 조회는 부르는 쪽이 막는다.
+    public func loadIfNeeded(year: Int, month: Int) async throws {
+        let month = YearMonth(year: year, month: month)
+        guard self.transactionsByMonth.value[month] == nil else {
+            return
+        }
+
+        let transactions = try await self.dataSource.fetchMonthlyTransactions(year: month.year, month: month.month)
+        self.transactionsByMonth.value[month] = transactions
+    }
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
         try await self.dataSource.fetchMonthlyTransactions(year: year, month: month)
