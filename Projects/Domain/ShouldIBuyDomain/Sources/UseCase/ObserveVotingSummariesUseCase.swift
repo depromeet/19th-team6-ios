@@ -6,7 +6,7 @@ import Foundation
 /// 투표 중인 살까말까 목록을 구독하는 규약.
 public protocol ObserveVotingSummariesUseCase: Sendable {
 
-    /// 투표 중인 살까말까 목록을 구독한다.
+    /// 투표 중인 살까말까 목록을 구독한다. 목록을 받기 전에는 아무것도 오지 않는다.
     func execute() -> AnyPublisher<[ShouldIBuySummary], Never>
 }
 
