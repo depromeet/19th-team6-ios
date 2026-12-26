@@ -42,15 +42,9 @@ public final class LedgerHomeViewModel {
 
     // MARK: 일일 내역
 
-    /// 지금까지 불러온 내역. 키는 연월이다. 아직 못 불러온 달은 키가 없고, 불러왔는데 내역이 없는 달은 빈 배열이다.
+    /// 달마다 내역을 어디까지 불러왔는지. 아직 조회한 적 없는 달은 키가 없다.
     /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다.
-    private var transactionsByMonth: [YearMonth: [CategorizedTransaction]] = [:]
-
-    /// 마지막 내역 조회가 실패한 달. 그 달을 다시 조회하기 시작하면 빠진다.
-    private var failedTransactionMonths: Set<YearMonth> = []
-
-    /// 지금 내역을 불러오는 중인 달. 응답이 오기 전에 같은 달을 또 조회하지 않게 한다.
-    @ObservationIgnored private var loadingTransactionMonths: Set<YearMonth> = []
+    private var transactionStateByMonth: [YearMonth: MonthlyTransactionsState] = [:]
 
     /// 한 달의 내역을 가져오는 곳.
     @ObservationIgnored private let fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase
@@ -275,39 +269,55 @@ extension LedgerHomeViewModel {
 
     /// 선택 날짜의 내역 카드가 무엇을 보여 줄지. 이미 불러온 달이면 늘 `loaded`다.
     var transactionsLoadState: TransactionsLoadState {
-        let month = YearMonth(containing: self.selectedDate)
-
-        if let monthlyTransactions = self.transactionsByMonth[month] {
+        switch self.transactionStateByMonth[YearMonth(containing: self.selectedDate)] {
+        case let .loaded(monthlyTransactions):
             let transactions = monthlyTransactions
                 .filter { Calendar.gregorian.isDate($0.transaction.date, inSameDayAs: self.selectedDate) }
             return .loaded(
                 expenses: transactions.filter { $0.type == .expense },
                 incomes: transactions.filter { $0.type == .income }
             )
+        case .failed:
+            return .failed
+        case .loading, nil:
+            return .loading
         }
-
-        return self.failedTransactionMonths.contains(month) ? .failed : .loading
     }
 
     /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
     private func fetchMissingTransactions(inMonthOf date: Date) async {
         let month = YearMonth(containing: date)
-        guard self.transactionsByMonth[month] == nil, !self.loadingTransactionMonths.contains(month) else {
+        switch self.transactionStateByMonth[month] {
+        case .loading, .loaded:
             return
+        case .failed, nil:
+            break
         }
 
-        self.loadingTransactionMonths.insert(month)
-        self.failedTransactionMonths.remove(month)
+        self.transactionStateByMonth[month] = .loading
 
-        let fetched = try? await self.fetchMonthlyTransactions.execute(year: month.year, month: month.month)
-        self.loadingTransactionMonths.remove(month)
-
-        if let fetched {
-            self.transactionsByMonth[month] = fetched
-        } else {
-            self.failedTransactionMonths.insert(month)
+        do {
+            let transactions = try await self.fetchMonthlyTransactions.execute(year: month.year, month: month.month)
+            self.transactionStateByMonth[month] = .loaded(transactions)
+        } catch {
+            self.transactionStateByMonth[month] = .failed
         }
     }
+}
+
+// MARK: - MonthlyTransactionsState
+
+/// 한 달의 내역을 어디까지 불러왔는지. 화면에 그날 내역만 골라 주는 `TransactionsLoadState`와 달리 한 달 전체를 담는다.
+private enum MonthlyTransactionsState {
+
+    /// 불러오는 중이다. 응답이 오기 전에 같은 달을 또 조회하지 않는다.
+    case loading
+
+    /// 불러온 그 달의 내역 전체. 내역이 없는 달이면 빈 배열이다.
+    case loaded([CategorizedTransaction])
+
+    /// 마지막 조회가 실패했다. 다음에 그 달이 필요할 때 다시 불러온다.
+    case failed
 }
 
 // MARK: - TransactionsLoadState
