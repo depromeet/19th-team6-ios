@@ -11,7 +11,7 @@ import TransactionDomain
 struct DailyTransactionsCard: View {
 
     /// 그날 내역을 어디까지 불러왔는지와 불러온 내역. `loaded`가 아니면 합계와 목록 대신 안내 문구를 보여 준다.
-    let loadState: TransactionsLoadState
+    let loadState: LoadState<(expenses: [TransactionDomain.Transaction], incomes: [TransactionDomain.Transaction])>
 
     /// 내역을 불러오지 못했을 때 "다시 시도"를 누르면 부른다.
     let onRetry: () -> Void
@@ -22,9 +22,9 @@ struct DailyTransactionsCard: View {
 
             switch self.loadState {
             case .loading:
-                self.loadingState
+                LoadingNotice()
             case .failed:
-                self.failureState
+                LoadFailureNotice(message: "내역을 불러오지 못했어요", onRetry: self.onRetry)
             case let .loaded(expenses, incomes):
                 if expenses.isEmpty, incomes.isEmpty {
                     self.emptyState
@@ -72,31 +72,6 @@ struct DailyTransactionsCard: View {
         .padding(.horizontal, .s16)
         .padding(.top, .s16)
         .padding(.bottom, .s8)
-    }
-
-    // TODO: 내역 카드의 로딩과 실패 디자인이 나오면 loadingState와 failureState 교체하기
-
-    /// 그 달을 처음 불러오는 동안의 안내.
-    private var loadingState: some View {
-        Text("불러오는 중이에요")
-            .typography(.body3, weight: .medium)
-            .foregroundStyle(.textIconTertiary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, .s32)
-    }
-
-    /// 불러오지 못했을 때의 안내와 다시 시도 버튼.
-    private var failureState: some View {
-        VStack(spacing: .s4) {
-            Text("내역을 불러오지 못했어요")
-                .typography(.body3, weight: .medium)
-                .foregroundStyle(.textIconPrimaryBk)
-
-            Button("다시 시도", action: self.onRetry)
-                .buttonStyle(.dsText(.medium))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, .s32)
     }
 
     /// 내역이 없을 때 안내.
@@ -148,22 +123,12 @@ private struct TransactionRow: View {
 
             Spacer()
 
-            Text(self.amountText)
+            Text("\(self.item.category.type.amountSign)\(AmountFormat.number(self.item.amount))원")
                 .typography(.body3, weight: .semibold)
-                .foregroundStyle(self.item.category.type == .income ? .brand600 : .textIconPrimaryBk)
+                .foregroundStyle(self.item.category.type.amountColor)
 
             IconView(.chevronRight, size: .s16)
                 .foregroundStyle(.textIconTertiary)
-        }
-    }
-
-    /// 지출은 `-4,000원`, 수입은 `+2,500,000원`.
-    private var amountText: String {
-        let number = AmountFormat.number(self.item.amount)
-
-        switch self.item.category.type {
-        case .expense: return "-\(number)원"
-        case .income: return "+\(number)원"
         }
     }
 }

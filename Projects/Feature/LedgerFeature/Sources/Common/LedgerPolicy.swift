@@ -1,5 +1,7 @@
 import Foundation
 
+import FoundationExtension
+
 // MARK: - LedgerPolicy
 
 /// 가계부 화면들이 같이 따르는 기획 규칙.
@@ -7,4 +9,9 @@ enum LedgerPolicy {
 
     /// 가계부에서 볼 수 있는 가장 이른 연도. 캘린더 주 이동과 월 선택이 이 해 1월보다 앞으로 가지 않는다.
     static let minimumSupportedYear = 2024
+
+    /// 고를 수 있는 가장 이른 날. 최소 지원 연도 1월 1일 0시다.
+    static var firstSupportedDay: Date? {
+        Calendar.gregorian.date(from: DateComponents(year: self.minimumSupportedYear, month: 1, day: 1))
+    }
 }

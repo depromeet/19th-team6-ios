@@ -11,9 +11,6 @@ struct HomeCalendarCard: View {
     /// 홈 상태.
     let viewModel: LedgerHomeViewModel
 
-    /// 요일 줄에 쓰는 이름. 일요일부터.
-    private static let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
-
     /// 접힌 캘린더가 지금 보여 주는 주의 일요일. 스크롤이 멈추면 이 주로 선택 날짜를 옮긴다.
     @State private var scrolledWeekStart: Date?
 
@@ -22,9 +19,6 @@ struct HomeCalendarCard: View {
 
     /// 월 선택 바텀시트를 띄웠는지.
     @State private var isMonthPickerPresented = false
-
-    /// 월 선택 바텀시트의 내용 높이. 시트 높이를 내용에 맞추는 데 쓴다.
-    @State private var monthPickerHeight: CGFloat = 0
 
     /// 시스템 "동작 줄이기" 설정. 켜져 있으면 캘린더가 애니메이션 없이 펼쳐지고 접힌다.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,7 +29,7 @@ struct HomeCalendarCard: View {
 
             VStack(spacing: .s12) {
                 HStack(spacing: 0) {
-                    ForEach(Self.weekdaySymbols, id: \.self) { symbol in
+                    ForEach(MonthGrid.weekdaySymbols, id: \.self) { symbol in
                         Text(symbol)
                             .typography(.caption1)
                             .foregroundStyle(.textIconTertiary)
@@ -123,25 +117,11 @@ struct HomeCalendarCard: View {
         }
     }
 
-    /// 월 선택 바텀시트. 높이를 내용에 맞추고, 고른 달은 VM에 넘긴다.
+    /// 월 선택 바텀시트. 고른 달은 VM에 넘긴다.
     private var monthPicker: some View {
-        MonthPickerSheet(
-            selectedYear: self.viewModel.displayedYear,
-            selectedMonth: self.viewModel.displayedMonth,
-            currentYear: self.viewModel.currentYear,
-            currentMonth: self.viewModel.currentMonth
-        ) { year, month in
-            Task { await self.viewModel.selectMonth(year: year, month: month) }
+        DateWheelSheet(selectedDate: self.viewModel.selectedDate, showsDay: false) { date in
+            Task { await self.viewModel.selectMonth(containing: date) }
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { height in
-            self.monthPickerHeight = height
-        }
-        .presentationDetents([.height(self.monthPickerHeight)])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(Radius.r24.rawValue)
-        .presentationBackground(.bgWt)
     }
 
     /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.

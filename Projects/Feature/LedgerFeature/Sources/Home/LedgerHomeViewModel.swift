@@ -3,6 +3,7 @@ import Foundation
 import Observation
 
 import BudgetDomain
+import FeatureUtils
 import FoundationExtension
 import TransactionDomain
 
@@ -45,7 +46,7 @@ public final class LedgerHomeViewModel {
 
     /// 달마다 내역을 어디까지 불러왔는지. 아직 조회한 적 없는 달은 키가 없다.
     /// 받은 달을 들고 있어서 같은 달 안에서는 날짜를 바꾸자마자 그날 내역이 보인다. 내역은 구독으로 받아 넣는다.
-    private var transactionStateByMonth: [YearMonth: MonthlyTransactionsState] = [:]
+    private var transactionStateByMonth: [YearMonth: LoadState<[Transaction]>] = [:]
 
     /// 한 달의 내역을 구독하는 곳.
     @ObservationIgnored private let observeMonthlyTransactionsUseCase: any ObserveMonthlyTransactionsUseCase
@@ -68,11 +69,7 @@ public final class LedgerHomeViewModel {
         self.loadMonthlyTransactionsUseCase = loadMonthlyTransactionsUseCase
 
         let today = Calendar.gregorian.startOfDay(for: now)
-        let firstSupportedDay = Calendar.gregorian.date(from: DateComponents(
-            year: LedgerPolicy.minimumSupportedYear,
-            month: 1,
-            day: 1
-        )) ?? today
+        let firstSupportedDay = LedgerPolicy.firstSupportedDay ?? today
         self.today = today
         self.selectedDate = today
         self.firstSupportedDay = firstSupportedDay
@@ -146,12 +143,6 @@ extension LedgerHomeViewModel {
         return MonthGrid(year: self.displayedYear, month: self.displayedMonth).weeks
     }
 
-    /// 오늘이 속한 연도.
-    var currentYear: Int { Calendar.gregorian.component(.year, from: self.today) }
-
-    /// 오늘이 속한 달.
-    var currentMonth: Int { Calendar.gregorian.component(.month, from: self.today) }
-
     /// 선택 날짜가 있는 주의 일요일(0시).
     var selectedWeekStart: Date {
         MonthGrid.startOfWeek(containing: self.selectedDate)
@@ -210,15 +201,11 @@ extension LedgerHomeViewModel {
         await self.loadIfNeeded()
     }
 
-    /// `year`년 `month`월로 옮긴다. 이번 달이면 오늘, 지난 달이면 그 달 1일을 고른다. 미래 달과 최소 지원 연도 이전은 무시한다.
-    func selectMonth(year: Int, month: Int) async {
-        guard year >= LedgerPolicy.minimumSupportedYear, (year, month) <= (self.currentYear, self.currentMonth) else {
-            return
-        }
-
-        if (year, month) == (self.currentYear, self.currentMonth) {
+    /// `date`가 있는 달로 옮긴다. 이번 달이면 오늘, 지난 달이면 그 달 1일을 고른다. 미래 달과 최소 지원 연도 이전은 무시한다.
+    func selectMonth(containing date: Date) async {
+        if Calendar.gregorian.isDate(date, equalTo: self.today, toGranularity: .month) {
             await self.selectDate(self.today)
-        } else if let firstDay = Calendar.gregorian.date(from: DateComponents(year: year, month: month, day: 1)) {
+        } else if let firstDay = YearMonth(containing: date).firstDay {
             await self.selectDate(firstDay)
         }
     }
@@ -281,16 +268,16 @@ extension LedgerHomeViewModel {
 
 extension LedgerHomeViewModel {
 
-    /// 선택 날짜의 내역 카드가 무엇을 보여 줄지. 이미 불러온 달이면 늘 `loaded`다.
-    var transactionsLoadState: TransactionsLoadState {
+    /// 선택 날짜의 지출과 수입 내역을 어디까지 불러왔는지. 이미 불러온 달이면 늘 `loaded`이고, 내역이 없는 날이면 둘 다 빈 배열이다.
+    var transactionsLoadState: LoadState<(expenses: [Transaction], incomes: [Transaction])> {
         switch self.transactionStateByMonth[YearMonth(containing: self.selectedDate)] {
         case let .loaded(monthlyTransactions):
             let transactions = monthlyTransactions
                 .filter { Calendar.gregorian.isDate($0.date, inSameDayAs: self.selectedDate) }
-            return .loaded(
+            return .loaded((
                 expenses: transactions.filter { $0.category.type == .expense },
                 incomes: transactions.filter { $0.category.type == .income }
-            )
+            ))
         case .failed:
             return .failed
         case .loading, nil:
@@ -309,12 +296,12 @@ extension LedgerHomeViewModel {
             self.observeTransactions(in: month)
         }
 
-        self.transactionStateByMonth[month] = .loading
+        self.transactionStateByMonth[month, default: .loading].startLoading()
 
         do {
             try await self.loadMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
         } catch {
-            self.transactionStateByMonth[month] = .failed
+            self.transactionStateByMonth[month]?.fail()
         }
     }
 
@@ -334,36 +321,6 @@ extension LedgerHomeViewModel {
             Task { await self.fetchAchievements(in: [month]) }
         }
 
-        self.transactionStateByMonth[month] = .loaded(transactions)
+        self.transactionStateByMonth[month, default: .loading].receive(transactions)
     }
-}
-
-// MARK: - MonthlyTransactionsState
-
-/// 한 달의 내역을 어디까지 불러왔는지. 화면에 그날 내역만 골라 주는 `TransactionsLoadState`와 달리 한 달 전체를 담는다.
-private enum MonthlyTransactionsState {
-
-    /// 불러오는 중이다. 응답이 오기 전에 같은 달을 또 조회하지 않는다.
-    case loading
-
-    /// 불러온 그 달의 내역 전체. 내역이 없는 달이면 빈 배열이다.
-    case loaded([Transaction])
-
-    /// 마지막 조회가 실패했다. 다음에 그 달이 필요할 때 다시 불러온다.
-    case failed
-}
-
-// MARK: - TransactionsLoadState
-
-/// 선택 날짜의 내역을 어디까지 불러왔는지. 내역은 불러왔을 때만 들어 있다.
-enum TransactionsLoadState {
-
-    /// 그 달을 아직 불러오지 못했다. 처음 불러오는 중이다.
-    case loading
-
-    /// 그 달을 불러왔다. 그날의 지출과 수입 내역이고, 내역이 없는 날이면 둘 다 빈 배열이다.
-    case loaded(expenses: [Transaction], incomes: [Transaction])
-
-    /// 그 달을 한 번도 불러오지 못했고 마지막 조회가 실패했다.
-    case failed
 }
