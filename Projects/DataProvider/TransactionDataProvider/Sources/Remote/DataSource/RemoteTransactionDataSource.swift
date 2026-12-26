@@ -29,19 +29,28 @@ extension RemoteTransactionDataSource: TransactionDataSource {
     }
 
     public func add(
-        _: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
+        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
     ) async throws -> [Transaction] {
-        // TODO: 내역 추가 화면을 서버에 연결할 때 `POST /api/v1/transactions/bulk`로 구현한다.
-        throw TransactionRemoteError.notImplemented
+        let request = TransactionBulkRequest(transactions: transactions.map {
+            TransactionRequest(category: $0.category, amount: $0.amount, content: $0.content, date: $0.date)
+        })
+        let response: [TransactionResponse] = try await self.client.send(TransactionAPI.addTransactions(request))
+
+        return try response.map { try $0.toDomain() }
     }
 
-    public func update(_: Transaction) async throws {
-        // TODO: 내역 수정 화면을 서버에 연결할 때 `PATCH /api/v1/transactions/{id}`로 구현한다.
-        throw TransactionRemoteError.notImplemented
+    public func update(_ transaction: Transaction) async throws {
+        let request = TransactionRequest(
+            category: transaction.category,
+            amount: transaction.amount,
+            content: transaction.content,
+            date: transaction.date
+        )
+        let endpoint = TransactionAPI.updateTransaction(id: transaction.id, request)
+        let _: TransactionResponse = try await self.client.send(endpoint)
     }
 
-    public func delete(id _: Transaction.ID) async throws {
-        // TODO: 내역 삭제를 서버에 연결할 때 `DELETE /api/v1/transactions/{id}`로 구현한다.
-        throw TransactionRemoteError.notImplemented
+    public func delete(id: Transaction.ID) async throws {
+        let _: EmptyResponse = try await self.client.send(TransactionAPI.deleteTransaction(id: id))
     }
 }
