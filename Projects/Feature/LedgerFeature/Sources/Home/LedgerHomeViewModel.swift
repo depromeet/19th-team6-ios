@@ -98,8 +98,8 @@ extension LedgerHomeViewModel {
 
         // 받는 중에 화면을 나가 뷰의 작업이 취소돼도 조회는 마저 끝나도록 따로 띄운다.
         await Task {
-            async let achievements: Void = self.fetchMissingAchievements(aroundWeekContaining: date)
-            async let transactions: Void = self.fetchMissingTransactions(inMonthOf: date)
+            async let achievements: Void = self.fetchAchievementsIfNeeded(aroundWeekContaining: date)
+            async let transactions: Void = self.fetchTransactionsIfNeeded(inMonthOf: date)
             _ = await (achievements, transactions)
         }.value
     }
@@ -217,7 +217,7 @@ extension LedgerHomeViewModel {
     /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들 중 아직 못 불러온 달의 달성 결과를 불러와 날짜별로 넣는다.
     /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
     /// 실패한 달은 넣지 않는다. 추후 오류 디자인 나오면 추가 필요.
-    private func fetchMissingAchievements(aroundWeekContaining date: Date) async {
+    private func fetchAchievementsIfNeeded(aroundWeekContaining date: Date) async {
         let months = self.months(aroundWeekContaining: date)
             .filter { !self.hasAchievements(in: $0) && !self.loadingAchievementMonths.contains($0) }
         guard !months.isEmpty else {
@@ -285,7 +285,7 @@ extension LedgerHomeViewModel {
     }
 
     /// `date`가 속한 달의 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
-    private func fetchMissingTransactions(inMonthOf date: Date) async {
+    private func fetchTransactionsIfNeeded(inMonthOf date: Date) async {
         let month = YearMonth(containing: date)
         switch self.transactionStateByMonth[month] {
         case .loading, .loaded:
