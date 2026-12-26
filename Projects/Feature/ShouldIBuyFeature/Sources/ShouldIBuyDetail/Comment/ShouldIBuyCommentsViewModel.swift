@@ -56,7 +56,7 @@ final class ShouldIBuyCommentsViewModel {
 extension ShouldIBuyCommentsViewModel {
 
     /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다. 처음에 언제 부를지는 상세 ViewModel이 정한다.
-    /// 실패하면 보던 댓글이 있을 때는 그대로 두고, 없으면 상태에 에러로 남긴다. 새 조회에 밀려 취소된 것은 실패로 보지 않는다.
+    /// 실패하면 보던 댓글이 있을 때는 그대로 두고, 없으면 에러 상태로 바꾼다. 새 조회에 밀려 취소된 조회는 실패로 보지 않는다.
     func reload() async {
         self.commentsTask?.cancel()
         self.loadState.startLoading()
@@ -67,7 +67,7 @@ extension ShouldIBuyCommentsViewModel {
         await task.value
     }
 
-    /// 댓글을 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
+    /// 댓글을 가져온다. 새 조회에 밀려 취소됐으면 받은 댓글도 실패도 상태에 반영하지 않는다.
     private func loadComments() async {
         do {
             let comments = try await self.fetchComments.execute(shouldIBuyID: self.shouldIBuyID)
@@ -131,7 +131,7 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 불러온 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
+    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 불러온 목록에 없으면 아무것도 하지 않는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
         guard let comments = self.loadState.value, comments.contains(where: { $0.id == commentID }) else { return }
 

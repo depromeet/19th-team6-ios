@@ -5,7 +5,7 @@ import ShouldIBuyDomain
 
 // MARK: - FailingOnce
 
-/// 처음 한 번만 실패하고 그 뒤로는 성공하게 하는 스위치. 로딩 중, 로딩 실패 안내, 새로고침를 확인할 때 쓴다.
+/// 처음 한 번만 실패하고 그 뒤로는 성공하게 하는 스위치. 로딩 중, 로딩 실패 안내, 새로고침을 확인할 때 쓴다.
 /// 로딩 중이 보이도록 부를 때마다 2초를 기다린다.
 actor FailingOnce {
 
@@ -56,6 +56,7 @@ struct FailingOnceVotingSummaries: LoadVotingSummariesUseCase, @unchecked Sendab
         /// 조회에 성공했는지.
         let didLoad: CurrentValueSubject<Bool, Never>
 
+        /// 조회에 성공한 뒤부터 실제 목록을 내보낸다.
         func execute() -> AnyPublisher<[ShouldIBuySummary], Never> {
             self.base.execute()
                 .combineLatest(self.didLoad.filter(\.self))

@@ -91,7 +91,7 @@ public struct GroupHomeView: View {
         }
     }
 
-    /// 목록을 처음 받는 동안 탭 아래 가운데에 도는 스피너.
+    /// 보여 줄 목록 없이 불러오는 동안 탭 아래 가운데에 도는 스피너.
     private var loadingView: some View {
         // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
         ProgressView()

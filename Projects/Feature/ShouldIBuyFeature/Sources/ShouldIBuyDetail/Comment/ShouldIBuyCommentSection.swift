@@ -5,7 +5,7 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentSection
 
-/// 상세 화면의 댓글 영역. 댓글 개수와 댓글 목록이다.
+/// 상세 화면의 댓글 영역. 댓글 수와 댓글 목록이다. 댓글 수는 받은 목록에서 세고, 목록이 없으면 숨긴다.
 struct ShouldIBuyCommentSection: View {
 
     /// 댓글 영역의 상태와 액션.
@@ -56,7 +56,7 @@ struct ShouldIBuyCommentSection: View {
         }
     }
 
-    /// 댓글을 처음 받는 동안 댓글 자리에 도는 스피너.
+    /// 보여 줄 댓글 없이 불러오는 동안 댓글 자리에 도는 스피너.
     private var loadingView: some View {
         // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
         ProgressView()

@@ -84,7 +84,7 @@ public final class GroupHomeViewModel {
         do {
             try await self.loadVotingSummaries.execute()
         } catch {
-            // TODO: 보던 목록이 있으면 화면이 그대로라 실패한 줄 모른다. 실패 안내가 정해지면 토스트로 알린다.
+            // TODO: 실패 안내 디자인이 정해지면, 보던 목록이 있을 때 토스트로 알린다. 지금은 화면이 그대로라 실패한 줄 모른다.
             self.loadState.fail()
         }
     }
@@ -121,7 +121,7 @@ public final class GroupHomeViewModel {
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
         guard let summary = self.summary(id: id) else { return }
 
-        // TODO: 낙관적 업데이트가 필요하다.
+        // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 득표 수가 바뀐다.
         do {
             try await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
         } catch {

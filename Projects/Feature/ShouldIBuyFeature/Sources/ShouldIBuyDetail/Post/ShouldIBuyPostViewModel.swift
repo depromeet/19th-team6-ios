@@ -13,7 +13,7 @@ import ShouldIBuyDomain
 @Observable
 final class ShouldIBuyPostViewModel {
 
-    /// 글의 상태. 값은 구독으로만 받고, 에러는 조회가 실패했을 때 된다. 홈에서 받아 둔 글이 있으면 조회를 기다리지 않고 로드됨이 된다.
+    /// 글의 상태. 값은 구독으로만 받고, 받은 글이 없는데 조회가 실패하면 에러가 된다. 홈에서 받아 둔 글이 있으면 조회를 기다리지 않고 로드됨이 된다.
     private(set) var loadState: LoadState<ShouldIBuySummary> = .loading
 
     /// A/B에서 지금 보는 상품. A/B가 아니거나 글을 받기 전이면 `nil`이다.
@@ -85,7 +85,7 @@ final class ShouldIBuyPostViewModel {
 extension ShouldIBuyPostViewModel {
 
     /// 글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다. 처음에 언제 부를지는 상세 ViewModel이 정한다.
-    /// 받은 글은 구독으로 온다. 실패하면 보던 글이 있을 때는 그대로 두고, 없으면 상태에 에러로 남긴다. 새 조회에 밀려 취소된 것은 실패로 보지 않는다.
+    /// 받은 글은 구독으로 온다. 실패하면 보던 글이 있을 때는 그대로 두고, 없으면 에러 상태로 바꾼다. 새 조회에 밀려 취소된 조회는 실패로 보지 않는다.
     func reload() async {
         self.summaryTask?.cancel()
         self.loadState.startLoading()
@@ -96,7 +96,7 @@ extension ShouldIBuyPostViewModel {
         await task.value
     }
 
-    /// 글을 받아 오게 한다. 받은 글은 구독으로 온다. 취소되면 실패해도 상태에 남기지 않고, 더 새로운 조회가 대신한다.
+    /// 글을 받아 오게 한다. 받은 글은 구독으로 온다. 새 조회에 밀려 취소됐으면 실패해도 상태를 바꾸지 않는다.
     private func fetchSummary() async {
         do {
             try await self.loadSummary.execute(id: self.id)
