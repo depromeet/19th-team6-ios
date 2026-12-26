@@ -4,7 +4,7 @@ import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
-import Network
+import MoongChiNetwork
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
