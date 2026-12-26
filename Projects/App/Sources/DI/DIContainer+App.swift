@@ -4,6 +4,7 @@ import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
+import Network
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
@@ -20,7 +21,9 @@ extension DIContainer {
     }
 
     /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
+    /// 살까말까와 댓글은 서버에서 가져오고, 나머지는 아직 서버에 연결하지 않아 샘플을 쓴다.
     private func registerRepositories() {
+        let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
         let transactionRepository = MockTransactionRepository()
         let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
         let budgetRepository = MockBudgetRepository(
@@ -28,8 +31,8 @@ extension DIContainer {
             categoryRepository: categoryRepository
         )
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository()
-        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
+        let shouldIBuyRepository = RemoteShouldIBuyRepository(client: client)
+        let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
@@ -85,17 +88,11 @@ extension DIContainer {
         }
 
         self.register((any PostCommentUseCase).self) { container in
-            PostCommentUseCaseImpl(
-                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
-                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
-            )
+            PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
 
         self.register((any DeleteCommentUseCase).self) { container in
-            DeleteCommentUseCaseImpl(
-                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
-                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
-            )
+            DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
     }
 

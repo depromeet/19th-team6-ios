@@ -96,22 +96,30 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 입력창의 글을 입력한 그대로 댓글로 올리고 댓글 목록을 다시 불러온다. 입력창은 바로 비우고, 실패하면 글을 되돌린다.
+    /// 입력창의 글을 입력한 그대로 댓글로 올리고, 올라간 댓글을 목록 끝에 붙인다. 입력창은 바로 비우고, 실패하면 글을 되돌린다.
     func sendComment() async {
         guard self.canSendComment else { return }
 
         let text = self.commentText
         self.commentText.clear()
 
+        // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 내 댓글이 보인다. 앱이 내 이름과 사진을 들고 있어야 먼저 보여 줄 수 있다.
         do {
-            try await self.postComment.execute(shouldIBuyID: self.id, text: text, visibility: self.commentVisibility)
+            let postedComment = try await self.postComment.execute(
+                shouldIBuyID: self.id,
+                text: text,
+                visibility: self.commentVisibility
+            )
+            self.append(postedComment)
         } catch {
             // TODO: 서버 도입 후 전송 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 글만 되돌리고, 그사이 새로 입력한 글은 덮어쓴다.
             self.commentText = text
-            return
         }
+    }
 
-        await self.reload()
+    /// 올라간 댓글을 목록 끝에 붙인다. 그사이 새로 불러온 목록에 이미 있으면 하나만 남긴다.
+    private func append(_ postedComment: ShouldIBuyComment) {
+        self.comments = self.comments.filter { $0.id != postedComment.id } + [postedComment]
     }
 }
 
@@ -119,18 +127,16 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지운다. 목록에서 먼저 빼고, 실패하면 이전 목록으로 되돌린다. 목록에 없으면 아무것도 하지 않는다. 댓글 수는 구독으로 받는다.
+    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 목록에 없으면 아무것도 하지 않는다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
         guard self.comments.contains(where: { $0.id == commentID }) else { return }
 
-        let previousComments = self.comments
-        self.comments.removeAll { $0.id == commentID }
-
+        // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 목록과 댓글 수에서 빠진다.
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.id)
+            self.comments.removeAll { $0.id == commentID }
         } catch {
-            // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 목록만 되돌린다.
-            self.comments = previousComments
+            // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 실패를 버리고 목록을 그대로 둔다.
         }
     }
 }
@@ -139,9 +145,11 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 헤더에 보일 댓글 개수. 살까말까를 받기 전이면 `0`이다.
+    // TODO: 답글을 다루기 시작하면 답글도 함께 센다.
+
+    /// 헤더에 보일 댓글 개수. 불러온 댓글에서 세고, 불러오기 전이면 `0`이다.
     var commentCount: Int {
-        self.summary?.commentCount ?? 0
+        self.comments.count
     }
 
     /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다. 살까말까를 받기 전이면 빈 배열이다.

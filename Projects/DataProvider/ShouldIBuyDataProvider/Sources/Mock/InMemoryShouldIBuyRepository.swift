@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyRepository
 
-/// 살까말까 목록을 메모리에 들고 있는 저장소. 서버가 생기기 전까지 쓴다.
+/// 살까말까 목록을 메모리에 들고 있는 저장소. 데모에서 쓴다.
 ///
 /// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
 /// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
@@ -125,7 +125,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             .eraseToAnyPublisher()
     }
 
-    /// 이미 최신 목록을 들고 있어서 하는 일이 없다. 서버 구현에서는 목록을 받아 와 통째로 바꾼다.
+    /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
     public func loadSummaries() async throws {}
 
     /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
@@ -138,7 +138,6 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
-    /// 서버 구현에서는 하나를 받아 와 목록에서 그 하나만 바꾼다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
         _ = try self.summary(id: id)
     }
