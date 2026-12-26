@@ -125,6 +125,26 @@ public extension Project {
                 )
             )
         }
-        return Project(name: name, settings: sharedSettings, targets: targets, resourceSynthesizers: resourceSynthesizers)
+        if let testDependencies {
+            targets.append(
+                .target(
+                    name: "\(name)Tests",
+                    destinations: destinations,
+                    product: .unitTests,
+                    bundleId: "\(bundleIdPrefix).MoongChi.\(name)Tests",
+                    deploymentTargets: deploymentTargets,
+                    sources: ["Tests/**/*.swift"],
+                    scripts: [swiftFormatScript(sourceDirectory: "Tests")],
+                    dependencies: [.target(name: name)] + testDependencies.map { .module($0) },
+                    settings: .settings(base: moduleSettings)
+                )
+            )
+        }
+        return Project(
+            name: name,
+            settings: sharedSettings,
+            targets: targets,
+            resourceSynthesizers: resourceSynthesizers
+        )
     }
 }
