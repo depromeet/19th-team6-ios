@@ -104,6 +104,8 @@ extension ShouldIBuyPostViewModel {
             guard !Task.isCancelled else { return }
 
             self.loadState.fail()
+            // TODO: 실패 안내 디자인이 정해지면, 보던 글이 있을 때 토스트로 알린다. 지금은 콘솔에만 남긴다.
+            print("살까말까 글을 불러오지 못했다")
         }
     }
 }
