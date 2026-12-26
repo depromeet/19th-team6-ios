@@ -116,17 +116,17 @@ extension ShouldIBuyPostViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 취소인지 바꾸기인지는 UseCase가 정한다. 판단 기준으로 지금 보고 있는 내 투표를 넘긴다.
-    /// 글을 받기 전이면 아무것도 하지 않는다.
+    /// 글을 받기 전이면 아무것도 하지 않는다. 실패하면 득표 수를 그대로 두고 콘솔에만 남긴다.
     func selectVoteOption(_ choice: Vote.Choice) async {
         guard let summary = self.loadState.value else { return }
 
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 득표 수가 바뀐다.
-        // TODO: 실패 안내 디자인이 정해지면 투표 실패를 토스트로 알린다. 지금은 실패를 버리고 득표 수를 그대로 둔다.
-        try? await self.vote.execute(
-            id: self.id,
-            choice: choice,
-            currentChoice: summary.myChoice
-        )
+        do {
+            try await self.vote.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
+        } catch {
+            // TODO: 실패 안내 디자인이 정해지면 투표 실패를 토스트로 알린다. 지금은 콘솔에만 남긴다.
+            print("투표에 실패했다")
+        }
     }
 
     /// 결정을 남기며 투표를 마감한다. 결과는 구독으로 받는다.
