@@ -67,7 +67,7 @@ public struct GroupHomeView: View {
         Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
     }
 
-    /// 탭 이름. 글이 없거나 받아 오기 전이면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
     private func tabTitle(_ tab: ShouldIBuyTab) -> String {
         let name = switch tab {
         case .group: "그룹"
@@ -93,27 +93,39 @@ public struct GroupHomeView: View {
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
     }
 
-    /// 고른 탭의 살까말까 카드. 글이 없으면 글 없음 카드를, 받아 오기 전이면 아무것도 그리지 않는다.
+    /// 고른 탭의 카드 영역. 목록의 상태에 따라 바뀐다.
     @ViewBuilder
     private var cardDeck: some View {
-        // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
-        let tab = self.viewModel.selectedTab
-        if let summaries = self.viewModel.summaries(in: tab) {
-            if summaries.isEmpty {
-                VStack(spacing: Layout.pageControlSpacing) {
-                    ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)
-                    PageControl(pageCount: 1, currentIndex: 0)
-                        .accessibilityHidden(true)
-                }
-                .padding(.top, .s32)
-            } else {
-                CardCarousel(summaries, index: self.currentIndex(tab)) { summary in
-                    self.card(summary)
-                }
-                // 탭마다 보던 카드가 달라서, 탭을 바꾸면 그 탭의 위치에서 새로 시작한다.
-                .id(tab)
-                .padding(.top, .s24)
+        switch self.viewModel.loadState {
+        case .loading:
+            // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
+            EmptyView()
+        case let .loaded(summaries):
+            let tab = self.viewModel.selectedTab
+            self.loadedCardDeck(summaries.filter(tab.contains), tab: tab)
+        case .failed:
+            // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
+            EmptyView()
+        }
+    }
+
+    /// 탭에 보여 줄 살까말까 카드. 글이 없으면 글 없음 카드를 그린다.
+    @ViewBuilder
+    private func loadedCardDeck(_ summaries: [ShouldIBuySummary], tab: ShouldIBuyTab) -> some View {
+        if summaries.isEmpty {
+            VStack(spacing: Layout.pageControlSpacing) {
+                ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)
+                PageControl(pageCount: 1, currentIndex: 0)
+                    .accessibilityHidden(true)
             }
+            .padding(.top, .s32)
+        } else {
+            CardCarousel(summaries, index: self.currentIndex(tab)) { summary in
+                self.card(summary)
+            }
+            // 탭마다 보던 카드가 달라서, 탭을 바꾸면 그 탭의 위치에서 새로 시작한다.
+            .id(tab)
+            .padding(.top, .s24)
         }
     }
 

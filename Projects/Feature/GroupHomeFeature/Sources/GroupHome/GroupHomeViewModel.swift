@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -18,8 +19,8 @@ public final class GroupHomeViewModel {
     /// 지금 고른 탭. 그룹 글로 시작한다.
     private(set) var selectedTab = ShouldIBuyTab.group
 
-    /// 투표 중인 살까말까. 그룹 글과 내 글이 함께 있다. 받아 오기 전이면 `nil`이다.
-    private var summaries: [ShouldIBuySummary]?
+    /// 투표 중인 살까말까 목록의 상태. 목록에는 그룹 글과 내 글이 함께 있고, 탭별로 나누는 일은 `ShouldIBuyTab`이 한다.
+    private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -61,24 +62,30 @@ public final class GroupHomeViewModel {
         self.observeVotingSummaries.execute()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
-                self?.summaries = summaries
+                self?.loadState.receive(summaries)
             }
             .store(in: &self.cancellables)
     }
 
-    /// 처음 한 번만 목록을 받아 온다.
+    /// 처음이거나 에러 상태일 때만 목록을 받아 온다. 화면이 나타날 때마다 불러도 된다.
+    /// 받는 중에 화면이 사라져도 취소하지 않는다. 탭을 옮긴 것이 조회 실패로 남지 않게 하기 위해서다.
     func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
+        guard !self.didStartLoading || self.loadState.isFailed else { return }
 
-        // TODO: 서버 도입 후 처음 받아 오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
         self.didStartLoading = true
-        await self.reload()
+        self.loadState.startLoading()
+        await Task {
+            await self.loadSummaries()
+        }.value
     }
 
-    /// 목록을 다시 받아 오게 한다.
-    func reload() async {
-        // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummaries.execute()
+    /// 목록을 받아 온다. 받은 목록은 구독으로 오므로, 여기서는 실패만 상태에 반영한다.
+    private func loadSummaries() async {
+        do {
+            try await self.loadVotingSummaries.execute()
+        } catch {
+            self.loadState.fail()
+        }
     }
 
     /// 그룹 글과 내 고민 중 보여 줄 탭을 고른다.
@@ -153,18 +160,13 @@ extension GroupHomeViewModel {
 
 extension GroupHomeViewModel {
 
-    /// 탭에 보여 줄 살까말까. 받아 오기 전이면 `nil`이다.
-    func summaries(in tab: ShouldIBuyTab) -> [ShouldIBuySummary]? {
-        self.summaries?.filter(tab.contains)
-    }
-
-    /// 탭에 보여 줄 살까말까의 개수. 받아 오기 전이면 `nil`이다.
+    /// 탭에 보여 줄 살까말까의 개수. 받은 목록이 없으면 `nil`이다.
     func summaryCount(in tab: ShouldIBuyTab) -> Int? {
-        self.summaries(in: tab)?.count
+        self.loadState.value?.count(where: tab.contains)
     }
 
-    /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
+    /// 식별자에 맞는 살까말까. 받은 목록이 없거나 목록에 없으면 `nil`이다.
     private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
-        self.summaries?.first { $0.shouldIBuy.id == id }
+        self.loadState.value?.first { $0.shouldIBuy.id == id }
     }
 }
