@@ -27,14 +27,16 @@ extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         return try response.comments.map { try $0.toDomain() }
     }
 
-    /// 댓글을 서버에 올린다. 올라간 댓글은 돌려주지 않으므로, 보려면 `fetchComments(shouldIBuyID:)`로 다시 받아야 한다.
+    /// 댓글을 서버에 올리고, 응답으로 온 댓글을 돌려준다.
     public func addComment(
         shouldIBuyID: ShouldIBuy.ID,
         text: String,
         visibility: ShouldIBuyComment.Visibility
-    ) async throws {
+    ) async throws -> ShouldIBuyComment {
         let request = CommentCreateRequest(content: text, visibility: CommentVisibility(visibility))
-        _ = try await self.client.send(ShouldIBuyCommentAPI.addComment(shouldIBuyID: shouldIBuyID, request: request))
+        let endpoint = ShouldIBuyCommentAPI.addComment(shouldIBuyID: shouldIBuyID, request: request)
+
+        return try await self.client.send(endpoint).toDomain()
     }
 
     /// 내 댓글을 서버에서 지운다. 지운 뒤의 목록은 돌려주지 않는다.

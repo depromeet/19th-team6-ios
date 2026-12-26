@@ -13,7 +13,7 @@ struct CommentListResponse: Decodable, Sendable {
 
 // MARK: - CommentResponse
 
-/// 서버가 주는 댓글 하나. 쓰는 필드만 읽는다.
+/// 서버가 주는 댓글 하나. 목록 조회와 댓글 올리기의 응답에 쓴다. 쓰는 필드만 읽는다.
 struct CommentResponse: Decodable, Sendable {
 
     /// 댓글 ID.

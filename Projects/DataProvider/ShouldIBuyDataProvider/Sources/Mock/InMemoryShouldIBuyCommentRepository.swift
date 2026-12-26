@@ -46,15 +46,15 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         (self.comments[shouldIBuyID] ?? []).sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// 내 댓글을 맨 뒤에 붙인다. 올린 시점의 내 투표를 붙이고, 살까말까의 댓글 수를 늘린다.
+    /// 내 댓글을 맨 뒤에 붙인다. 올린 시점의 내 투표를 붙이고, 살까말까의 댓글 수를 늘린 뒤, 올린 댓글을 돌려준다.
     public func addComment(
         shouldIBuyID: ShouldIBuy.ID,
         text: String,
         visibility: ShouldIBuyComment.Visibility
-    ) async throws {
+    ) async throws -> ShouldIBuyComment {
         let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
         let sharedGroups = await self.summaryRepository.sharedGroups(id: shouldIBuyID)
-        self.comments[shouldIBuyID, default: []].append(ShouldIBuyComment(
+        let comment = ShouldIBuyComment(
             id: self.makeID(),
             isMine: true,
             createdAt: Date(),
@@ -67,8 +67,11 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
                 text: text,
                 imageURLs: []
             ))
-        ))
+        )
+        self.comments[shouldIBuyID, default: []].append(comment)
         try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
+
+        return comment
     }
 
     /// 내 댓글을 지우고, 살까말까의 댓글 수를 줄인다.

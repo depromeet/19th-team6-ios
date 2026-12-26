@@ -14,8 +14,8 @@ enum ShouldIBuyCommentAPI {
     }
 
     /// 댓글을 올린다. 예: `POST /api/v1/should-i-buys/1/comments`.
-    /// 서버는 올라간 댓글을 주지만 읽지 않는다. 올린 뒤 목록을 다시 받고, 응답을 못 읽어 올라간 댓글이 실패로 보이는 일을 막는다.
-    static func addComment(shouldIBuyID: ShouldIBuy.ID, request: CommentCreateRequest) -> Endpoint<EmptyResponse> {
+    /// 서버가 올라간 댓글을 준다.
+    static func addComment(shouldIBuyID: ShouldIBuy.ID, request: CommentCreateRequest) -> Endpoint<CommentResponse> {
         Endpoint(path: self.path(shouldIBuyID: shouldIBuyID), method: .post, body: request)
     }
 

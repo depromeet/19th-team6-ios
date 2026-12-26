@@ -88,17 +88,11 @@ extension DIContainer {
         }
 
         self.register((any PostCommentUseCase).self) { container in
-            PostCommentUseCaseImpl(
-                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
-                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
-            )
+            PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
 
         self.register((any DeleteCommentUseCase).self) { container in
-            DeleteCommentUseCaseImpl(
-                commentRepository: container.resolve((any ShouldIBuyCommentRepository).self),
-                shouldIBuyRepository: container.resolve((any ShouldIBuyRepository).self)
-            )
+            DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
     }
 
