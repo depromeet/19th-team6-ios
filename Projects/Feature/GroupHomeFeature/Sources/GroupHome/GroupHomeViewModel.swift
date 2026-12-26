@@ -84,6 +84,7 @@ public final class GroupHomeViewModel {
         do {
             try await self.loadVotingSummaries.execute()
         } catch {
+            // TODO: 보던 목록이 있으면 화면이 그대로라 실패한 줄 모른다. 실패 안내가 정해지면 토스트로 알린다.
             self.loadState.fail()
         }
     }
@@ -116,12 +117,17 @@ public final class GroupHomeViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
+    /// 결과는 구독으로 받는다. 실패하면 보던 카드를 그대로 두고 콘솔에만 남긴다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
         guard let summary = self.summary(id: id) else { return }
 
-        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
-        try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        // TODO: 낙관적 업데이트가 필요하다.
+        do {
+            try await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        } catch {
+            // TODO: 세부 에러 화면이 정의되면 실패를 사용자에게 알린다. 지금은 콘솔에만 남긴다.
+            print("투표에 실패했다")
+        }
     }
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
