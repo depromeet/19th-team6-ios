@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 import BudgetDomain
@@ -43,6 +44,17 @@ public actor MockBudgetRepository {
         }
     }
 
+    /// 그 달의 지금 내역. 구독해서 처음 받은 값만 쓴다.
+    private func latestTransactions(year: Int, month: Int) async throws -> [Transaction] {
+        try await self.transactionRepository.loadIfNeeded(year: year, month: month)
+
+        for await transactions in self.transactionRepository.transactionsPublisher(year: year, month: month).values {
+            return transactions
+        }
+
+        return []
+    }
+
     /// 연월을 저장소 키로 바꾼다.
     private static func key(year: Int, month: Int) -> Int {
         year * 100 + month
@@ -54,7 +66,7 @@ public actor MockBudgetRepository {
 extension MockBudgetRepository: BudgetRepository {
 
     public func fetchMonthlyAchievement(year: Int, month: Int) async throws -> MonthlyAchievement {
-        let transactions = try await self.transactionRepository.fetchMonthlyTransactions(year: year, month: month)
+        let transactions = try await self.latestTransactions(year: year, month: month)
         let budget = self.budgets[Self.key(year: year, month: month)]
         let transactionsByDay = Dictionary(grouping: transactions) { Calendar.gregorian.startOfDay(for: $0.date) }
 

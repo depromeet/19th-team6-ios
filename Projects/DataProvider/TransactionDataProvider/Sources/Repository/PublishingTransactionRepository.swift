@@ -48,10 +48,6 @@ extension PublishingTransactionRepository: TransactionRepository {
         self.transactionsByMonth.value[month] = transactions
     }
 
-    public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        try await self.dataSource.fetchMonthlyTransactions(year: year, month: month)
-    }
-
     public func add(
         _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
     ) async throws {
