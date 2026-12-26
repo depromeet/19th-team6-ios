@@ -13,13 +13,15 @@ struct ShouldIBuyPostSection: View {
     /// 글 영역의 상태와 액션.
     let viewModel: ShouldIBuyPostViewModel
 
+    /// 보여 줄 살까말까. 글이 로드됐을 때만 이 영역을 그린다.
+    let summary: ShouldIBuySummary
+
     /// 뷰 본문.
     var body: some View {
-        let summary = self.viewModel.summary
         VStack(alignment: .leading, spacing: 0) {
-            self.info(summary.shouldIBuy)
-            self.productSection(summary.shouldIBuy.vote.kind)
-            self.voteSection(summary)
+            self.info(self.summary.shouldIBuy)
+            self.productSection(self.summary.shouldIBuy.vote.kind)
+            self.voteSection(self.summary)
         }
     }
 

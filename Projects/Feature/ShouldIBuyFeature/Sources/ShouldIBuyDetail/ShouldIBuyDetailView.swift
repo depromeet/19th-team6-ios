@@ -26,8 +26,8 @@ public struct ShouldIBuyDetailView: View {
             case .loading:
                 // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
                 Color.clear
-            case let .loaded(content):
-                self.loaded(content)
+            case let .loaded(summary):
+                self.loaded(summary)
             case .failed:
                 // TODO: 에러 화면이 디자인에 정해지면 그린다. 다시 시도 버튼은 `loadIfNeeded()`를 부른다. 지금은 비워 둔다.
                 Color.clear
@@ -77,15 +77,16 @@ public struct ShouldIBuyDetailView: View {
 
     // MARK: 불러온 뒤
 
-    /// 글과 댓글, 아래 고정된 댓글 입력창.
-    private func loaded(_ content: ShouldIBuyDetailViewModel.Content) -> some View {
+    /// 글과 댓글, 아래 고정된 댓글 입력창. 글이 로드됐을 때만 그려서, 댓글이 먼저 와도 글 없이 보이지 않는다.
+    private func loaded(_ summary: ShouldIBuySummary) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ShouldIBuyPostSection(viewModel: content.post)
+                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
                 Color.bgSecondary
                     .frame(height: Constants.sectionDividerHeight)
                 ShouldIBuyCommentSection(
-                    viewModel: content.comments,
+                    viewModel: self.viewModel.comments,
+                    voteKind: summary.shouldIBuy.vote.kind,
                     onMore: self.viewModel.showCommentMenu
                 )
             }
@@ -95,7 +96,7 @@ public struct ShouldIBuyDetailView: View {
             self.isCommentFocused = false
         })
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShouldIBuyCommentInput(viewModel: content.comments, isFocused: self.$isCommentFocused)
+            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
         }
     }
 
@@ -139,7 +140,7 @@ public struct ShouldIBuyDetailView: View {
             IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
                 self.viewModel.close()
             }
-            Text(self.viewModel.screenTitle)
+            Text(self.viewModel.post.screenTitle)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .fixedSize()

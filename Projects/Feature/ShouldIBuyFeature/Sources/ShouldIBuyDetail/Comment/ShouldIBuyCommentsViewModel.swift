@@ -13,10 +13,7 @@ import ShouldIBuyDomain
 @Observable
 final class ShouldIBuyCommentsViewModel {
 
-    /// 댓글이 달린 살까말까.
-    private(set) var summary: ShouldIBuySummary
-
-    /// 댓글 목록의 상태. 댓글은 오래된 순이다. 글의 상태와 따로 움직여서, 실패해도 글과 입력창은 그대로 보인다.
+    /// 댓글 목록의 상태. 댓글은 오래된 순이다. 에러여도 글은 그대로 보이고 댓글 영역만 바뀐다.
     private(set) var loadState: LoadState<[ShouldIBuyComment]> = .loading
 
     /// 입력창에 쓰고 있는 댓글.
@@ -28,6 +25,9 @@ final class ShouldIBuyCommentsViewModel {
     /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다. 새 조회를 시작하면 취소해서 늦게 온 이전 응답을 버린다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
 
+    /// 댓글이 달린 살까말까의 식별자. 글 자체는 모른다.
+    private let shouldIBuyID: ShouldIBuy.ID
+
     /// 댓글을 가져오는 UseCase.
     private let fetchComments: any FetchCommentsUseCase
 
@@ -37,14 +37,14 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 지우는 UseCase.
     private let deleteComment: any DeleteCommentUseCase
 
-    /// 처음 받은 살까말까와 UseCase를 받아 만든다.
+    /// 살까말까의 식별자와 UseCase를 받아 만든다.
     init(
-        summary: ShouldIBuySummary,
+        shouldIBuyID: ShouldIBuy.ID,
         fetchComments: any FetchCommentsUseCase,
         postComment: any PostCommentUseCase,
         deleteComment: any DeleteCommentUseCase
     ) {
-        self.summary = summary
+        self.shouldIBuyID = shouldIBuyID
         self.fetchComments = fetchComments
         self.postComment = postComment
         self.deleteComment = deleteComment
@@ -55,32 +55,22 @@ final class ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 상세 화면이 받은 살까말까로 바꾼다.
-    func update(_ summary: ShouldIBuySummary) {
-        self.summary = summary
-    }
-
-    /// 처음이거나 에러 상태일 때만 댓글을 불러온다. 댓글 영역이 화면에 나타날 때 부른다.
-    func loadIfNeeded() async {
-        guard self.commentsTask == nil || self.loadState.isFailed else { return }
-
-        await self.reload()
-    }
-
-    /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다.
+    /// 댓글을 불러온다. 진행 중인 조회가 있으면 취소하고 새로 시작한다. 처음에 언제 부를지는 상세 ViewModel이 정한다.
+    /// 실패하면 보던 댓글이 있을 때는 그대로 두고, 없으면 상태에 에러로 남긴다. 새 조회에 밀려 취소된 것은 실패로 보지 않는다.
     func reload() async {
         self.commentsTask?.cancel()
         self.loadState.startLoading()
-        self.commentsTask = Task {
+        let task = Task {
             await self.loadComments()
         }
-        await self.commentsTask?.value
+        self.commentsTask = task
+        await task.value
     }
 
     /// 댓글을 가져온다. 취소되면 화면에 반영하지 않고, 더 새로운 조회가 대신한다.
     private func loadComments() async {
         do {
-            let comments = try await self.fetchComments.execute(shouldIBuyID: self.summary.shouldIBuy.id)
+            let comments = try await self.fetchComments.execute(shouldIBuyID: self.shouldIBuyID)
             guard !Task.isCancelled else { return }
 
             self.loadState.receive(comments)
@@ -116,7 +106,7 @@ extension ShouldIBuyCommentsViewModel {
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 내 댓글이 보인다. 앱이 내 이름과 사진을 들고 있어야 먼저 보여 줄 수 있다.
         do {
             let postedComment = try await self.postComment.execute(
-                shouldIBuyID: self.summary.shouldIBuy.id,
+                shouldIBuyID: self.shouldIBuyID,
                 text: text,
                 visibility: self.commentVisibility
             )
@@ -145,7 +135,7 @@ extension ShouldIBuyCommentsViewModel {
 
         // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 목록과 댓글 수에서 빠진다.
         do {
-            try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.summary.shouldIBuy.id)
+            try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
         } catch {
             // TODO: 서버 도입 후 삭제 실패 시 화면 처리 정하기. 지금은 실패를 버리고 목록을 그대로 둔다.
             return
@@ -162,10 +152,9 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 불러온 댓글을 글에 맞춰 한 줄씩 만든다.
-    func rows(for comments: [ShouldIBuyComment]) -> [ShouldIBuyCommentRow] {
-        let kind = self.summary.shouldIBuy.vote.kind
-        return comments.map { self.makeRow($0, kind: kind) }
+    /// 불러온 댓글을 한 줄씩 만든다. 투표 배지를 고르는 데 필요한 투표 종류는 화면이 넘긴다.
+    func rows(for comments: [ShouldIBuyComment], kind: Vote.Kind) -> [ShouldIBuyCommentRow] {
+        comments.map { self.makeRow($0, kind: kind) }
     }
 
     /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다. 볼 수 없는 댓글에는 그룹과 배지가 없다.

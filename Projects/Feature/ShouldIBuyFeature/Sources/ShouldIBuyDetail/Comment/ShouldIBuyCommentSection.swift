@@ -11,6 +11,9 @@ struct ShouldIBuyCommentSection: View {
     /// 댓글 영역의 상태와 액션.
     let viewModel: ShouldIBuyCommentsViewModel
 
+    /// 댓글이 달린 글의 투표 종류. 댓글의 투표 배지를 사/사지마로 그릴지 A/B로 그릴지 정한다.
+    let voteKind: Vote.Kind
+
     /// 내 댓글의 더보기를 눌렀을 때 할 일. 누른 댓글의 식별자를 넘긴다.
     let onMore: (ShouldIBuyComment.ID) -> Void
 
@@ -34,9 +37,6 @@ struct ShouldIBuyCommentSection: View {
         .padding(.horizontal, .s16)
         .padding(.bottom, .s24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task {
-            await self.viewModel.loadIfNeeded()
-        }
     }
 
     /// 댓글 목록. 목록의 상태에 따라 바뀐다.
@@ -47,7 +47,7 @@ struct ShouldIBuyCommentSection: View {
             // TODO: 로딩 중 화면이 디자인에 정해지면 그린다. 지금은 비워 둔다.
             EmptyView()
         case let .loaded(comments):
-            ForEach(self.viewModel.rows(for: comments)) { row in
+            ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
                 ShouldIBuyCommentRowView(row: row) {
                     self.onMore(row.id)
                 }
