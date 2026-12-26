@@ -68,7 +68,7 @@ extension InMemoryGroupRepository: GroupRepository {
             return nil
         }
 
-        let group = GroupSummary(id: GroupSummary.ID(-1), name: "함께 아끼는 방", thumbnailURL: nil)
+        let group = GroupSummary(id: GroupSummary.ID(-1), name: "초대코드로 들어간 방", thumbnailURL: nil)
         if let existing = groups.first(where: { $0.id == group.id }) {
             return existing
         }

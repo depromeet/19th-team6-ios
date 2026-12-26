@@ -54,6 +54,19 @@ private let moduleSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0"
 ]
 
+/// PhotosUI가 가져오는 Apple Network와 로컬 Swift 모듈을 구분한다.
+private let networkProductName = "MoongChiNetwork"
+
+/// 로컬 네트워크 모듈에 의존하는 모듈의 기존 import를 유지한다.
+/// 두 모듈을 모두 불러오는 메인 앱은 별칭 없이 제품명을 직접 쓴다.
+private func moduleBuildSettings(dependencies: [Module]) -> Settings {
+    var settings = moduleSettings
+    if dependencies.contains(.network) {
+        settings["OTHER_SWIFT_FLAGS"] = ["$(inherited)", "-module-alias", "Network=\(networkProductName)"]
+    }
+    return .settings(base: settings)
+}
+
 public extension Project {
 
     /// 메인 앱 프로젝트를 만듭니다.
@@ -101,13 +114,14 @@ public extension Project {
                 name: name,
                 destinations: destinations,
                 product: product,
+                productName: module == .network ? networkProductName : nil,
                 bundleId: "\(bundleIdPrefix).MoongChi.\(name)",
                 deploymentTargets: deploymentTargets,
                 sources: ["Sources/**/*.swift"],
                 resources: resources,
                 scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                 dependencies: dependencies.map { .module($0) },
-                settings: .settings(base: moduleSettings)
+                settings: moduleBuildSettings(dependencies: dependencies)
             )
         ]
         if hasDemo {
