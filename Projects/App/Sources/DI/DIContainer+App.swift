@@ -48,8 +48,7 @@ extension DIContainer {
 
         self.register((any FetchMonthlyTransactionsUseCase).self) { container in
             FetchMonthlyTransactionsUseCaseImpl(
-                transactionRepository: container.resolve((any TransactionRepository).self),
-                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
+                transactionRepository: container.resolve((any TransactionRepository).self)
             )
         }
 

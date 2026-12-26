@@ -13,18 +13,11 @@ struct LedgerFeatureDemoApp: App {
     /// Mock 저장소를 한 벌만 만들어 모든 화면에 같이 넣은 홈 상태.
     @State private var homeViewModel: LedgerHomeViewModel = {
         let transactionRepository = MockTransactionRepository()
-        let categoryRepository = MockTransactionCategoryRepository(transactionRepository: transactionRepository)
-        let budgetRepository = MockBudgetRepository(
-            transactionRepository: transactionRepository,
-            categoryRepository: categoryRepository
-        )
+        let budgetRepository = MockBudgetRepository(transactionRepository: transactionRepository)
 
         return LedgerHomeViewModel(
             fetchDailyAchievements: FetchDailyAchievementsUseCaseImpl(budgetRepository: budgetRepository),
-            fetchMonthlyTransactions: FetchMonthlyTransactionsUseCaseImpl(
-                transactionRepository: transactionRepository,
-                categoryRepository: categoryRepository
-            )
+            fetchMonthlyTransactions: FetchMonthlyTransactionsUseCaseImpl(transactionRepository: transactionRepository)
         )
     }()
 

@@ -27,9 +27,6 @@ struct CategoryResponse: Decodable, Sendable {
 
     /// 아이콘 키. 예: `"food"`.
     let iconKey: String
-
-    /// 서버가 처음부터 넣어 둔 기본 카테고리인지. 기본 카테고리는 수정과 삭제를 못 한다.
-    let isDefault: Bool
 }
 
 // MARK: - 도메인 변환
@@ -38,6 +35,6 @@ extension CategoryResponse {
 
     /// 도메인 카테고리로 바꾼다. 지출인지 수입인지는 서버가 나눠 준 목록으로 정한다.
     func toDomain(type: TransactionType) -> TransactionCategory {
-        TransactionCategory(id: self.id, name: self.name, iconKey: self.iconKey, type: type, isCustom: !self.isDefault)
+        TransactionCategory(id: self.id, name: self.name, iconKey: self.iconKey, type: type)
     }
 }

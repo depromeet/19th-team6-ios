@@ -272,10 +272,10 @@ extension LedgerHomeViewModel {
         switch self.transactionStateByMonth[YearMonth(containing: self.selectedDate)] {
         case let .loaded(monthlyTransactions):
             let transactions = monthlyTransactions
-                .filter { Calendar.gregorian.isDate($0.transaction.date, inSameDayAs: self.selectedDate) }
+                .filter { Calendar.gregorian.isDate($0.date, inSameDayAs: self.selectedDate) }
             return .loaded(
-                expenses: transactions.filter { $0.type == .expense },
-                incomes: transactions.filter { $0.type == .income }
+                expenses: transactions.filter { $0.category.type == .expense },
+                incomes: transactions.filter { $0.category.type == .income }
             )
         case .failed:
             return .failed
@@ -314,7 +314,7 @@ private enum MonthlyTransactionsState {
     case loading
 
     /// 불러온 그 달의 내역 전체. 내역이 없는 달이면 빈 배열이다.
-    case loaded([CategorizedTransaction])
+    case loaded([Transaction])
 
     /// 마지막 조회가 실패했다. 다음에 그 달이 필요할 때 다시 불러온다.
     case failed
@@ -329,7 +329,7 @@ enum TransactionsLoadState {
     case loading
 
     /// 그 달을 불러왔다. 그날의 지출과 수입 내역이고, 내역이 없는 날이면 둘 다 빈 배열이다.
-    case loaded(expenses: [CategorizedTransaction], incomes: [CategorizedTransaction])
+    case loaded(expenses: [Transaction], incomes: [Transaction])
 
     /// 그 달을 한 번도 불러오지 못했고 마지막 조회가 실패했다.
     case failed

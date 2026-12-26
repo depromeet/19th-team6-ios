@@ -50,7 +50,7 @@ struct DailyTransactionsCard: View {
             return nil
         }
 
-        let totalExpense = expenses.reduce(0) { $0 + $1.transaction.amount }
+        let totalExpense = expenses.reduce(0) { $0 + $1.amount }
 
         return "\(AmountFormat.expense(totalExpense))원"
     }
@@ -116,7 +116,7 @@ struct DailyTransactionsCard: View {
     }
 
     /// 내역 줄들.
-    private func rows(_ items: [CategorizedTransaction]) -> some View {
+    private func rows(_ items: [TransactionDomain.Transaction]) -> some View {
         VStack(spacing: .s12) {
             ForEach(items) { item in
                 TransactionRow(item: item)
@@ -132,16 +132,16 @@ struct DailyTransactionsCard: View {
 /// 내역 한 줄. 카테고리 아이콘, 내용, 금액.
 private struct TransactionRow: View {
 
-    /// 그릴 내역.
-    let item: CategorizedTransaction
+    /// 그릴 내역. SwiftUI에도 `Transaction`이 있어 모듈 이름을 붙인다.
+    let item: TransactionDomain.Transaction
 
     var body: some View {
         HStack(spacing: .s12) {
-            IconView(CategoryIcon(iconKey: self.item.category?.iconKey), size: .s24)
+            IconView(CategoryIcon(iconKey: self.item.category.iconKey), size: .s24)
                 .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
                 .background(RoundedRectangle(cornerRadius: .r12).fill(.bgPrimary))
 
-            Text(self.item.transaction.content)
+            Text(self.item.content)
                 .typography(.body3, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)
@@ -150,7 +150,7 @@ private struct TransactionRow: View {
 
             Text(self.amountText)
                 .typography(.body3, weight: .semibold)
-                .foregroundStyle(self.item.type == .income ? .brand600 : .textIconPrimaryBk)
+                .foregroundStyle(self.item.category.type == .income ? .brand600 : .textIconPrimaryBk)
 
             IconView(.chevronRight, size: .s16)
                 .foregroundStyle(.textIconTertiary)
@@ -159,9 +159,9 @@ private struct TransactionRow: View {
 
     /// 지출은 `-4,000원`, 수입은 `+2,500,000원`.
     private var amountText: String {
-        let number = AmountFormat.number(self.item.transaction.amount)
+        let number = AmountFormat.number(self.item.amount)
 
-        switch self.item.type {
+        switch self.item.category.type {
         case .expense: return "-\(number)원"
         case .income: return "+\(number)원"
         }

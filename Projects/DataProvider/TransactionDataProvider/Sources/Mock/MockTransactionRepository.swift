@@ -23,18 +23,18 @@ public actor MockTransactionRepository {
     }
 
     /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역. `id`는 1부터 차례로 붙인다.
-    /// `categories`에서 이름으로 카테고리를 찾아 가리킨다.
+    /// `categories`에서 이름으로 카테고리를 찾아 채운다.
     private static func sampleTransactions(
         categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
         now: Date = Date()
     ) -> [Transaction] {
         let calendar = Calendar.gregorian
         let today = calendar.startOfDay(for: now)
-        let categoryIDByName = Dictionary(categories.map { ($0.name, $0.id) }) { first, _ in first }
+        let categoryByName = Dictionary(categories.map { ($0.name, $0) }) { first, _ in first }
 
         guard let thisMonth = calendar.dateInterval(of: .month, for: today),
               let start = calendar.date(byAdding: .month, value: -1, to: thisMonth.start),
-              let salaryID = categoryIDByName["월급"]
+              let salary = categoryByName["월급"]
         else {
             return []
         }
@@ -52,7 +52,7 @@ public actor MockTransactionRepository {
             if calendar.component(.day, from: date) == 1 {
                 result.append(Transaction(
                     id: Int64(result.count + 1),
-                    categoryID: salaryID,
+                    category: salary,
                     amount: 2_500_000,
                     content: "월급",
                     date: date
@@ -63,13 +63,13 @@ public actor MockTransactionRepository {
                 let item = expenses[index % expenses.count]
                 index += 1
 
-                guard let categoryID = categoryIDByName[item.category] else {
+                guard let category = categoryByName[item.category] else {
                     continue
                 }
 
                 result.append(Transaction(
                     id: Int64(result.count + 1),
-                    categoryID: categoryID,
+                    category: category,
                     amount: item.amount,
                     content: item.content,
                     date: date
@@ -86,10 +86,20 @@ public actor MockTransactionRepository {
         return result
     }
 
-    /// `from` 카테고리의 내역을 모두 `to` 카테고리로 옮긴다. 카테고리를 지울 때 쓴다.
-    func moveTransactions(from categoryID: TransactionCategory.ID, to newCategoryID: TransactionCategory.ID) {
-        for index in self.transactions.indices where self.transactions[index].categoryID == categoryID {
-            self.transactions[index].categoryID = newCategoryID
+    /// `categoryID` 카테고리의 내역을 모두 `newCategory`로 옮긴다. 카테고리를 지울 때 쓴다.
+    func moveTransactions(from categoryID: TransactionCategory.ID, to newCategory: TransactionCategory) {
+        self.transactions = self.transactions.map { transaction in
+            guard transaction.category.id == categoryID else {
+                return transaction
+            }
+
+            return Transaction(
+                id: transaction.id,
+                category: newCategory,
+                amount: transaction.amount,
+                content: transaction.content,
+                date: transaction.date
+            )
         }
     }
 }
