@@ -1,3 +1,5 @@
+import Foundation
+
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -11,6 +13,7 @@ import TransactionDataProvider
 import TransactionDomain
 import UserDataProvider
 import UserDomain
+import ShouldIBuyCreateFeature
 
 extension DIContainer {
 
@@ -29,9 +32,14 @@ extension DIContainer {
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository()
-        let profileRepository = InMemoryUserProfileRepository()
+        // 로그인 연동 전에는 샘플 프로필을 현재 사용자로 사용한다.
+        let currentUser = UserProfile(id: UUID().uuidString, nickname: "나", imageURL: nil)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository(currentUserID: currentUser.id)
+        let profileRepository = InMemoryUserProfileRepository(
+            profiles: InMemoryUserProfileRepository.sampleProfiles + [currentUser]
+        )
 
+        self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
@@ -60,6 +68,16 @@ extension DIContainer {
             LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
+        self.register((any FetchMyGroupsUseCase).self) { container in
+            FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        }
+
+        self.register((any FetchProductPreviewUseCase).self) { container in
+            FetchProductPreviewUseCaseImpl(repository: container.resolve((any ProductPreviewRepository).self))
+        }
+        self.register((any CreateShouldIBuyUseCase).self) { container in
+            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
@@ -78,6 +96,11 @@ extension DIContainer {
             )
         }
 
+        self.register(ShouldIBuyViewModel.self) { container in
+            ShouldIBuyViewModel(fetchMyGroups: container.resolve((any FetchMyGroupsUseCase).self),
+                                createShouldIBuy: container.resolve((any CreateShouldIBuyUseCase).self),
+                                fetchPreview: container.resolve((any FetchProductPreviewUseCase).self))
+        }
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
                 observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),

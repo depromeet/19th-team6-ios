@@ -13,6 +13,7 @@ let project = Project.app(
         .module(.budgetDataProvider),
         .module(.network),
         .module(.groupHomeFeature),
+        .module(.shouldIBuyCreateFeature),
         .module(.shouldIBuyFeature),
         .module(.groupDomain),
         .module(.shouldIBuyDomain),

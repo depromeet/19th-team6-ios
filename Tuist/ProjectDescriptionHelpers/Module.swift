@@ -31,6 +31,8 @@ public enum Module: String {
 
     /// 그룹 홈 화면을 담는 기능 모듈.
     case groupHomeFeature = "GroupHomeFeature"
+    /// 투표 작성 화면을 제공한다.
+    case shouldIBuyCreateFeature = "ShouldIBuyCreateFeature"
 
     /// 살까말까 상세 화면을 담는 기능 모듈.
     case shouldIBuyFeature = "ShouldIBuyFeature"
@@ -65,7 +67,7 @@ public enum Module: String {
         switch self {
         case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
+        case .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature:
             "Feature"
         case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
             "DataProvider"

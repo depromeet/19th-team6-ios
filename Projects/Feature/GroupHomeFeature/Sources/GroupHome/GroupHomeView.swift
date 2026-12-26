@@ -12,9 +12,12 @@ public struct GroupHomeView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
-    /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel) {
+    /// 작성 버튼을 누르면 상위 화면에 알린다.
+    private let onCreate: () -> Void
+
+    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
         self.viewModel = viewModel
+        self.onCreate = onCreate
     }
 
     /// 뷰 본문.
@@ -44,7 +47,7 @@ public struct GroupHomeView: View {
                 .padding(.horizontal, .s20)
                 .padding(.top, .s8)
                 .padding(.bottom, .s12)
-            ShouldIBuyCardView(viewModel: self.viewModel)
+            ShouldIBuyCardView(viewModel: self.viewModel, onCreate: self.onCreate)
         }
         .padding(.top, .s12)
         .padding(.bottom, .s8)

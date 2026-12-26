@@ -51,6 +51,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 지갑 (흰 채움이 있어 색이 고정된다).
     case wallet = "ui_wallet"
 
+    /// 투표 마감시간.
+    case deadline = "ui_deadline"
+
     /// 통계.
     case reportLine = "ui_report_line"
 
