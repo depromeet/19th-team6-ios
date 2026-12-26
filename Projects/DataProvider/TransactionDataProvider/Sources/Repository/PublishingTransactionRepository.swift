@@ -6,7 +6,7 @@ import TransactionDomain
 
 // MARK: - PublishingTransactionRepository
 
-/// 받은 달의 내역을 들고 있다가 구독한 곳에 내보내는 구현.
+/// 받은 달의 내역을 들고 있다가, 바뀌면 구독한 곳에 내보내는 구현. 무엇이 바뀔 때 어떤 값을 내보낼지는 여기서만 정한다.
 /// 가져오고 저장하는 일은 `TransactionDataSource`에 맡긴다. 여러 화면이 같은 내역을 보도록 App이 하나만 만든다.
 public actor PublishingTransactionRepository {
 
@@ -52,8 +52,17 @@ extension PublishingTransactionRepository: TransactionRepository {
         try await self.dataSource.fetchMonthlyTransactions(year: year, month: month)
     }
 
-    public func add(_ transaction: Transaction) async throws {
-        try await self.dataSource.add(transaction)
+    public func add(
+        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
+    ) async throws {
+        let added = try await self.dataSource.add(transactions)
+
+        var transactionsByMonth = self.transactionsByMonth.value
+        for transaction in added {
+            // 안 받은 달은 건너뛴다. 그 달을 불러올 때 같이 온다.
+            transactionsByMonth[YearMonth(containing: transaction.date)]?.append(transaction)
+        }
+        self.transactionsByMonth.send(transactionsByMonth)
     }
 
     public func update(_ transaction: Transaction) async throws {

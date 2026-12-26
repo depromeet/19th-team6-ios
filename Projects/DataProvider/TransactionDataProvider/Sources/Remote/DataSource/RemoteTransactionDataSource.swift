@@ -28,8 +28,10 @@ extension RemoteTransactionDataSource: TransactionDataSource {
         return try response.transactions.map { try $0.toDomain() }
     }
 
-    public func add(_: Transaction) async throws {
-        // TODO: 내역 추가 화면을 서버에 연결할 때 `POST /api/v1/transactions`로 구현한다.
+    public func add(
+        _: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
+    ) async throws -> [Transaction] {
+        // TODO: 내역 추가 화면을 서버에 연결할 때 `POST /api/v1/transactions/bulk`로 구현한다.
         throw TransactionRemoteError.notImplemented
     }
 

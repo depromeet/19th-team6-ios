@@ -1,4 +1,5 @@
 import Combine
+import Foundation
 
 // MARK: - TransactionRepository
 
@@ -14,8 +15,11 @@ public protocol TransactionRepository: Sendable {
     /// `year`년 `month`월의 내역을 가져와 바로 돌려준다. 구독한 곳에는 알리지 않는다.
     func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction]
 
-    /// 내역 한 건을 추가한다.
-    func add(_ transaction: Transaction) async throws
+    /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
+    /// - Parameter transactions: 저장하기 전의 내역. `id`는 저장할 때 붙으므로 아직 없고, 구독으로 받는 내역에는 들어 있다.
+    func add(
+        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
+    ) async throws
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
     func update(_ transaction: Transaction) async throws

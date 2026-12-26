@@ -115,8 +115,23 @@ extension MockTransactionDataSource: TransactionDataSource {
         }
     }
 
-    public func add(_ transaction: Transaction) async throws {
-        self.transactions.append(transaction)
+    public func add(
+        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
+    ) async throws -> [Transaction] {
+        // 서버처럼 저장할 때 `id`를 붙인다.
+        let firstID = (self.transactions.map(\.id).max() ?? 0) + 1
+        let added = transactions.enumerated().map { offset, transaction in
+            Transaction(
+                id: firstID + Int64(offset),
+                category: transaction.category,
+                amount: transaction.amount,
+                content: transaction.content,
+                date: transaction.date
+            )
+        }
+        self.transactions += added
+
+        return added
     }
 
     public func update(_ transaction: Transaction) async throws {
