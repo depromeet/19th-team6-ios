@@ -171,7 +171,7 @@ private enum Constants {
     static let moreTapSize: CGFloat = 32
     static let badgeSize = CGSize(width: 24, height: 16)
     static let badgeBorderWidth: CGFloat = 2
-    static let badgeOverhang: CGFloat = 10
+    static let badgeOverhang: CGFloat = 8
     static let photoSize: CGFloat = 72
     static let borderWidth: CGFloat = 1
 
