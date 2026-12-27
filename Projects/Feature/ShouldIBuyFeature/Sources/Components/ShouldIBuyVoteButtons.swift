@@ -97,7 +97,7 @@ private extension ShouldIBuyVoteButtons {
     VStack(spacing: .s16) {
         ShouldIBuyVoteButtons(
             vote: Vote(
-                kind: .single(.init(id: "a", price: 10000, imageURLs: [], link: nil)),
+                kind: .single(.init(id: 0, price: 10000, imageURLs: [], link: nil)),
                 counts: [.buy: 3, .notBuy: 1],
                 closesAt: .now,
                 decision: nil
@@ -107,8 +107,8 @@ private extension ShouldIBuyVoteButtons {
         ShouldIBuyVoteButtons(
             vote: Vote(
                 kind: .choice([
-                    .init(id: "a", price: 10000, imageURLs: [], link: nil),
-                    .init(id: "b", price: 20000, imageURLs: [], link: nil)
+                    .init(id: 0, price: 10000, imageURLs: [], link: nil),
+                    .init(id: 1, price: 20000, imageURLs: [], link: nil)
                 ]),
                 counts: [:],
                 closesAt: .now,

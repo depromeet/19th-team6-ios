@@ -11,8 +11,6 @@ import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
 import TransactionDomain
-import UserDataProvider
-import UserDomain
 
 extension DIContainer {
 
@@ -24,7 +22,7 @@ extension DIContainer {
     }
 
     /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
-    /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
+    /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까는 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
         let transactionRepository = PublishingTransactionRepository(
@@ -34,14 +32,12 @@ extension DIContainer {
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
-        let profileRepository = InMemoryUserProfileRepository()
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
-        self.register((any UserProfileRepository).self) { _ in profileRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -83,10 +79,6 @@ extension DIContainer {
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
-
-        self.register((any FetchUserProfilesUseCase).self) { container in
-            FetchUserProfilesUseCaseImpl(repository: container.resolve((any UserProfileRepository).self))
-        }
     }
 
     /// 화면 상태를 등록한다.
@@ -103,7 +95,6 @@ extension DIContainer {
             GroupHomeViewModel(
                 observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummariesUseCase: container.resolve((any LoadVotingSummariesUseCase).self),
-                fetchUserProfilesUseCase: container.resolve((any FetchUserProfilesUseCase).self),
                 voteUseCase: container.resolve((any VoteUseCase).self)
             )
         }

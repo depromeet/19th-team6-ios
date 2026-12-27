@@ -1,0 +1,119 @@
+import Combine
+import Foundation
+
+import ShouldIBuyDomain
+
+// MARK: - InMemoryShouldIBuyRepository
+
+/// 살까말까 목록을 메모리에 들고 있는 저장소. 데모에서 쓴다.
+///
+/// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
+/// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
+public actor InMemoryShouldIBuyRepository {
+
+    /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
+    private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
+
+    /// 샘플을 들고 시작한다.
+    public init() {
+        self.init(summaries: Self.sampleSummaries)
+    }
+
+    /// 처음 목록을 받아 만든다.
+    public init(summaries: [ShouldIBuySummary]) {
+        self.subject = CurrentValueSubject(summaries)
+    }
+
+    /// 내 표를 `newChoice`로 옮기고, 바뀐 목록을 내보낸다. `nil`이면 표를 뺀다. 없거나 마감한 살까말까면 오류를 던진다.
+    private func updateMyChoice(id: ShouldIBuy.ID, to newChoice: Vote.Choice?) throws {
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        let vote = summary.shouldIBuy.vote
+        guard !vote.isClosed(at: Date()) else {
+            throw InMemoryShouldIBuyRepositoryError.closed(id: id)
+        }
+
+        guard newChoice != summary.myChoice else { return }
+
+        var counts = vote.counts
+        if let oldChoice = summary.myChoice {
+            counts[oldChoice, default: 0] -= 1
+        }
+        if let newChoice {
+            counts[newChoice, default: 0] += 1
+        }
+        self.replace(
+            at: index,
+            vote: Vote(kind: vote.kind, counts: counts, closesAt: vote.closesAt, decision: vote.decision),
+            myChoice: newChoice,
+            commentCount: summary.commentCount
+        )
+    }
+
+    /// 투표, 내 선택, 댓글 수를 새 값으로 바꾼 살까말까를 그 자리에 넣고, 바뀐 목록을 내보낸다.
+    private func replace(at index: Int, vote: Vote, myChoice: Vote.Choice?, commentCount: Int) {
+        let summary = self.subject.value[index]
+        let shouldIBuy = summary.shouldIBuy
+        self.subject.value[index] = ShouldIBuySummary(
+            shouldIBuy: ShouldIBuy(
+                id: shouldIBuy.id,
+                author: shouldIBuy.author,
+                title: shouldIBuy.title,
+                content: shouldIBuy.content,
+                vote: vote
+            ),
+            isMine: summary.isMine,
+            myChoice: myChoice,
+            commentCount: commentCount
+        )
+    }
+
+    /// 목록에서 살까말까의 위치. 없으면 오류를 던진다.
+    private func index(of id: ShouldIBuy.ID) throws -> Int {
+        guard let index = self.subject.value.firstIndex(where: { $0.shouldIBuy.id == id }) else {
+            throw InMemoryShouldIBuyRepositoryError.notFound(id: id)
+        }
+
+        return index
+    }
+}
+
+// MARK: - ShouldIBuyRepository
+
+extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
+
+    /// 투표 중인 글만 골라 목록을 구독한다. 서버가 투표 중인 목록만 주는 일을 흉내 낸다. 지금 목록을 바로 받고, 그 뒤로는 바뀔 때마다 받는다.
+    public nonisolated func summariesPublisher() -> AnyPublisher<[ShouldIBuySummary], Never> {
+        self.subject
+            .map { summaries in
+                let now = Date()
+                return summaries.filter { !$0.shouldIBuy.vote.isClosed(at: now) }
+            }
+            .eraseToAnyPublisher()
+    }
+
+    /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
+    public func loadSummaries() async throws {}
+
+    /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.
+    public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
+        try self.updateMyChoice(id: id, to: choice)
+    }
+
+    /// 내 표를 뺀다. 투표 전이면 아무 일도 하지 않는다.
+    public func cancelVote(id: ShouldIBuy.ID) async throws {
+        try self.updateMyChoice(id: id, to: nil)
+    }
+}
+
+// MARK: - InMemoryShouldIBuyRepositoryError
+
+/// 메모리 저장소가 던지는 오류.
+enum InMemoryShouldIBuyRepositoryError: Error {
+
+    /// 저장소에 없는 살까말까다.
+    case notFound(id: ShouldIBuy.ID)
+
+    /// 이미 마감한 살까말까다.
+    case closed(id: ShouldIBuy.ID)
+}

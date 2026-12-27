@@ -6,7 +6,7 @@ import Foundation
 public struct UserProfile: Identifiable, Equatable, Sendable {
 
     /// 사용자 ID.
-    public let id: String
+    public let id: Int64
 
     /// 닉네임.
     public let nickname: String
@@ -15,7 +15,7 @@ public struct UserProfile: Identifiable, Equatable, Sendable {
     public let imageURL: URL?
 
     /// 프로필을 만든다.
-    public init(id: String, nickname: String, imageURL: URL?) {
+    public init(id: Int64, nickname: String, imageURL: URL?) {
         self.id = id
         self.nickname = nickname
         self.imageURL = imageURL

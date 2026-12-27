@@ -134,13 +134,13 @@ struct ShouldIBuyCardView: View {
 
     /// 작성자, 댓글 수.
     private func header(_ summary: ShouldIBuySummary) -> some View {
-        let profile = self.viewModel.profiles[summary.shouldIBuy.authorID]
+        let author = summary.shouldIBuy.author
 
         return HStack(spacing: .s8) {
-            RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
+            RemoteImageView(url: author.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
-            Text(profile?.nickname ?? " ")
+            Text(author.nickname)
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)
@@ -156,15 +156,17 @@ struct ShouldIBuyCardView: View {
         }
     }
 
-    /// 제목, 본문, 가격. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
+    /// 제목, 본문, 가격. 본문이 없으면 그 줄은 빠진다. A/B 투표는 가격을 이미지 아래에 보여 주므로 여기서는 뺀다.
     private func info(_ shouldIBuy: ShouldIBuy) -> some View {
         VStack(alignment: .leading, spacing: .s4) {
             Text(shouldIBuy.title)
                 .typography(.body2, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
-            Text(shouldIBuy.content)
-                .typography(.caption1)
-                .foregroundStyle(.textIconSecondary)
+            if let content = shouldIBuy.content {
+                Text(content)
+                    .typography(.caption1)
+                    .foregroundStyle(.textIconSecondary)
+            }
             if case let .single(product) = shouldIBuy.vote.kind {
                 self.priceText(product.price)
                     .padding(.top, .s4)
