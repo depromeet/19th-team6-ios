@@ -17,7 +17,11 @@ enum LedgerPolicy {
     static let maximumAmount = 99_999_999
 
     /// 고를 수 있는 가장 이른 날. 최소 지원 연도 1월 1일 0시다.
-    static var firstSupportedDay: Date? {
-        Calendar.gregorian.date(from: DateComponents(year: self.minimumSupportedYear, month: 1, day: 1))
-    }
+    static let firstSupportedDay: Date = {
+        guard let day = YearMonth(year: minimumSupportedYear, month: 1).firstDay else {
+            preconditionFailure("최소 지원 연도로 날짜를 만들 수 없습니다: \(minimumSupportedYear)년")
+        }
+
+        return day
+    }()
 }

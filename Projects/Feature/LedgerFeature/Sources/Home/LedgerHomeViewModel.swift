@@ -22,16 +22,10 @@ public final class LedgerHomeViewModel {
     /// 오늘(0시). 미래 날짜를 가리는 기준이다. 날짜가 바뀌면 `updateToday(now:)`로 갱신한다.
     private(set) var today: Date
 
-    /// 고를 수 있는 가장 이른 날(최소 지원 연도 1월 1일 0시). 이보다 앞 날짜는 고를 수 없다.
-    private let firstSupportedDay: Date
-
     /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
     private(set) var pageableWeekStarts: [Date]
 
     // MARK: 캘린더
-
-    /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
-    private(set) var isExpanded = false
 
     /// 지금까지 불러온 날짜별 요약과 달성 여부. 키는 그날 0시다. 아직 못 불러온 날은 없다.
     private(set) var achievementByDate: [Date: DailyAchievement] = [:]
@@ -69,11 +63,9 @@ public final class LedgerHomeViewModel {
         self.loadMonthlyTransactionsUseCase = loadMonthlyTransactionsUseCase
 
         let today = Calendar.gregorian.startOfDay(for: now)
-        let firstSupportedDay = LedgerPolicy.firstSupportedDay ?? today
         self.today = today
         self.selectedDate = today
-        self.firstSupportedDay = firstSupportedDay
-        self.pageableWeekStarts = Self.weekStarts(from: firstSupportedDay, to: today)
+        self.pageableWeekStarts = Self.weekStarts(from: LedgerPolicy.firstSupportedDay, to: today)
     }
 
     /// `start`가 있는 주부터 `end`가 있는 주까지 각 주의 일요일(0시).
@@ -123,7 +115,7 @@ extension LedgerHomeViewModel {
         }
 
         self.today = today
-        self.pageableWeekStarts = Self.weekStarts(from: self.firstSupportedDay, to: today)
+        self.pageableWeekStarts = Self.weekStarts(from: LedgerPolicy.firstSupportedDay, to: today)
     }
 }
 
@@ -131,16 +123,9 @@ extension LedgerHomeViewModel {
 
 extension LedgerHomeViewModel {
 
-    /// 캘린더에 그릴 주들. 한 주는 일요일부터 토요일까지 7칸이다.
-    /// - 접었을 때: 선택 날짜가 있는 주 하나. 앞뒤 달 날짜까지 7칸을 모두 채운다.
-    /// - 펼쳤을 때: 그 달의 모든 주. 그 달이 아닌 칸은 `nil`이고, 뷰가 빈칸으로 그린다.
-    ///   `nil`은 펼쳤을 때만 생긴다.
-    var visibleWeeks: [[Date?]] {
-        guard self.isExpanded else {
-            return [MonthGrid.week(containing: self.selectedDate)]
-        }
-
-        return MonthGrid(year: self.displayedYear, month: self.displayedMonth).weeks
+    /// 선택 날짜가 있는 달의 모든 주. 펼친 캘린더가 그린다. 한 주는 일요일부터 토요일까지 7칸이고, 그 달이 아닌 칸은 `nil`이다.
+    var weeksOfDisplayedMonth: [[Date?]] {
+        MonthGrid(year: self.displayedYear, month: self.displayedMonth).weeks
     }
 
     /// 선택 날짜가 있는 주의 일요일(0시).
@@ -185,14 +170,14 @@ extension LedgerHomeViewModel {
             return
         }
 
-        self.selectedDate = min(max(moved, self.firstSupportedDay), self.today)
+        self.selectedDate = min(max(moved, LedgerPolicy.firstSupportedDay), self.today)
         await self.loadIfNeeded()
     }
 
     /// `date`를 선택 날짜로 바꾼다. 미래 날짜와 최소 지원 연도 이전 날짜는 고를 수 없다.
     public func selectDate(_ date: Date) async {
         guard !self.isFuture(date),
-              date >= self.firstSupportedDay,
+              date >= LedgerPolicy.firstSupportedDay,
               !Calendar.gregorian.isDate(date, inSameDayAs: self.selectedDate) else {
             return
         }
@@ -208,11 +193,6 @@ extension LedgerHomeViewModel {
         } else if let firstDay = YearMonth(containing: date).firstDay {
             await self.selectDate(firstDay)
         }
-    }
-
-    /// 캘린더를 펼치거나 접는다.
-    func toggleExpansion() {
-        self.isExpanded.toggle()
     }
 
     /// `months` 중 아직 못 불러온 달의 달성 결과를 불러온다.

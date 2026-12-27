@@ -11,6 +11,9 @@ struct HomeCalendarCard: View {
     /// 홈 상태.
     let viewModel: LedgerHomeViewModel
 
+    /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
+    @State private var isExpanded = false
+
     /// 접힌 캘린더가 지금 보여 주는 주의 일요일. 스크롤이 멈추면 이 주로 선택 날짜를 옮긴다.
     @State private var scrolledWeekStart: Date?
 
@@ -37,8 +40,8 @@ struct HomeCalendarCard: View {
                     }
                 }
 
-                if self.viewModel.isExpanded {
-                    ForEach(Array(self.viewModel.visibleWeeks.enumerated()), id: \.offset) { _, week in
+                if self.isExpanded {
+                    ForEach(Array(self.viewModel.weeksOfDisplayedMonth.enumerated()), id: \.offset) { _, week in
                         self.weekRow(week)
                     }
                 } else {
@@ -48,12 +51,12 @@ struct HomeCalendarCard: View {
 
             Button {
                 withAnimation(Motion.expand.animation(reduceMotion: self.reduceMotion)) {
-                    self.viewModel.toggleExpansion()
+                    self.isExpanded.toggle()
                 }
             } label: {
                 IconView(.chevronDown, size: .s20)
                     .foregroundStyle(.textIconTertiary)
-                    .rotationEffect(.degrees(self.viewModel.isExpanded ? Constant.Layout.expandedChevronRotation : 0))
+                    .rotationEffect(.degrees(self.isExpanded ? Constant.Layout.expandedChevronRotation : 0))
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
             }
@@ -93,7 +96,7 @@ struct HomeCalendarCard: View {
 
             Spacer()
 
-            if !self.viewModel.isExpanded {
+            if !self.isExpanded {
                 HStack(spacing: .s16) {
                     Button {
                         self.scrollWeek(by: -1)
