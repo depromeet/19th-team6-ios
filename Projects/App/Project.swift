@@ -5,6 +5,7 @@ let project = Project.app(
     name: "MoongChi",
     bundleId: "com.dpm19th6team.moongchi",
     dependencies: [
+        .module(.network),
         .module(.ledgerFeature),
         .module(.designSystem),
         .module(.transactionDomain),
