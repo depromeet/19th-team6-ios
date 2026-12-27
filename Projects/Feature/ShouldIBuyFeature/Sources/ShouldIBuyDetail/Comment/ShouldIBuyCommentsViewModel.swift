@@ -131,22 +131,18 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 지운다. 지워지면 목록에서 빼고, 실패하면 목록을 그대로 둔다. 불러온 목록에 없으면 아무것도 하지 않는다.
+    /// 내 댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
-        guard let comments = self.loadState.value, comments.contains(where: { $0.id == commentID }) else { return }
-
-        // TODO: 낙관적 업데이트가 필요하다. 지금은 서버 응답이 와야 목록과 댓글 수에서 빠진다.
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
+
+            guard let comments = self.loadState.value else { return }
+
+            self.loadState.receive(comments.filter { $0.id != commentID })
         } catch {
-            // TODO: 실패 안내 디자인이 정해지면 삭제 실패를 토스트로 알린다. 지금은 실패를 버리고 목록을 그대로 둔다.
-            return
+            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+            print("댓글을 지우지 못했다")
         }
-
-        // 기다리는 동안 목록이 바뀌었을 수 있어 지금 목록에서 뺀다.
-        guard let latestComments = self.loadState.value else { return }
-
-        self.loadState.receive(latestComments.filter { $0.id != commentID })
     }
 }
 
