@@ -147,7 +147,7 @@ feat/#3-something-happened
 - 새 뷰나 함수를 만들기 전에 DesignSystem과 FeatureUtils에 같은 것이 있는지 본다. 예: `AmountFormat`, `DashedDivider`, `ReceiptShape`.
 - 두 기능 이상에서 쓸 뷰는 공용 모듈로 옮긴다.
 - DesignSystem 컴포넌트는 기능의 정책을 모른다. 사/사지마를 보일지 A/B를 보일지는 기능 쪽에서 정해서 넘긴다.
-- 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다.
+- 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다. 작은 아이콘은 누르기 어려워 `IconButton`이 자리는 24로 두고 눌리는 영역만 넓힌다.
 
 ## 뷰 상수
 

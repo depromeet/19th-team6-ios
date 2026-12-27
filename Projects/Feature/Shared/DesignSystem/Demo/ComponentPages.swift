@@ -46,7 +46,7 @@ struct ButtonPage: View {
             DemoSection(title: "icon_button") {
                 HStack(spacing: .s16) {
                     IconButton(.close, accessibilityLabel: "닫기") {}
-                    IconButton(.more, size: .small, accessibilityLabel: "더보기") {}
+                    IconButton(.more, touchSize: .small, accessibilityLabel: "더보기") {}
                 }
             }
         }

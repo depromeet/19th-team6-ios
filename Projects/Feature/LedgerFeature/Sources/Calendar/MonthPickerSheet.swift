@@ -73,7 +73,7 @@ struct MonthPickerSheet: View {
 
             Spacer()
 
-            IconButton(.close, size: .small, accessibilityLabel: "닫기") {
+            IconButton(.close, touchSize: .small, accessibilityLabel: "닫기") {
                 self.dismiss()
             }
         }

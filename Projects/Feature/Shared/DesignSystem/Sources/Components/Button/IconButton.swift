@@ -2,28 +2,28 @@ import SwiftUI
 
 // MARK: - IconButton
 
-/// Figma `icon_button`. 아이콘만 있는 버튼.
+/// Figma `icon_button`. 아이콘만 있는 버튼. 자리는 아이콘 크기인 24pt만 차지하고, 눌리는 영역만 사방으로 더 넓다.
 ///
 /// ```swift
 /// IconButton(.close, accessibilityLabel: "닫기") { dismiss() }
 /// ```
 public struct IconButton: View {
 
-    /// Figma `Size` variant.
-    public enum Size: CaseIterable, Sendable {
+    /// 눌리는 영역의 크기. 자리와 아이콘 크기는 바뀌지 않는다.
+    public enum TouchSize: CaseIterable, Sendable {
 
-        /// 44pt 터치 영역.
+        /// 지름 44pt.
         case large
 
-        /// 32pt 터치 영역.
+        /// 지름 32pt. 옆에 다른 버튼이 가까이 있을 때 쓴다.
         case small
     }
 
     /// 그릴 아이콘.
     private let icon: Icon
 
-    /// 크기.
-    private let size: Size
+    /// 눌리는 영역의 크기.
+    private let touchSize: TouchSize
 
     /// VoiceOver가 읽을 이름.
     private let accessibilityLabel: String
@@ -32,9 +32,9 @@ public struct IconButton: View {
     private let action: () -> Void
 
     /// 아이콘 버튼을 만든다. 아이콘만 있으므로 VoiceOver 이름을 꼭 받는다.
-    public init(_ icon: Icon, size: Size = .large, accessibilityLabel: String, action: @escaping () -> Void) {
+    public init(_ icon: Icon, touchSize: TouchSize = .large, accessibilityLabel: String, action: @escaping () -> Void) {
         self.icon = icon
-        self.size = size
+        self.touchSize = touchSize
         self.accessibilityLabel = accessibilityLabel
         self.action = action
     }
@@ -43,7 +43,7 @@ public struct IconButton: View {
         Button(action: self.action) {
             IconView(self.icon, size: .s24)
         }
-        .buttonStyle(IconButtonStyle(diameter: self.size == .large ? 44 : 32))
+        .buttonStyle(IconButtonStyle(touchDiameter: self.touchSize == .large ? 44 : 32))
         .accessibilityLabel(self.accessibilityLabel)
     }
 }
@@ -53,14 +53,16 @@ public struct IconButton: View {
 /// `IconButton`의 모양.
 private struct IconButtonStyle: ButtonStyle {
 
-    /// 원의 지름.
-    let diameter: CGFloat
+    /// 눌리는 원의 지름.
+    let touchDiameter: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(.textIconPrimaryBk)
-            .frame(width: self.diameter, height: self.diameter)
+            .frame(width: self.touchDiameter, height: self.touchDiameter)
             .contentShape(Circle())
+            // 눌리는 영역은 그대로 두고 자리만 아이콘 크기로 되돌린다.
+            .padding((IconSize.s24.points - self.touchDiameter) / 2)
             .dsPressEffect(isPressed: configuration.isPressed)
     }
 }
@@ -103,6 +105,6 @@ public struct GlassAddButton: View {
 #Preview {
     HStack(spacing: .s16) {
         IconButton(.close, accessibilityLabel: "닫기") {}
-        IconButton(.more, size: .small, accessibilityLabel: "더보기") {}
+        IconButton(.more, touchSize: .small, accessibilityLabel: "더보기") {}
     }
 }
