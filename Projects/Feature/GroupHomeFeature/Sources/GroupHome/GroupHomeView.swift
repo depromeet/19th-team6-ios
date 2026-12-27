@@ -82,7 +82,7 @@ public struct GroupHomeView: View {
         Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
     }
 
-    /// 탭 이름. 글이 없거나 받아 오기 전이면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
     private func tabTitle(_ tab: ShouldIBuyTab) -> String {
         let name = switch tab {
         case .group: "그룹"
@@ -93,20 +93,38 @@ public struct GroupHomeView: View {
         return "\(name) \(count.formatted())"
     }
 
-    /// 탭 아래 영역. 목록을 받아 오기 전이면 비워 둔다.
+    /// 탭 아래 영역. 목록의 상태에 따라 통째로 바뀐다.
     @ViewBuilder
     private var content: some View {
-        if let summaries = self.viewModel.summaries {
-            self.scrollContent(summaries).refreshable { await self.viewModel.reload() }
-        } else if self.viewModel.loadState.isFailed {
-            Spacer()
-            Button("목록 다시 불러오기") { Task { await self.viewModel.reload() } }
-            Spacer()
-        } else {
-            Spacer()
-            ProgressView()
-            Spacer()
+        switch self.viewModel.loadState {
+        case .loading:
+            self.loadingView
+        case let .loaded(summaries):
+            self.scrollContent(summaries)
+                .refreshable { await self.viewModel.reload() }
+        case .failed:
+            self.failureView
         }
+    }
+
+    /// 목록을 처음 불러오는 동안 보이는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 목록을 받지 못했을 때 보이는 문구와 새로고침 버튼.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.reload() }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 고른 탭의 살까말까 카드다.
