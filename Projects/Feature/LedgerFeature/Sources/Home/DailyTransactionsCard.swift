@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 import DesignSystem
@@ -6,9 +7,12 @@ import TransactionDomain
 
 // MARK: - DailyTransactionsCard
 
-/// 선택 날짜의 지출 합계와 내역 목록. 수입은 절취선 아래 따로 구역을 두고 합계에는 더하지 않는다.
+/// 선택 날짜와 그날 지출 합계, 내역 목록. 수입은 절취선 아래 따로 구역을 두고 합계에는 더하지 않는다.
 /// 수입만 있는 날은 지출 목록 구역 없이 합계 바로 아래에 수입 구역이 온다.
 struct DailyTransactionsCard: View {
+
+    /// 선택 날짜. 카드 제목으로 보여 준다.
+    let date: Date
 
     /// 그날 내역을 어디까지 불러왔는지와 불러온 내역. `loaded`가 아니면 합계와 목록 대신 안내 문구를 보여 준다.
     let loadState: LoadState<(expenses: [TransactionDomain.Transaction], incomes: [TransactionDomain.Transaction])>
@@ -18,7 +22,7 @@ struct DailyTransactionsCard: View {
 
     var body: some View {
         ReceiptCard {
-            self.head(title: "일일 지출 내역", amount: self.totalExpenseText)
+            self.head
 
             switch self.loadState {
             case .loading:
@@ -35,10 +39,7 @@ struct DailyTransactionsCard: View {
                 }
 
                 if !incomes.isEmpty {
-                    VStack(spacing: 0) {
-                        self.head(title: "수입", amount: nil)
-                        self.rows(incomes)
-                    }
+                    self.rows(incomes)
                 }
             }
         }
@@ -55,23 +56,23 @@ struct DailyTransactionsCard: View {
         return "\(AmountFormat.expense(totalExpense))원"
     }
 
-    /// 구역 제목 줄. `amount`가 있으면 오른쪽에 붙인다.
-    private func head(title: String, amount: String?) -> some View {
+    /// 카드 맨 위의 선택 날짜와 지출 합계.
+    private var head: some View {
         HStack {
-            Text(title)
-                .typography(.body3, weight: .semibold)
+            Text(LedgerDateFormat.day(self.date))
+                .typography(.body3, weight: .medium)
 
             Spacer()
 
-            if let amount {
-                Text(amount)
-                    .typography(.body3, weight: .semibold)
+            if let totalExpenseText = self.totalExpenseText {
+                Text(totalExpenseText)
+                    .typography(.body2, weight: .semibold)
             }
         }
         .foregroundStyle(.textIconPrimaryBk)
         .padding(.horizontal, .s16)
         .padding(.top, .s16)
-        .padding(.bottom, .s8)
+        .padding(.bottom, .s4)
     }
 
     /// 내역이 없을 때 안내.
@@ -92,19 +93,18 @@ struct DailyTransactionsCard: View {
 
     /// 내역 줄들.
     private func rows(_ items: [TransactionDomain.Transaction]) -> some View {
-        VStack(spacing: .s12) {
+        VStack(spacing: .s20) {
             ForEach(items) { item in
                 TransactionRow(item: item)
             }
         }
-        .padding(.horizontal, .s16)
-        .padding(.vertical, .s8)
+        .padding(.s16)
     }
 }
 
 // MARK: - TransactionRow
 
-/// 내역 한 줄. 카테고리 아이콘, 내용, 금액.
+/// 내역 한 줄. 카테고리 아이콘, 내용과 카테고리 이름, 금액.
 private struct TransactionRow: View {
 
     /// 그릴 내역. SwiftUI에도 `Transaction`이 있어 모듈 이름을 붙인다.
@@ -114,21 +114,29 @@ private struct TransactionRow: View {
         HStack(spacing: .s12) {
             IconView(CategoryIcon(iconKey: self.item.category.iconKey), size: .s24)
                 .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(RoundedRectangle(cornerRadius: .r12).fill(.bgPrimary))
+                .background(Circle().fill(.bgPrimary))
 
-            Text(self.item.content)
-                .typography(.body3, weight: .medium)
-                .foregroundStyle(.textIconPrimaryBk)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(self.item.content)
+                    .typography(.body3, weight: .medium)
+                    .foregroundStyle(.textIconPrimaryBk)
+
+                Text(self.item.category.name)
+                    .typography(.caption2, weight: .medium)
+                    .foregroundStyle(.textIconTertiary)
+            }
+            .lineLimit(1)
 
             Spacer()
 
-            Text("\(self.item.category.type.amountSign)\(AmountFormat.number(self.item.amount))원")
-                .typography(.body3, weight: .semibold)
-                .foregroundStyle(self.item.category.type.amountColor)
+            HStack(spacing: .s4) {
+                Text("\(self.item.category.type.amountSign)\(AmountFormat.number(self.item.amount))원")
+                    .typography(.body3, weight: .semibold)
+                    .foregroundStyle(self.item.category.type.amountColor)
 
-            IconView(.chevronRight, size: .s16)
-                .foregroundStyle(.textIconTertiary)
+                IconView(.chevronRight, size: .s16)
+                    .foregroundStyle(.textIconTertiary)
+            }
         }
     }
 }

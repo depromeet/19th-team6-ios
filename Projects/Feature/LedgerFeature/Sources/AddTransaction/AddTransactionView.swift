@@ -112,7 +112,7 @@ private extension AddTransactionView {
                 }
                 .disabled(self.viewModel.isRecording)
 
-                Text(self.recordDateTitle)
+                Text(LedgerDateFormat.day(self.viewModel.recordDate))
                     .typography(.body2, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
                     .fixedSize()
@@ -132,14 +132,6 @@ private extension AddTransactionView {
             .disabled(self.viewModel.isRecording)
         }
         .dsGlassHidden()
-    }
-
-    /// 기록할 날짜 제목. 예: 2026년 11월 20일 → "11월 20일 (금)".
-    var recordDateTitle: String {
-        let calendar = Calendar.gregorian
-        let date = self.viewModel.recordDate
-        let weekday = MonthGrid.weekdaySymbols[calendar.component(.weekday, from: date) - 1]
-        return "\(calendar.component(.month, from: date))월 \(calendar.component(.day, from: date))일 (\(weekday))"
     }
 
     /// 입력한 게 있으면 확인을 받고, 없으면 바로 닫는다.
