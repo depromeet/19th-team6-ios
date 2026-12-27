@@ -14,8 +14,8 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
     /// 투표를 공개할 그룹과 커뮤니티 공개 여부.
     public let audience: VoteAudience
 
-    /// 올린 시각.
-    public let createdAt: Date
+    /// 올린 시각. 목록 응답에는 포함되지 않는다.
+    public let createdAt: Date?
 
     /// 제목.
     public let title: String
@@ -31,7 +31,7 @@ public struct ShouldIBuy: Identifiable, Equatable, Sendable {
         id: String,
         authorID: String,
         audience: VoteAudience,
-        createdAt: Date,
+        createdAt: Date?,
         title: String,
         content: String,
         vote: Vote

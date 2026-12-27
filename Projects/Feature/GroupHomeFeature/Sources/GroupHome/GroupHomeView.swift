@@ -29,15 +29,33 @@ public struct GroupHomeView: View {
                     .foregroundStyle(.textIconPrimaryBk)
                     .padding(.horizontal, .s16)
                     .frame(minHeight: Constants.titleHeight)
+                FilterTabs(selection: self.selectedTab, options: ShouldIBuyTab.allCases, title: self.tabTitle)
                 self.section
                     .padding(.bottom, .s24)
             }
         }
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
+        .refreshable { await self.viewModel.reload() }
         .task {
             await self.viewModel.loadIfNeeded()
         }
+    }
+
+    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
+    private var selectedTab: Binding<ShouldIBuyTab> {
+        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
+    }
+
+    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
+        let name = switch tab {
+        case .group: "그룹"
+        case .mine: "내 고민"
+        }
+        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else { return name }
+
+        return "\(name) \(count.formatted())"
     }
 
     /// 제목 줄과 살까말까 카드. 위에서 아래로 옅어지는 배경을 깐다.

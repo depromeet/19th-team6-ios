@@ -5,25 +5,26 @@ import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyRepository
 
-/// 살까말까 목록을 메모리에 들고 있는 저장소. 서버가 생기기 전까지 쓴다.
-/// 목록 하나를 원본으로 두고, 받아 오라는 요청이 오면 목록을 내보낸다.
-/// 투표나 취소가 오면 해당 살까말까만 바꿔 다시 내보낸다. 앱을 다시 켜면 처음 넣은 목록으로 돌아간다.
-///
-/// 서버를 흉내 내는 가짜다. 득표 집계, 한 사람 한 표 확인처럼 실제로는 서버가 할 일을 여기서 대신 한다.
-/// 앱 로직이 아니므로 다른 곳에서 이 계산을 가져다 쓰지 않는다.
+/// 그룹 카드와 내 고민을 같은 구독으로 전달한다. 데모에서는 서버 조회를 생략한다.
 public actor InMemoryShouldIBuyRepository {
 
     /// 새 글의 작성자로 사용할 현재 사용자 ID.
     private let currentUserID: String
 
-    /// 서버가 들고 있는 것처럼 두는 목록 원본. actor 안에서만 바꾼다.
-    private var summaries: [ShouldIBuySummary]
+    /// 그룹 탭의 데이터는 그대로 두고 내 글만 서버에서 가져온다.
+    private let loadMine: (@Sendable () async throws -> [ShouldIBuySummary])?
+    private(set) var refreshTask: Task<Void, Never>?
+    private var revision = 0
+    private var pendingIDs: Set<ShouldIBuy.ID> = []
+    private(set) var summaries: [ShouldIBuySummary]
 
     /// 목록을 구독하는 쪽에 내보내는 통로. 구독하기 전에 내보낸 목록은 받지 못한다.
     private nonisolated(unsafe) let subject = PassthroughSubject<[ShouldIBuySummary], Never>()
 
     /// 현재 사용자와 초기 목록을 받는다. 목록을 생략하면 샘플로 시작한다.
-    public init(currentUserID: String, summaries: [ShouldIBuySummary] = InMemoryShouldIBuyRepository.sampleSummaries) {
+    public init(currentUserID: String, summaries: [ShouldIBuySummary] = InMemoryShouldIBuyRepository.sampleSummaries,
+                loadMine: (@Sendable () async throws -> [ShouldIBuySummary])? = nil) {
+        self.loadMine = loadMine
         self.currentUserID = currentUserID
         self.summaries = summaries
     }
@@ -35,6 +36,7 @@ public actor InMemoryShouldIBuyRepository {
         }
 
         let summary = self.summaries[index]
+        guard !summary.isMine else { return }
         let newChoice = transform(summary.myChoice)
         guard newChoice != summary.myChoice else { return }
 
@@ -54,9 +56,9 @@ public actor InMemoryShouldIBuyRepository {
     }
 }
 
-// MARK: - ShouldIBuyRepository
+// MARK: - ShouldIBuyRepository, VoteCreationRepository
 
-extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
+extension InMemoryShouldIBuyRepository: ShouldIBuyRepository, VoteCreationRepository {
 
     /// 작성한 투표를 맨 앞에 넣고 구독자에게 알린다.
     public func create(_ submission: VoteSubmission) async throws {
@@ -74,8 +76,19 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
             content: submission.content,
             vote: Vote(kind: kind, counts: [:], closesAt: closesAt, decision: nil)
         )
-        self.summaries.insert(ShouldIBuySummary(shouldIBuy: post, myChoice: nil, commentCount: 0), at: 0)
+        self.insert(post)
+    }
+
+    /// 서버에서 등록한 글도 현재 홈 구독에 즉시 반영한다.
+    public func insert(_ post: ShouldIBuy) {
+        self.summaries.removeAll { $0.shouldIBuy.id == post.id }
+        self.summaries.insert(ShouldIBuySummary(shouldIBuy: post, isMine: true, myChoice: nil, commentCount: 0), at: 0)
         self.subject.send(self.summaries)
+        guard self.loadMine != nil else { return }
+        self.pendingIDs.insert(post.id)
+        // POST 성공과 후속 조회 실패를 구분한다. 실패한 조회 때문에 같은 글을 다시 올리지 않는다.
+        self.revision += 1
+        self.refreshTask = Task { try? await self.refreshMine() }
     }
 
     /// 목록을 구독한다. 받아 오거나 투표로 목록이 바뀔 때 받는다.
@@ -83,8 +96,27 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
         self.subject.eraseToAnyPublisher()
     }
 
-    /// 들고 있는 목록을 서버에서 받아 온 것처럼 내보낸다.
+    /// 기존 카드를 먼저 보여 주고 서버의 내 고민만 갱신한다.
     public func loadSummaries() async throws {
+        self.subject.send(self.summaries)
+        try await self.refreshMine()
+    }
+
+    /// 작성 전 시작한 조회가 늦게 도착해도 새 글을 지우지 않는다.
+    private func refreshMine() async throws {
+        guard let loadMine else { return }
+        self.revision += 1
+        let request = self.revision
+        let mine = try await loadMine()
+        guard request == self.revision else { return }
+
+        var seen = Set<ShouldIBuy.ID>()
+        let confirmed = mine.filter { $0.isMine && seen.insert($0.shouldIBuy.id).inserted }
+        self.pendingIDs.subtract(seen)
+        let pending = self.summaries
+            .filter { self.pendingIDs.contains($0.shouldIBuy.id) && !$0.shouldIBuy.vote.isClosed(at: Date()) }
+        let group = self.summaries.filter { !$0.isMine && !seen.contains($0.shouldIBuy.id) }
+        self.summaries = group + pending + confirmed
         self.subject.send(self.summaries)
     }
 

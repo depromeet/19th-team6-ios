@@ -16,7 +16,21 @@ public final class GroupHomeViewModel {
     var currentSummaryIndex = 0
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
-    private(set) var summaries: [ShouldIBuySummary]?
+    private var allSummaries: [ShouldIBuySummary]?
+    private(set) var selectedTab = ShouldIBuyTab.group
+
+    var summaries: [ShouldIBuySummary]? {
+        self.allSummaries?.filter(self.selectedTab.contains)
+    }
+
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.allSummaries?.count(where: tab.contains)
+    }
+
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.currentSummaryIndex = 0
+        self.selectedTab = tab
+    }
 
     /// 불러온 작성자 프로필. 사용자 ID로 찾는다.
     private(set) var profiles: [UserProfile.ID: UserProfile] = [:]
@@ -80,10 +94,10 @@ public final class GroupHomeViewModel {
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
     private func summariesDidChange(_ summaries: [ShouldIBuySummary]) {
-        if self.summaries?.first?.shouldIBuy.id != summaries.first?.shouldIBuy.id {
+        if self.summaries?.first?.shouldIBuy.id != summaries.first(where: self.selectedTab.contains)?.shouldIBuy.id {
             self.currentSummaryIndex = 0
         }
-        self.summaries = summaries
+        self.allSummaries = summaries
         self.loadAuthorProfiles(in: summaries)
     }
 
@@ -106,7 +120,7 @@ public final class GroupHomeViewModel {
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
-        guard let summary = self.summary(id: id) else { return }
+        guard let summary = self.summary(id: id), !summary.isMine else { return }
 
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
         try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)

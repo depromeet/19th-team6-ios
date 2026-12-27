@@ -43,7 +43,7 @@ struct ShouldIBuyCardView: View {
                 .padding(.top, .s12)
             // A/B 투표는 가격 줄이 없어 내용이 짧다. 버튼을 카드 아래에 붙여 단품 투표와 같은 자리에 둔다.
             Spacer(minLength: 0)
-            self.voteButtons(summary)
+            self.voteButtons(summary).disabled(summary.isMine)
                 .padding(.top, .s16)
         }
         .padding(.s16)
@@ -143,7 +143,7 @@ struct ShouldIBuyCardView: View {
             RemoteImageView(url: profile?.imageURL, placeholderIcon: .person)
                 .frame(width: Constants.avatarSize, height: Constants.avatarSize)
                 .clipShape(.circle)
-            Text(profile?.nickname ?? " ")
+            Text(summary.isMine ? "나" : (profile?.nickname ?? " "))
                 .typography(.body3, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryBk)
                 .lineLimit(1)
