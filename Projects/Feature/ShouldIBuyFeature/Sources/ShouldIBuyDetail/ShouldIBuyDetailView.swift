@@ -18,20 +18,19 @@ public struct ShouldIBuyDetailView: View {
 
     /// 뷰 본문.
     public var body: some View {
-        ScrollView {
+        Group {
             if let summary = self.viewModel.post.summary {
                 self.content(summary)
+            } else {
+                // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
+                Color.clear
             }
         }
-        .frame(maxWidth: .infinity)
         .background(Color.bgWt)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                self.navigationLeading
-            }
-            .dsGlassHidden()
+            self.toolbarContent
         }
         .toolbar(.hidden, for: .tabBar)
         .task {
@@ -42,27 +41,27 @@ public struct ShouldIBuyDetailView: View {
         }
     }
 
-    /// 글과 댓글 수.
+    // MARK: 글
+
+    /// 글 영역.
     private func content(_ summary: ShouldIBuySummary) -> some View {
-        // TODO: 상세 화면 PR에서 글과 댓글 영역의 디자인으로 바꾼다.
-        VStack(alignment: .leading, spacing: .s16) {
-            Text(summary.shouldIBuy.title)
-                .typography(.body2, weight: .semibold)
-            if let content = summary.shouldIBuy.content {
-                Text(content)
-                    .typography(.body3)
-            }
-            if let commentCount = self.viewModel.comments.commentCount {
-                Text("댓글 \(commentCount)")
-                    .typography(.body3)
-            }
+        ScrollView {
+            ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
         }
-        .foregroundStyle(.textIconPrimaryBk)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.s16)
     }
 
-    /// 뒤로가기 버튼과 화면 제목.
+    // MARK: 툴바
+
+    /// 뒤로가기 버튼과 제목.
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            self.navigationLeading
+        }
+        .dsGlassHidden()
+    }
+
+    /// 뒤로가기 버튼과 그 옆의 화면 제목.
     private var navigationLeading: some View {
         HStack(spacing: .s8) {
             IconButton(.chevronLeft, accessibilityLabel: "뒤로") {

@@ -27,12 +27,14 @@ public final class ShouldIBuyDetailViewModel {
         id: ShouldIBuy.ID,
         observeSummaryUseCase: any ObserveSummaryUseCase,
         loadSummaryUseCase: any LoadSummaryUseCase,
+        voteUseCase: any VoteUseCase,
         fetchCommentsUseCase: any FetchCommentsUseCase
     ) {
         self.post = ShouldIBuyPostViewModel(
             id: id,
             observeSummaryUseCase: observeSummaryUseCase,
-            loadSummaryUseCase: loadSummaryUseCase
+            loadSummaryUseCase: loadSummaryUseCase,
+            voteUseCase: voteUseCase
         )
         self.comments = ShouldIBuyCommentsViewModel(
             shouldIBuyID: id,
