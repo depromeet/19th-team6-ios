@@ -32,19 +32,13 @@ public actor MockTransactionCategoryRepository {
     ]
 
     /// 지금 들고 있는 카테고리 전체.
-    private var categories: [TransactionCategory]
+    private var categories = MockTransactionCategoryRepository.defaultCategories
 
     /// 카테고리를 지울 때 그 내역을 옮길 곳. 내역 Repository에 넣은 것과 같은 인스턴스여야 한다.
     private let transactionDataSource: MockTransactionDataSource
 
     /// 기본 카테고리를 들고 시작한다.
     public init(transactionDataSource: MockTransactionDataSource) {
-        self.init(categories: Self.defaultCategories, transactionDataSource: transactionDataSource)
-    }
-
-    /// 처음 들고 있을 카테고리를 받아 만든다.
-    public init(categories: [TransactionCategory], transactionDataSource: MockTransactionDataSource) {
-        self.categories = categories
         self.transactionDataSource = transactionDataSource
     }
 }

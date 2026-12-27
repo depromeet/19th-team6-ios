@@ -14,22 +14,14 @@ public actor MockTransactionDataSource {
 
     /// 샘플 내역을 들고 시작한다.
     public init() {
-        self.init(transactions: Self.sampleTransactions())
-    }
-
-    /// 처음 들고 있을 내역을 받아 만든다.
-    public init(transactions: [Transaction]) {
-        self.transactions = transactions
+        self.transactions = Self.sampleTransactions()
     }
 
     /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역. `id`는 1부터 차례로 붙인다.
-    /// `categories`에서 이름으로 카테고리를 찾아 채운다.
-    private static func sampleTransactions(
-        categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
-        now: Date = Date()
-    ) -> [Transaction] {
+    private static func sampleTransactions() -> [Transaction] {
         let calendar = Calendar.gregorian
-        let today = calendar.startOfDay(for: now)
+        let today = calendar.startOfDay(for: Date())
+        let categories = MockTransactionCategoryRepository.defaultCategories
         let categoryByName = Dictionary(categories.map { ($0.name, $0) }) { first, _ in first }
 
         guard let thisMonth = calendar.dateInterval(of: .month, for: today),
@@ -109,10 +101,7 @@ public actor MockTransactionDataSource {
 extension MockTransactionDataSource: TransactionDataSource {
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        self.transactions.filter {
-            let components = Calendar.gregorian.dateComponents([.year, .month], from: $0.date)
-            return components.year == year && components.month == month
-        }
+        self.transactions.filter { YearMonth(containing: $0.date) == YearMonth(year: year, month: month) }
     }
 
     public func add(
