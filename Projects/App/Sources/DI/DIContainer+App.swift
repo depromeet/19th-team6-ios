@@ -6,6 +6,7 @@ import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
+import MoongChiNetwork
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import TransactionDataProvider
@@ -31,10 +32,13 @@ extension DIContainer {
             transactionRepository: transactionRepository,
             categoryRepository: categoryRepository
         )
-        let groupRepository = InMemoryGroupRepository()
+        let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
+        let groupRepository = RemoteGroupRepository(client: client)
         // 로그인 연동 전에는 샘플 프로필을 현재 사용자로 사용한다.
         let currentUser = UserProfile(id: UUID().uuidString, nickname: "나", imageURL: nil)
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository(currentUserID: currentUser.id)
+        let shouldIBuyRepository = InMemoryShouldIBuyRepository(currentUserID: currentUser.id) {
+            try await RemoteVoteCreationRepository.loadMine(client: client)
+        }
         let profileRepository = InMemoryUserProfileRepository(
             profiles: InMemoryUserProfileRepository.sampleProfiles + [currentUser]
         )
@@ -44,6 +48,10 @@ extension DIContainer {
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
+        let writer = RemoteVoteCreationRepository(client: client) { post in
+            await shouldIBuyRepository.insert(post)
+        }
+        self.register((any VoteCreationRepository).self) { _ in writer }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any UserProfileRepository).self) { _ in profileRepository }
     }
@@ -77,7 +85,7 @@ extension DIContainer {
             FetchProductPreviewUseCaseImpl(repository: container.resolve((any ProductPreviewRepository).self))
         }
         self.register((any CreateShouldIBuyUseCase).self) { container in
-            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any VoteCreationRepository).self))
         }
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
