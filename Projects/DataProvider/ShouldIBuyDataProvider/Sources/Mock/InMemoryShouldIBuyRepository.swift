@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 
+import GroupDomain
 import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyRepository
@@ -14,14 +15,18 @@ public actor InMemoryShouldIBuyRepository {
     /// 지금 목록. 마감한 글도 담는다. 처음 받은 목록으로 시작하고, 구독하면 지금 값을 바로 받는다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject: CurrentValueSubject<[ShouldIBuySummary], Never>
 
+    /// 서버만 아는 글별 공유 그룹. 댓글을 올릴 때 작성자의 그룹을 고르는 데 쓴다.
+    private let sharedGroups: [ShouldIBuy.ID: [GroupSummary]]
+
     /// 샘플을 들고 시작한다.
     public init() {
         self.init(summaries: Self.sampleSummaries)
     }
 
-    /// 처음 목록을 받아 만든다.
+    /// 처음 목록을 받아 만든다. 공유 그룹은 샘플의 것을 쓴다.
     public init(summaries: [ShouldIBuySummary]) {
         self.subject = CurrentValueSubject(summaries)
+        self.sharedGroups = Self.sampleSharedGroups
     }
 
     /// 내 표를 `newChoice`로 옮기고, 바뀐 목록을 내보낸다. `nil`이면 표를 뺀다. 없거나 마감한 살까말까면 오류를 던진다.
@@ -78,6 +83,34 @@ public actor InMemoryShouldIBuyRepository {
     }
 }
 
+// MARK: - 댓글 저장소가 쓰는 서버 흉내
+
+extension InMemoryShouldIBuyRepository {
+
+    /// 살까말까를 돌려준다. 댓글을 올릴 때 서버가 그 시점의 내 투표를 댓글에 붙이는 일을 흉내 낸다.
+    func summary(id: ShouldIBuy.ID) throws -> ShouldIBuySummary {
+        try self.subject.value[self.index(of: id)]
+    }
+
+    /// 글의 공유 그룹. 댓글을 올릴 때 서버가 작성자의 그룹을 댓글에 붙이는 일을 흉내 낸다.
+    func sharedGroups(id: ShouldIBuy.ID) -> [GroupSummary] {
+        self.sharedGroups[id] ?? []
+    }
+
+    /// 댓글 수를 `difference`만큼 바꾸고, 바뀐 목록을 내보낸다. 서버가 댓글 수를 세는 일을 흉내 낸다. 0 밑으로는 내려가지 않는다.
+    /// 예: 댓글을 올리면 `1`, 지우면 `-1`
+    func changeCommentCount(id: ShouldIBuy.ID, by difference: Int) throws {
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        self.replace(
+            at: index,
+            vote: summary.shouldIBuy.vote,
+            myChoice: summary.myChoice,
+            commentCount: max(summary.commentCount + difference, 0)
+        )
+    }
+}
+
 // MARK: - ShouldIBuyRepository
 
 extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
@@ -106,7 +139,7 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
 
     /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        _ = try self.index(of: id)
+        _ = try self.summary(id: id)
     }
 
     /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.
