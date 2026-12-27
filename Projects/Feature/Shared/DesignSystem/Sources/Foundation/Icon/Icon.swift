@@ -84,6 +84,15 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 정보.
     case info = "ui_info"
 
+    /// 정보 (채움).
+    case infoFill = "ui_info_fill"
+
+    /// 나누기 기호.
+    case divide = "ui_divide"
+
+    /// 등호.
+    case equal = "ui_equal"
+
     /// 잠금.
     case lock = "ui_lock"
 
