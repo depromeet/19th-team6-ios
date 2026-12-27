@@ -50,6 +50,10 @@ extension DIContainer {
             FetchMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
+        self.register((any SaveMonthlyBudgetUseCase).self) { container in
+            SaveMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
+        }
+
         self.register((any ObserveMonthlyTransactionsUseCase).self) { container in
             ObserveMonthlyTransactionsUseCaseImpl(
                 transactionRepository: container.resolve((any TransactionRepository).self)
@@ -95,7 +99,8 @@ extension DIContainer {
             LedgerHomeViewModel(
                 observeMonthlyTransactionsUseCase: container.resolve((any ObserveMonthlyTransactionsUseCase).self),
                 loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self),
-                fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self)
+                fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
+                saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
             )
         }
 

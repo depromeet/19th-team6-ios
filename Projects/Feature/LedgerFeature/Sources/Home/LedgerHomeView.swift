@@ -38,6 +38,8 @@ public struct LedgerHomeView: View {
         // 앱을 켜 둔 채 자정이 지나도 오늘이 갱신되게 한다. 백그라운드에서 날짜가 바뀌면 돌아올 때 이 알림이 온다.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             self.viewModel.updateToday()
+            // 달이 바뀌었으면 새 달의 내역과 목표가 필요하다.
+            Task { await self.viewModel.loadIfNeeded() }
         }
     }
 }

@@ -1,11 +1,12 @@
 import Foundation
 
 import BudgetDomain
+import DataProviderUtils
 import Network
 
 // MARK: - RemoteBudgetRepository
 
-/// 서버 API로 달마다의 목표를 가져오는 구현.
+/// 서버 API로 달마다의 목표를 가져오고 저장하는 구현.
 public struct RemoteBudgetRepository: Sendable {
 
     /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 Repository가 같이 쓴다.
@@ -29,8 +30,11 @@ extension RemoteBudgetRepository: BudgetRepository {
         return response.budgetAmount.map { MonthlyBudget(year: year, month: month, amount: $0) }
     }
 
-    public func save(_: MonthlyBudget) async throws {
-        // TODO: 목표 설정 화면을 서버에 연결할 때 `PUT /api/v1/ledger/budget`으로 구현한다.
-        throw BudgetRemoteError.notImplemented
+    public func save(_ budget: MonthlyBudget) async throws {
+        let request = BudgetUpdateRequest(
+            yearMonth: ServerDate.yearMonth(year: budget.year, month: budget.month),
+            budgetAmount: budget.amount
+        )
+        let _: EmptyResponse = try await self.client.send(BudgetAPI.updateBudget(request))
     }
 }

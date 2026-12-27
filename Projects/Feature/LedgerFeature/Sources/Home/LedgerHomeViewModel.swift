@@ -48,16 +48,21 @@ public final class LedgerHomeViewModel {
     /// 한 달의 목표를 가져오는 곳.
     @ObservationIgnored private let fetchMonthlyBudgetUseCase: any FetchMonthlyBudgetUseCase
 
+    /// 한 달의 목표를 저장하는 곳.
+    @ObservationIgnored private let saveMonthlyBudgetUseCase: any SaveMonthlyBudgetUseCase
+
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
         observeMonthlyTransactionsUseCase: any ObserveMonthlyTransactionsUseCase,
         loadMonthlyTransactionsUseCase: any LoadMonthlyTransactionsUseCase,
         fetchMonthlyBudgetUseCase: any FetchMonthlyBudgetUseCase,
+        saveMonthlyBudgetUseCase: any SaveMonthlyBudgetUseCase,
         now: Date = Date()
     ) {
         self.observeMonthlyTransactionsUseCase = observeMonthlyTransactionsUseCase
         self.loadMonthlyTransactionsUseCase = loadMonthlyTransactionsUseCase
         self.fetchMonthlyBudgetUseCase = fetchMonthlyBudgetUseCase
+        self.saveMonthlyBudgetUseCase = saveMonthlyBudgetUseCase
 
         let today = Calendar.gregorian.startOfDay(for: now)
         self.today = today
@@ -86,11 +91,11 @@ extension LedgerHomeViewModel {
     /// 선택 날짜가 속한 달.
     var displayedMonth: Int { Calendar.gregorian.component(.month, from: self.selectedDate) }
 
-    /// 선택 날짜가 있는 주와 그 앞뒤 주에 걸친 달들의 내역과 목표 중 아직 못 불러온 것만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
-    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다.
-    /// 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부르고, 선택 날짜를 바꾼 뒤에도 부른다. 실패한 달은 여기서 다시 불러온다.
+    /// 선택 날짜가 있는 주와 그 앞뒤 주에 걸친 달들, 그리고 이번 달의 내역과 목표 중 아직 못 불러온 것만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
+    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다. 이번 달은 요약 카드가 늘 쓴다.
+    /// 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부르고, 날짜가 바뀌었을 때와 선택 날짜를 바꾼 뒤에도 부른다. 실패한 달은 여기서 다시 불러온다.
     func loadIfNeeded() async {
-        let months = self.months(aroundWeekContaining: self.selectedDate)
+        let months = self.months(aroundWeekContaining: self.selectedDate).union([self.currentMonth])
 
         // 받는 중에 화면을 나가 뷰의 작업이 취소돼도 조회는 마저 끝나도록 따로 띄운다.
         await Task {
@@ -255,6 +260,50 @@ extension LedgerHomeViewModel {
 // MARK: - 목표
 
 extension LedgerHomeViewModel {
+
+    /// 오늘이 속한 달. 요약 카드와 목표 설정이 이 달을 다룬다.
+    var currentMonth: YearMonth { YearMonth(containing: self.today) }
+
+    /// 이번 달 목표 금액(원). 불러오기 전이거나 정하지 않았으면 `nil`이다.
+    var currentBudgetAmount: Int? {
+        (self.budgetStateByMonth[self.currentMonth]?.value ?? nil)?.amount
+    }
+
+    /// 요약 카드에 보일 값을 어디까지 불러왔는지. 선택 날짜와 상관없이 오늘과 이번 달 기준이다.
+    func budgetSummaryLoadState(for period: BudgetSummary.Period) -> LoadState<BudgetSummary> {
+        let transactionState = self.transactionStateByMonth[self.currentMonth] ?? .loading
+        let budgetState = self.budgetStateByMonth[self.currentMonth] ?? .loading
+
+        switch (transactionState, budgetState) {
+        case (.failed, _), (_, .failed):
+            return .failed
+        case (.loading, _), (_, .loading):
+            return .loading
+        case let (.loaded(transactionsByDay), .loaded(budget)):
+            switch period {
+            case .today:
+                return .loaded(BudgetSummary(
+                    period: period,
+                    spent: transactionsByDay[self.today, default: []].totalAmount(of: .expense),
+                    goal: budget?.dailyGoal
+                ))
+            case .month:
+                return .loaded(BudgetSummary(
+                    period: period,
+                    spent: transactionsByDay.values.joined().totalAmount(of: .expense),
+                    goal: budget?.amount
+                ))
+            }
+        }
+    }
+
+    /// 목표를 저장한다. 성공하면 요약 카드와 캘린더에 바로 반영되고, 실패하면 이전 목표를 두고 에러를 던진다.
+    func saveBudget(_ budget: MonthlyBudget) async throws {
+        try await self.saveMonthlyBudgetUseCase.execute(budget)
+
+        let month = YearMonth(year: budget.year, month: budget.month)
+        self.budgetStateByMonth[month, default: .loading].receive(budget)
+    }
 
     /// `month`의 목표를 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
     private func fetchBudgetIfNeeded(in month: YearMonth) async {

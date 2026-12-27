@@ -14,7 +14,7 @@ public struct MonthlyBudget: Sendable {
     public let month: Int
 
     /// 이달 목표 금액(원).
-    public var amount: Int
+    public let amount: Int
 
     /// 한 달의 목표를 만든다.
     public init(year: Int, month: Int, amount: Int) {

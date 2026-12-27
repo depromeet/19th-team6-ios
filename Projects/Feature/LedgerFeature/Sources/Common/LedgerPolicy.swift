@@ -16,6 +16,12 @@ enum LedgerPolicy {
     /// 내역 금액의 최댓값(원).
     static let maximumAmount = 99_999_999
 
+    /// 목표가 이 비율 이상 남으면 여유로 본다.
+    static let comfortableRemainingRatio = 0.6
+
+    /// 목표가 이 비율 이상 남으면 주의, 그보다 적게 남으면 위험으로 본다.
+    static let warningRemainingRatio = 0.3
+
     /// 고를 수 있는 가장 이른 날. 최소 지원 연도 1월 1일 0시다.
     static let firstSupportedDay: Date = {
         guard let day = YearMonth(year: minimumSupportedYear, month: 1).firstDay else {

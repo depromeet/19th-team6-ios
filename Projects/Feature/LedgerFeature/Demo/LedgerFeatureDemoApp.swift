@@ -37,7 +37,8 @@ struct LedgerFeatureDemoApp: App {
             loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
             ),
-            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
+            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository),
+            saveMonthlyBudgetUseCase: SaveMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
         ))
 
         self.makeAddTransactionViewModel = { recordDate in

@@ -14,4 +14,9 @@ enum BudgetAPI {
 
         return Endpoint(path: "/api/v1/ledger/monthly", queryItems: [URLQueryItem(name: "yearMonth", value: yearMonth)])
     }
+
+    /// 한 달의 목표 저장. `PUT /api/v1/ledger/budget`.
+    static func updateBudget(_ request: BudgetUpdateRequest) -> Endpoint<EmptyResponse> {
+        Endpoint(path: "/api/v1/ledger/budget", method: .put, body: request)
+    }
 }
