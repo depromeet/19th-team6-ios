@@ -5,8 +5,7 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentRowView
 
-/// 댓글 한 줄. 프로필, 투표 배지, 이름, 그룹, 시간, 내용, 사진을 보여 준다.
-/// 내 댓글에만 더보기 버튼이 보인다.
+/// 댓글 한 줄. 대댓글이면 들여서 보여 준다.
 struct ShouldIBuyCommentRowView: View {
 
     /// 보여 줄 댓글.
@@ -22,12 +21,16 @@ struct ShouldIBuyCommentRowView: View {
             VStack(alignment: .leading, spacing: .s6) {
                 self.meta
                 self.content
+                if self.row.showsReplyLabel {
+                    self.replyLabel
+                }
             }
             if self.row.comment.isMine {
                 self.moreButton
             }
         }
         .padding(.vertical, .s12)
+        .padding(.leading, self.row.isReply ? Constants.replyIndent : 0)
     }
 
     /// 더보기 버튼. 내 댓글에만 보인다.
@@ -46,7 +49,7 @@ struct ShouldIBuyCommentRowView: View {
 
     /// 프로필 이미지와 투표 배지.
     private var avatar: some View {
-        Avatar(url: self.row.visibleContent?.author.imageURL, size: .s32)
+        Avatar(url: self.row.visibleContent?.author.imageURL, size: self.row.isReply ? .s24 : .s32)
             .overlay(alignment: .bottom) {
                 if let badge = self.row.voteBadge {
                     self.badge(badge)
@@ -139,6 +142,15 @@ struct ShouldIBuyCommentRowView: View {
         }
     }
 
+    /// "댓글 달기" 문구. 아직 눌리지 않는다.
+    private var replyLabel: some View {
+        // TODO: 대댓글 작성 정책이 정해지면 버튼으로 바꾼다.
+        Text("댓글 달기")
+            .typography(.caption2, weight: .semibold)
+            .foregroundStyle(.textIconSecondary)
+            .accessibilityHidden(true)
+    }
+
     /// 댓글에 붙은 사진 한 장.
     private func photo(_ url: URL) -> some View {
         RemoteImageView(url: url)
@@ -168,6 +180,7 @@ struct ShouldIBuyCommentRowView: View {
 /// 댓글 줄의 Figma 값.
 private enum Constants {
 
+    static let replyIndent: CGFloat = 40
     static let moreTapSize: CGFloat = 32
     static let badgeSize = CGSize(width: 24, height: 16)
     static let badgeBorderWidth: CGFloat = 2
@@ -195,6 +208,7 @@ private enum Constants {
             )),
             replies: []
         ),
+        isReply: false,
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy
     ), onMore: {})

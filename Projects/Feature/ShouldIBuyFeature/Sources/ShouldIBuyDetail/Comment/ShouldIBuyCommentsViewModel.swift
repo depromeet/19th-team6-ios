@@ -129,17 +129,31 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 내 댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
+    /// 내 댓글이나 대댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
     func delete(id commentID: ShouldIBuyComment.ID) async {
         do {
             try await self.deleteComment.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
 
             guard let comments = self.loadState.value else { return }
 
-            self.loadState.receive(comments.filter { $0.id != commentID })
+            self.loadState.receive(self.removing(id: commentID, from: comments))
         } catch {
             // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
             print("댓글을 지우지 못했다")
+        }
+    }
+
+    /// 댓글이나 대댓글 하나를 뺀 목록. 댓글을 빼면 그 대댓글도 빠진다.
+    private func removing(id: ShouldIBuyComment.ID, from comments: [ShouldIBuyComment]) -> [ShouldIBuyComment] {
+        comments.filter { $0.id != id }.map { comment in
+            ShouldIBuyComment(
+                id: comment.id,
+                isMine: comment.isMine,
+                createdAt: comment.createdAt,
+                visibility: comment.visibility,
+                body: comment.body,
+                replies: comment.replies.filter { $0.id != id }
+            )
         }
     }
 }
@@ -148,22 +162,31 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 불러온 댓글을 한 줄씩 만든다. 투표 배지를 고르는 데 필요한 투표 종류는 화면이 넘긴다.
-    func rows(for comments: [ShouldIBuyComment], kind: Vote.Kind) -> [ShouldIBuyCommentRow] {
-        comments.map { self.makeRow($0, kind: kind) }
+    /// 대댓글을 포함한 댓글 수. 불러오기 전이면 `nil`이다.
+    var commentCount: Int? {
+        self.loadState.value?.reduce(0) { $0 + 1 + $1.replies.count }
     }
 
-    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지를 붙이지 않는다. 볼 수 없는 댓글에는 그룹과 배지가 없다.
-    private func makeRow(_ comment: ShouldIBuyComment, kind: Vote.Kind) -> ShouldIBuyCommentRow {
+    /// 댓글을 화면에 보일 줄로 바꾼다. 대댓글은 부모 댓글 바로 뒤에 온다.
+    func rows(for comments: [ShouldIBuyComment], kind: Vote.Kind) -> [ShouldIBuyCommentRow] {
+        comments.flatMap { comment in
+            [self.makeRow(comment, isReply: false, kind: kind)]
+                + comment.replies.map { self.makeRow($0, isReply: true, kind: kind) }
+        }
+    }
+
+    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지가 없다.
+    private func makeRow(_ comment: ShouldIBuyComment, isReply: Bool, kind: Vote.Kind) -> ShouldIBuyCommentRow {
         switch comment.body {
         case let .visible(content):
             ShouldIBuyCommentRow(
                 comment: comment,
+                isReply: isReply,
                 groupText: GroupNamesFormat.text(names: content.authorGroups.map(\.name)),
                 voteBadge: content.isPostAuthor ? nil : self.voteBadge(content.authorVotedChoice, kind: kind)
             )
         case .private:
-            ShouldIBuyCommentRow(comment: comment, groupText: nil, voteBadge: nil)
+            ShouldIBuyCommentRow(comment: comment, isReply: isReply, groupText: nil, voteBadge: nil)
         }
     }
 

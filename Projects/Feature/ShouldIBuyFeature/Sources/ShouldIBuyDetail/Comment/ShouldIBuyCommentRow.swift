@@ -23,7 +23,10 @@ struct ShouldIBuyCommentRow: Identifiable, Equatable {
     /// 댓글.
     let comment: ShouldIBuyComment
 
-    /// 댓글 작성자의 그룹을 줄인 글. 예: "우리의 절약방 외 1개". 그룹이 없으면 `nil`이다.
+    /// 대댓글인지.
+    let isReply: Bool
+
+    /// 작성자의 그룹. 예: "우리의 절약방 외 1개". 없으면 `nil`이다.
     let groupText: String?
 
     /// 작성자의 투표 배지. 보여 줄 배지가 없으면 `nil`이다.
@@ -35,6 +38,11 @@ struct ShouldIBuyCommentRow: Identifiable, Equatable {
         case let .visible(content): content
         case .private: nil
         }
+    }
+
+    /// "댓글 달기"를 보여 줄지. 대댓글이거나 볼 수 없는 댓글이면 `false`다.
+    var showsReplyLabel: Bool {
+        !self.isReply && self.visibleContent != nil
     }
 
     /// 댓글 식별자.

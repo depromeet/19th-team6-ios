@@ -22,9 +22,8 @@ struct ShouldIBuyCommentSection: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: .s4) {
                 Text("댓글")
-                // TODO: 답글을 다루기 시작하면 답글도 함께 센다.
-                if let comments = self.viewModel.loadState.value {
-                    Text(comments.count, format: .number)
+                if let commentCount = self.viewModel.commentCount {
+                    Text(commentCount, format: .number)
                         .foregroundStyle(Color.brand600)
                 }
             }
