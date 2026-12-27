@@ -118,6 +118,7 @@ extension DIContainer {
                         id: id,
                         observeSummaryUseCase: container.resolve((any ObserveSummaryUseCase).self),
                         loadSummaryUseCase: container.resolve((any LoadSummaryUseCase).self),
+                        voteUseCase: container.resolve((any VoteUseCase).self),
                         fetchCommentsUseCase: container.resolve((any FetchCommentsUseCase).self)
                     )
                 }
