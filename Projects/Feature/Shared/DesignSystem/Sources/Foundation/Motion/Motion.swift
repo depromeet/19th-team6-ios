@@ -6,7 +6,7 @@ import SwiftUI
 /// Feature는 곡선을 직접 쓰지 않고 `dsAnimation(_:value:)`이나 `animation(reduceMotion:)`을 쓴다.
 public enum Motion: Sendable {
 
-    /// 눌렀을 때 줄어듦. 80ms · ease-out.
+    /// 눌렀을 때 흐려짐. 80ms · ease-out.
     case pressIn
 
     /// 손을 뗐을 때 돌아옴. 160ms · ease-out.
@@ -85,10 +85,13 @@ struct MotionModifier<Value: Equatable>: ViewModifier {
     }
 }
 
-// MARK: - PressMotionModifier
+// MARK: - PressEffectModifier
 
-/// 눌림 모션 모디파이어. 누를 때는 `pressIn`, 뗄 때는 `pressOut`을 건다.
-struct PressMotionModifier: ViewModifier {
+/// 모든 버튼이 같이 쓰는 눌림 효과. 누르는 동안 흐려진다. 누를 때는 `pressIn`, 뗄 때는 `pressOut`을 건다.
+struct PressEffectModifier: ViewModifier {
+
+    /// 누르는 동안의 투명도.
+    private static let pressedOpacity = 0.5
 
     /// 지금 눌려 있는지.
     let isPressed: Bool
@@ -98,7 +101,10 @@ struct PressMotionModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let motion: Motion = self.isPressed ? .pressIn : .pressOut
-        content.animation(motion.animation(reduceMotion: self.reduceMotion), value: self.isPressed)
+        // 버튼을 눌러 같이 바뀌는 라벨의 색이나 글자에는 걸리지 않도록 투명도에만 애니메이션을 건다.
+        content.animation(motion.animation(reduceMotion: self.reduceMotion)) { content in
+            content.opacity(self.isPressed ? Self.pressedOpacity : 1)
+        }
     }
 }
 
@@ -108,9 +114,12 @@ public extension View {
     func dsAnimation(_ motion: Motion, value: some Equatable) -> some View {
         modifier(MotionModifier(motion: motion, value: value))
     }
+}
 
-    /// 눌림 상태가 바뀔 때 누름(80ms)·뗌(160ms) 모션을 건다. 동작 줄이기가 켜져 있으면 즉시 바뀐다.
-    func dsPressAnimation(isPressed: Bool) -> some View {
-        modifier(PressMotionModifier(isPressed: isPressed))
+extension View {
+
+    /// 누르는 동안 흐려지게 한다. DS 버튼 스타일이 쓰고, 화면에서는 `.buttonStyle(.dsPlain)`을 쓴다.
+    func dsPressEffect(isPressed: Bool) -> some View {
+        modifier(PressEffectModifier(isPressed: isPressed))
     }
 }

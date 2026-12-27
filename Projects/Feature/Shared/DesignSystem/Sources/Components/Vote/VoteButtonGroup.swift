@@ -134,7 +134,7 @@ public struct VoteButtonGroup: View {
             .background(self.background(side), in: self.shape(side))
             .contentShape(self.shape(side))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPlain)
         .accessibilityLabel(self.selection == nil ? Text(item.title) : Text("\(item.title) \(item.count)표"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

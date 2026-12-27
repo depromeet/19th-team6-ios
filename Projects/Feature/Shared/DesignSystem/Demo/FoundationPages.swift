@@ -182,7 +182,7 @@ struct IconPage: View {
 
 // MARK: - MotionPage
 
-/// 모션 패턴 A~E를 눌러 볼 수 있는 화면.
+/// 모션 패턴 A~D를 눌러 볼 수 있는 화면.
 struct MotionPage: View {
 
     /// 체크 상태.
@@ -205,27 +205,25 @@ struct MotionPage: View {
             Text(self.reduceMotion ? "동작 줄이기가 켜져 있어 모두 즉시 바뀝니다." : "동작 줄이기가 꺼져 있습니다.")
                 .typography(.caption1, weight: .medium)
                 .foregroundStyle(.textIconSecondary)
-            DemoSection(title: "A · 눌림 줄어듦 (press 80ms / 160ms)") {
+            DemoSection(title: "A · 눌림 흐려짐 (press 80ms / 160ms)") {
                 Button("길게 눌러 보세요") {}
                     .buttonStyle(.ds(.primary))
-            }
-            DemoSection(title: "B · 눌림 하이라이트") {
                 HStack(spacing: .s24) {
                     Button("텍스트 버튼") {}
                         .buttonStyle(.dsText(.medium))
                     IconButton(.more, accessibilityLabel: "더보기") {}
                 }
             }
-            DemoSection(title: "C · 토글 (150ms)") {
+            DemoSection(title: "B · 토글 (150ms)") {
                 Toggle("체크박스", isOn: self.$isChecked)
                     .toggleStyle(.dsCheckBox)
                 Toggle("스위치", isOn: self.$isSwitchOn)
                     .toggleStyle(.dsSwitch)
             }
-            DemoSection(title: "D · 슬라이드 (250ms)") {
+            DemoSection(title: "C · 슬라이드 (250ms)") {
                 SegmentedControl(selection: self.$segment, options: ["지출", "수입", "이체"], size: .large) { $0 }
             }
-            DemoSection(title: "E · 펼침 (250ms)") {
+            DemoSection(title: "D · 펼침 (250ms)") {
                 Button {
                     self.isExpanded.toggle()
                 } label: {
@@ -234,7 +232,7 @@ struct MotionPage: View {
                         .clipShape(.rect(cornerRadius: self.isExpanded ? .r12 : .r28))
                         .dsAnimation(.expand, value: self.isExpanded)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPlain)
             }
         }
     }

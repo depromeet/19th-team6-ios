@@ -35,6 +35,14 @@ struct ButtonPage: View {
                     .padding(.horizontal, .s8)
                 }
             }
+            DemoSection(title: "직접 그린 버튼 (dsPlain)") {
+                Button {} label: {
+                    Text("눌러 보세요")
+                        .typography(.body3, weight: .semibold)
+                        .foregroundStyle(.textIconPrimaryBk)
+                }
+                .buttonStyle(.dsPlain)
+            }
             DemoSection(title: "icon_button") {
                 HStack(spacing: .s16) {
                     IconButton(.close, accessibilityLabel: "닫기") {}

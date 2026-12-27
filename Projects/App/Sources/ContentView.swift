@@ -97,6 +97,7 @@ struct ContentView: View {
                     .contentShape(Circle())
                     .shadow(color: .black.opacity(0.08), radius: 2, y: 4)
             }
+            // 내용 위에 떠 있어 흐려지면 뒤가 비치므로 `.dsPlain`을 쓰지 않는다.
             .buttonStyle(.plain)
             .accessibilityLabel(self.isMenuOpen ? "메뉴 닫기" : "추가 메뉴 열기")
             .padding(.trailing, .s24)
@@ -134,7 +135,7 @@ struct ContentView: View {
             .padding(.s8)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPlain)
     }
 
     /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.

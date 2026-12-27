@@ -140,6 +140,7 @@ feat/#3-something-happened
 - `body`는 이름 붙인 조각(`self.header`, `self.weekPager`)으로 나눈다. 조각은 같은 타입 안의 `private var`나 `private func … -> some View`로 두고, 반복되는 줄은 같은 파일의 `private struct`로 뺀다.
 - 버튼에서 ViewModel의 비동기 메서드를 부를 땐 `Task { await self.viewModel.selectDate(date) }`처럼 쓴다.
 - 아이콘만 있는 버튼에는 `accessibilityLabel`을 붙인다.
+- 직접 그린 버튼에는 `.plain` 대신 `.buttonStyle(.dsPlain)`을 쓴다. 누르는 동안의 효과를 모든 버튼에서 같게 하기 위해서다. 내용 위에 떠 있는 `+` 버튼만 예외다.
 - DesignSystem 애니메이션은 `Motion` 값을 쓰고, `accessibilityReduceMotion`을 따른다.
 - DesignSystem 컴포넌트를 추가하면 `#Preview`와 DS 데모 앱 페이지도 같이 만든다. 데모 페이지는 커밋을 따로 나눈다.
 - 여러 곳에서 쓸 뷰는 ViewModel을 받지 않고 필요한 값만 받는다. 예: 상품 전체 대신 `Binding<Data?>`.
