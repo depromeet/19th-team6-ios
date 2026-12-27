@@ -37,8 +37,8 @@ struct ShouldIBuySummaryResponse: Decodable, Sendable {
     /// 내가 쓴 글인지.
     let isMine: Bool
 
-    /// 마감 시각. 한국 시간이고 시간대 표시가 없다. 예: `"2026-12-20T04:48:05"`.
-    let closesAt: String
+    /// 마감 시각. 예: `"2026-12-20T04:48:05+09:00"`.
+    let closesAt: Date
 
     /// 답글까지 센 댓글 수.
     let commentCount: Int
@@ -104,7 +104,7 @@ extension ShouldIBuySummaryResponse {
                 vote: Vote(
                     kind: self.voteKind(),
                     counts: self.voteCounts,
-                    closesAt: ServerDateTime.date(from: self.closesAt),
+                    closesAt: self.closesAt,
                     decision: self.voteDecision()
                 )
             ),
