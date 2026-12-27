@@ -51,12 +51,24 @@ public struct APIClient: Sendable {
         }
 
         do {
-            return try JSONDecoder().decode(SuccessBody<Response>.self, from: data).data
+            return try Self.makeDecoder().decode(SuccessBody<Response>.self, from: data).data
         } catch let error as DecodingError {
             throw .decoding(error)
         } catch {
             throw .decoding(.dataCorrupted(.init(codingPath: [], debugDescription: "\(error)")))
         }
+    }
+}
+
+// MARK: - Response
+
+private extension APIClient {
+
+    /// 성공 응답을 읽는 디코더. 시간대가 붙은 시각을 `Date`로 읽는다. 예: `"2026-12-20T04:48:05+09:00"`
+    static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 }
 

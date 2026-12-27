@@ -46,8 +46,8 @@ struct CommentResponse: Decodable, Sendable {
     /// 사진 주소. 가려진 댓글이면 빈 배열이다.
     let imageUrls: [URL]
 
-    /// 작성 시각(한국 시간). 예: `"2026-12-20T04:48:05"`.
-    let createdAt: String
+    /// 작성 시각. 예: `"2026-12-20T04:48:05+09:00"`.
+    let createdAt: Date
 
     /// 댓글에 달린 대댓글. 오래된 순이고, 없으면 빈 배열이다.
     let replies: [CommentResponse]
@@ -62,7 +62,7 @@ extension CommentResponse {
         try ShouldIBuyComment(
             id: self.id,
             isMine: self.isMine,
-            createdAt: ServerDateTime.date(from: self.createdAt),
+            createdAt: self.createdAt,
             visibility: self.visibility.toDomain(),
             body: self.body(),
             replies: self.replies.map { try $0.toDomain() }
