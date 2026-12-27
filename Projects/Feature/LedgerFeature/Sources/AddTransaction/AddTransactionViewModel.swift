@@ -24,7 +24,7 @@ public final class AddTransactionViewModel {
     /// 쌓아 둔 줄. 먼저 추가한 줄이 앞이다.
     private(set) var addedDrafts: [TransactionDraft] = []
 
-    /// 저장 중인지. 저장을 두 번 요청하지 못하게 한다. 화면은 저장 중에 닫기 버튼을 막는다.
+    /// 저장 중인지. 저장을 두 번 요청하지 못하게 한다. 화면은 저장 중에 입력과 닫기를 막는다.
     private(set) var isRecording = false
 
     /// 쌓아 둔 줄을 저장하는 곳.
@@ -127,9 +127,9 @@ extension AddTransactionViewModel {
         self.currentDraft.step = .amount
     }
 
-    /// 입력 줄을 쌓고 빈 입력 줄을 연다. 다 채우지 않은 줄과 저장 중에는 쌓지 않는다.
+    /// 입력 줄을 쌓고 빈 입력 줄을 연다. 다 채우지 않은 줄은 쌓지 않는다.
     func addDraft() {
-        guard self.currentDraft.isComplete, !self.isRecording else {
+        guard self.currentDraft.isComplete else {
             return
         }
 
@@ -137,12 +137,8 @@ extension AddTransactionViewModel {
         self.currentDraft = TransactionDraft()
     }
 
-    /// 쌓아 둔 줄을 지운다. 저장 중에는 저장할 줄과 보이는 줄이 어긋나지 않게 무시한다.
+    /// 쌓아 둔 줄을 지운다.
     func removeAddedDraft(id: TransactionDraft.ID) {
-        guard !self.isRecording else {
-            return
-        }
-
         self.addedDrafts.removeAll { $0.id == id }
     }
 }
@@ -151,20 +147,15 @@ extension AddTransactionViewModel {
 
 extension AddTransactionViewModel {
 
-    /// 기록할 수 있는지. 쌓아 둔 줄이 있고 저장 중이 아니어야 한다.
-    var canRecord: Bool {
-        !self.addedDrafts.isEmpty && !self.isRecording
-    }
-
     /// 입력한 게 하나라도 있는지. 화면이 닫기 전에 확인을 받을지 정할 때 쓴다.
     var hasUnsavedInput: Bool {
         !self.addedDrafts.isEmpty || self.currentDraft.category != nil
     }
 
     /// 쌓아 둔 줄을 화면의 날짜로 저장한다. 성공하면 쌓아 둔 줄을 비우고 `true`를 돌려준다.
-    /// 기록할 수 없는 상태면 아무것도 하지 않고 `false`를 돌려준다. 저장하지 못하면 입력을 그대로 두고 에러를 던진다.
+    /// 이미 저장 중이면 아무것도 하지 않고 `false`를 돌려준다. 저장하지 못하면 입력을 그대로 두고 에러를 던진다.
     func record() async throws -> Bool {
-        guard self.canRecord else {
+        guard !self.isRecording else {
             return false
         }
 

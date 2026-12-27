@@ -25,7 +25,7 @@ struct CategorySheet: View {
     @State private var type: TransactionType
 
     /// 고른 카테고리. 버튼을 누르기 전까지는 시트 안에서만 바뀐다.
-    @State private var selection: TransactionCategory.ID?
+    @State private var selection: TransactionCategory?
 
     /// 시트를 닫는다.
     @Environment(\.dismiss) private var dismiss
@@ -43,7 +43,7 @@ struct CategorySheet: View {
         self.onSelect = onSelect
         self.isChangeMode = isChangeMode
         self._type = State(initialValue: selectedCategory?.type ?? .expense)
-        self._selection = State(initialValue: selectedCategory?.id)
+        self._selection = State(initialValue: selectedCategory)
     }
 
     // TODO: 카테고리 추가 화면이 생기면 그리드 끝에 "추가" 칸 넣기
@@ -79,9 +79,9 @@ struct CategorySheet: View {
         }
     }
 
-    /// 고른 카테고리. 다른 종류로 토글을 바꿔도 고른 것은 남는다.
+    /// 보고 있는 종류에서 고른 카테고리. 다른 종류로 토글하면 `nil`이고, 되돌아오면 고른 것이 다시 나온다.
     private var selectedCategory: TransactionCategory? {
-        self.loadState?.value?.first { $0.id == self.selection }
+        self.selection?.type == self.type ? self.selection : nil
     }
 
     /// 카테고리 4열 그리드.
@@ -98,10 +98,10 @@ struct CategorySheet: View {
 
     /// 카테고리 하나. 고른 칸은 연초록 원과 초록 글자다.
     private func cell(_ category: TransactionCategory) -> some View {
-        let isSelected = category.id == self.selection
+        let isSelected = category == self.selection
 
         return Button {
-            self.selection = category.id
+            self.selection = category
         } label: {
             VStack(spacing: .s8) {
                 IconView(CategoryIcon(iconKey: category.iconKey), size: .s32)

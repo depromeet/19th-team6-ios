@@ -62,6 +62,8 @@ public struct AddTransactionView: View {
         .safeAreaInset(edge: .bottom) {
             self.bottomButtons
         }
+        // 저장 중에 입력한 줄은 화면이 닫히면서 사라지므로 입력을 막는다.
+        .disabled(self.viewModel.isRecording)
         .background(Color.bgSecondary.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -181,12 +183,14 @@ private extension AddTransactionView {
 private extension AddTransactionView {
 
     /// 입력 줄에 입력 중이면 단계 버튼, 아니고 쌓아 둔 줄이 있으면 기록 버튼을 보인다.
+    /// 쌓아 둔 줄이 있으면 카테고리만 고른 줄은 입력 중으로 보지 않는다. 더 쓰지 않고 바로 기록할 수 있게 한다.
     @ViewBuilder
     var bottomButtons: some View {
         let draft = self.viewModel.currentDraft
+        let hasTyped = !draft.trimmedContent.isEmpty || draft.amount > 0
 
         Group {
-            if draft.category != nil {
+            if draft.category != nil, hasTyped || self.viewModel.addedDrafts.isEmpty {
                 self.stepButton(draft)
                     .padding(.vertical, .s16)
             } else if !self.viewModel.addedDrafts.isEmpty {
@@ -234,7 +238,6 @@ private extension AddTransactionView {
                 .buttonStyle(.ds(.primary))
                 .disabled(true)
         }
-        .disabled(!self.viewModel.canRecord)
     }
 
     /// 쌓아 둔 줄을 기록하고, 성공하면 토스트를 띄우고 닫는다.
@@ -402,6 +405,9 @@ private struct DraftInputRow: View {
             }
             .typography(.body3, weight: .semibold)
             .foregroundStyle(self.draft.type.amountColor)
+            // 입력 칸이 숫자 너비뿐이라, 부호와 "원"을 눌러도 키보드가 올라오게 한다.
+            .contentShape(Rectangle())
+            .onTapGesture { self.focusedField.wrappedValue = .amount }
         }
     }
 }
@@ -436,7 +442,7 @@ private struct AddedDraftRow: View {
             Button(action: self.onRemove) {
                 IconView(.close, size: .s16)
                     .foregroundStyle(.textIconTertiary)
-                    .frame(width: Layout.removeButtonSize, height: Layout.removeButtonSize)
+                    .frame(width: Layout.removeButtonWidth, height: Layout.iconBubbleSize)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.dsPlain)
@@ -451,5 +457,5 @@ private struct AddedDraftRow: View {
 private enum Layout {
 
     static let iconBubbleSize: CGFloat = 40
-    static let removeButtonSize: CGFloat = 24
+    static let removeButtonWidth: CGFloat = 24
 }
