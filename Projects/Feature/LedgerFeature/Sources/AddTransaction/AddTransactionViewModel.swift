@@ -98,24 +98,9 @@ extension AddTransactionViewModel {
         self.currentDraft.content = content
     }
 
-    /// 입력한 글자로 금액을 바꾼다. 숫자와 쉼표만 받고, 비우면 0이다. 받지 않은 입력은 이전 금액을 둔다.
-    /// 최대 금액을 넘어 받지 않았으면 `true`를 돌려준다. 화면이 이때 안내 토스트를 띄운다.
-    /// 예: `"4,500"` → `4500`, `false` / `""` → `0`, `false` / `"1.5"` → 받지 않음, `false` / `"100,000,000"` → 받지 않음,
-    /// `true`.
-    func updateAmount(text: String) -> Bool {
-        let digits = text.filter { $0 != "," }
-        guard digits.allSatisfy({ $0.isASCII && $0.isWholeNumber }) else {
-            return false
-        }
-
-        // 자릿수가 많아 Int로 바꿀 수 없는 값도 최대 금액을 넘은 것으로 본다.
-        let amount = digits.isEmpty ? 0 : Int(digits)
-        guard let amount, amount <= LedgerPolicy.maximumAmount else {
-            return true
-        }
-
+    /// 금액을 `amount`원으로 바꾼다. 금액 칸이 받아들인 값만 넘긴다.
+    func updateAmount(_ amount: Int) {
         self.currentDraft.amount = amount
-        return false
     }
 
     /// 금액 단계로 넘어간다. 카테고리나 내용이 없으면 그대로 둔다.

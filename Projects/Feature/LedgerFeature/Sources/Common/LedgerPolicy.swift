@@ -13,7 +13,7 @@ enum LedgerPolicy {
     /// 내역 내용의 최대 글자 수.
     static let maximumContentLength = 20
 
-    /// 내역 금액의 최댓값(원).
+    /// 내역과 목표 금액의 최댓값(원).
     static let maximumAmount = 99_999_999
 
     /// 목표가 이 비율 이상 남으면 여유로 본다.

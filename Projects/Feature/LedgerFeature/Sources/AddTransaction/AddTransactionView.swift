@@ -318,12 +318,6 @@ private struct DraftInputRow: View {
     /// 내용 칸에 보이는 글자. 입력할 때마다 받아들인 내용으로 다시 쓴다. 받지 않은 글자가 칸에 남지 않게 한다.
     @State private var contentText = ""
 
-    /// 금액 칸에 보이는 글자. 입력할 때마다 받아들인 금액을 쉼표 넣은 숫자로 다시 쓴다.
-    @State private var amountText = ""
-
-    /// 토스트를 띄운다.
-    @Environment(\.showToast) private var showToast
-
     /// 입력 중인 줄.
     private var draft: TransactionDraft { self.viewModel.currentDraft }
 
@@ -389,15 +383,11 @@ private struct DraftInputRow: View {
             HStack(spacing: .s2) {
                 HStack(spacing: 0) {
                     Text(self.draft.type.amountSign)
-                    TextField("0", text: self.$amountText)
-                        .keyboardType(.numberPad)
-                        .focused(self.focusedField, equals: .amount)
-                        .onChange(of: self.amountText) { _, text in
-                            if self.viewModel.updateAmount(text: text) {
-                                self.showToast("최대 \(AmountFormat.number(LedgerPolicy.maximumAmount))원까지 입력할 수 있어요")
-                            }
-                            self.amountText = self.draft.amount == 0 ? "" : AmountFormat.number(self.draft.amount)
-                        }
+                    AmountTextField(amount: Binding(
+                        get: { self.draft.amount },
+                        set: { self.viewModel.updateAmount($0) }
+                    ))
+                    .focused(self.focusedField, equals: .amount)
                 }
                 .fixedSize()
 
