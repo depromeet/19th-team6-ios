@@ -4,32 +4,46 @@ import GroupHomeFeature
 
 // MARK: - GroupHomeDemoView
 
-/// 데모 앱 첫 화면. 살까말까 데이터 구성을 나열하고, 고르면 그 구성의 그룹 홈을 띄운다.
+/// 데모 앱 첫 화면. 살까말까 데이터 구성을 나열하고, 고르면 그 구성의 그룹 홈을 전체 화면으로 띄운다.
+/// 그룹 홈이 자기 `NavigationStack`을 가지므로 push하지 않는다.
 struct GroupHomeDemoView: View {
+
+    /// 지금 띄운 데이터 구성.
+    @State private var scenario: DemoScenario?
 
     /// 뷰 본문.
     var body: some View {
         NavigationStack {
             List {
-                Section("살까말까 수") {
-                    ForEach(DemoScenario.allCases, id: \.self) { scenario in
-                        NavigationLink(scenario.title, value: scenario)
+                Section("살까말까") {
+                    ForEach(DemoScenario.allCases) { scenario in
+                        Button(scenario.title) {
+                            self.scenario = scenario
+                        }
+                        .foregroundStyle(.primary)
                     }
                 }
             }
             .navigationTitle("그룹 홈")
-            .navigationDestination(for: DemoScenario.self) { scenario in
-                ScenarioPage(scenario: scenario)
-                    .navigationTitle(scenario.title)
-                    .navigationBarTitleDisplayMode(.inline)
-            }
+        }
+        .fullScreenCover(item: self.$scenario) { scenario in
+            ScenarioPage(scenario: scenario)
+                .overlay(alignment: .topTrailing) {
+                    Button("닫기", systemImage: "xmark") {
+                        self.scenario = nil
+                    }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .padding(.trailing, 8)
+                }
         }
     }
 }
 
 // MARK: - ScenarioPage
 
-/// 고른 구성의 그룹 홈. 들어올 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
+/// 고른 구성의 그룹 홈. 띄울 때마다 ViewModel을 새로 만들어, 투표 결과가 처음 더미로 돌아간다.
 private struct ScenarioPage: View {
 
     /// 화면에 띄운 동안 유지하는 그룹 홈 ViewModel.

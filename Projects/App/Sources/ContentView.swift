@@ -59,7 +59,7 @@ struct ContentView: View {
             .tint(.textIconPrimaryBk)
             .accessibilityHidden(self.isMenuOpen)
             .overlay {
-                if self.selectedTab == .ledger || self.selectedTab == .group {
+                if self.showsFloatingMenu {
                     self.floatingMenu
                 }
             }
@@ -73,6 +73,18 @@ struct ContentView: View {
             }
         }
         .environment(\.showToast, self.showToast)
+    }
+
+    /// 공통 `+` 버튼을 보일지. 가계부 탭과, 상세로 이동하지 않은 그룹 탭에서만 보인다.
+    private var showsFloatingMenu: Bool {
+        switch self.selectedTab {
+        case .ledger:
+            true
+        case .group:
+            !self.groupHomeViewModel.isShowingDestination
+        case .community, .my:
+            false
+        }
     }
 
     /// 배경과 버튼의 크기를 분리해 메뉴를 펼쳐도 버튼 중심이 움직이지 않는다.

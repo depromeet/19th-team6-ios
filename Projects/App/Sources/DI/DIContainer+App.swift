@@ -9,6 +9,7 @@ import LedgerFeature
 import Network
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
 
@@ -32,12 +33,14 @@ extension DIContainer {
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
+        self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -76,6 +79,18 @@ extension DIContainer {
             LoadVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
+        self.register((any ObserveSummaryUseCase).self) { container in
+            ObserveSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any LoadSummaryUseCase).self) { container in
+            LoadSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any FetchCommentsUseCase).self) { container in
+            FetchCommentsUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
@@ -95,7 +110,15 @@ extension DIContainer {
             GroupHomeViewModel(
                 observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummariesUseCase: container.resolve((any LoadVotingSummariesUseCase).self),
-                voteUseCase: container.resolve((any VoteUseCase).self)
+                voteUseCase: container.resolve((any VoteUseCase).self),
+                makeShouldIBuyDetailViewModel: { id in
+                    ShouldIBuyDetailViewModel(
+                        id: id,
+                        observeSummaryUseCase: container.resolve((any ObserveSummaryUseCase).self),
+                        loadSummaryUseCase: container.resolve((any LoadSummaryUseCase).self),
+                        fetchCommentsUseCase: container.resolve((any FetchCommentsUseCase).self)
+                    )
+                }
             )
         }
     }
