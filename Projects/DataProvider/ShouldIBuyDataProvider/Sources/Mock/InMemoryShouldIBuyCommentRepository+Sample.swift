@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 
 public extension InMemoryShouldIBuyCommentRepository {
 
-    /// 살까말까별 샘플 댓글. 글 0(A/B)과 글 1(단품)은 Figma와 같은 여섯 개이고, 나머지 글은 간단한 댓글이다.
+    /// 살까말까별 샘플 댓글.
     static let sampleComments: [ShouldIBuy.ID: [ShouldIBuyComment]] = [0: choiceComments, 1: singleComments]
         .merging(otherComments) { current, _ in current }
 }

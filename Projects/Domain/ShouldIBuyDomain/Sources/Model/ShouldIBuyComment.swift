@@ -64,7 +64,7 @@ public extension ShouldIBuyComment {
         /// 볼 수 있는 댓글.
         case visible(Content)
 
-        /// 공개 범위 때문에 볼 수 없는 댓글. 누가 무엇을 썼는지 알 수 없다.
+        /// 공개 범위 때문에 볼 수 없는 댓글.
         case `private`
     }
 }

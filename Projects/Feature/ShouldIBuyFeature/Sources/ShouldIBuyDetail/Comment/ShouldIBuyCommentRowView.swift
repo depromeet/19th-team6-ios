@@ -44,7 +44,7 @@ struct ShouldIBuyCommentRowView: View {
 
     // MARK: 프로필
 
-    /// 프로필 이미지와 그 아래에 걸친 투표 배지.
+    /// 프로필 이미지와 투표 배지.
     private var avatar: some View {
         Avatar(url: self.row.visibleContent?.author.imageURL, size: .s32)
             .overlay(alignment: .bottom) {
@@ -55,7 +55,7 @@ struct ShouldIBuyCommentRowView: View {
             }
     }
 
-    /// 투표 배지. 흰 테두리를 두르고 프로필 아래에 걸친다.
+    /// 투표 배지.
     private func badge(_ badge: ShouldIBuyCommentRow.VoteBadge) -> some View {
         Group {
             switch badge {
@@ -79,7 +79,7 @@ struct ShouldIBuyCommentRowView: View {
 
     // MARK: 본문
 
-    /// 이름, 작성자 표시, 그룹, 시간, 멤버 공개 표시. 볼 수 없는 댓글이면 이름과 그룹이 없다.
+    /// 이름, 그룹, 작성 시각이 있는 줄.
     private var meta: some View {
         HStack(spacing: .s6) {
             if let content = self.row.visibleContent {
@@ -112,12 +112,12 @@ struct ShouldIBuyCommentRowView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 댓글 내용. 볼 수 없는 비공개 댓글이면 자리 표시만 보여 준다.
+    /// 댓글 내용. 볼 수 없는 댓글이면 안내 문구를 보여 준다.
     @ViewBuilder
     private var content: some View {
         switch self.row.comment.body {
         case .private:
-            // TODO: 볼 수 없는 비공개 댓글의 문구와 모양은 디자인 확정 후 맞춘다.
+            // TODO: 디자인이 확정되면 문구와 모양을 맞춘다.
             Text("비공개 댓글이에요")
                 .typography(.caption1)
                 .foregroundStyle(.textIconTertiary)
@@ -150,7 +150,7 @@ struct ShouldIBuyCommentRowView: View {
             }
     }
 
-    /// 작성 시각을 "1시간 전"처럼 보여 준다. 1분이 안 됐으면 "방금 전"이다.
+    /// 작성 시각. 예: "1시간 전", "방금 전".
     private var timeText: String {
         let createdAt = self.row.comment.createdAt
         guard createdAt.timeIntervalSinceNow < -Constants.justNowSeconds else { return "방금 전" }

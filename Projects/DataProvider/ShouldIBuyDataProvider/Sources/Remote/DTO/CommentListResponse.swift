@@ -13,7 +13,7 @@ struct CommentListResponse: Decodable, Sendable {
 
 // MARK: - CommentResponse
 
-/// 서버가 주는 댓글 하나. 목록 조회와 댓글 올리기의 응답에 쓴다. 쓰는 필드만 읽는다.
+/// 서버가 주는 댓글 하나. 쓰는 필드만 읽는다.
 struct CommentResponse: Decodable, Sendable {
 
     /// 댓글 ID.
@@ -46,7 +46,7 @@ struct CommentResponse: Decodable, Sendable {
     /// 사진 주소. 가려진 댓글이면 빈 배열이다.
     let imageUrls: [URL]
 
-    /// 작성 시각. 한국 시간이고 시간대 표시가 없다. 예: `"2026-12-20T04:48:05"`.
+    /// 작성 시각(한국 시간). 예: `"2026-12-20T04:48:05"`.
     let createdAt: String
 }
 
@@ -65,7 +65,7 @@ extension CommentResponse {
         )
     }
 
-    /// 댓글의 내용. 가려진 댓글이면 `.private`이다. 볼 수 있는 댓글인데 작성자가 없으면 오류를 던진다.
+    /// 도메인 댓글의 내용으로 바꾼다. 볼 수 있는 댓글인데 작성자가 없으면 오류를 던진다.
     private func body() throws -> ShouldIBuyComment.Body {
         guard !self.isPrivate else { return .private }
 

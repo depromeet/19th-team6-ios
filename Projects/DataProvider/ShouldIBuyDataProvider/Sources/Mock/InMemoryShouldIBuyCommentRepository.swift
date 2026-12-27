@@ -4,16 +4,13 @@ import ShouldIBuyDomain
 
 // MARK: - InMemoryShouldIBuyCommentRepository
 
-/// 살까말까 댓글을 메모리에 들고 있는 저장소. 데모에서 쓴다.
-/// 앱을 다시 켜면 처음 받은 댓글로 돌아간다.
-///
-/// 댓글을 올리면 살까말까 저장소의 댓글 수를 늘리고, 올린 시점의 내 투표를 댓글에 붙인다. 서버가 할 일을 흉내 내는 것이다.
+/// 살까말까 댓글을 메모리에 들고 있는 데모용 저장소.
 public actor InMemoryShouldIBuyCommentRepository {
 
     /// 살까말까별로 들고 있는 댓글.
     private var comments: [ShouldIBuy.ID: [ShouldIBuyComment]]
 
-    /// 다음에 올릴 댓글의 ID. 댓글을 지워도 줄지 않아서, 지운 댓글의 ID를 다시 쓰지 않는다.
+    /// 다음에 올릴 댓글의 ID.
     private var nextID: ShouldIBuyComment.ID
 
     /// 댓글을 올리는 나.
@@ -30,7 +27,7 @@ public actor InMemoryShouldIBuyCommentRepository {
         self.summaryRepository = summaryRepository
     }
 
-    /// 새 댓글의 ID. 서버가 ID를 발급하는 일을 흉내 낸다.
+    /// 새 댓글의 ID를 만든다.
     private func makeID() -> ShouldIBuyComment.ID {
         self.nextID += 1
         return self.nextID - 1
@@ -41,12 +38,12 @@ public actor InMemoryShouldIBuyCommentRepository {
 
 extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
 
-    /// 살까말까에 달린 댓글을 오래된 순으로 돌려준다.
+    /// 댓글을 오래된 순으로 가져온다.
     public func fetchComments(shouldIBuyID: ShouldIBuy.ID) async throws -> [ShouldIBuyComment] {
         (self.comments[shouldIBuyID] ?? []).sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// 내 댓글을 맨 뒤에 붙인다. 올린 시점의 내 투표를 붙이고, 살까말까의 댓글 수를 늘린 뒤, 올린 댓글을 돌려준다.
+    /// 내 댓글을 목록 끝에 붙이고 댓글 수를 늘린다.
     public func addComment(
         shouldIBuyID: ShouldIBuy.ID,
         text: String,
