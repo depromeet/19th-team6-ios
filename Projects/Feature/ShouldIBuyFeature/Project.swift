@@ -3,5 +3,5 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .shouldIBuyFeature,
-    dependencies: [.shouldIBuyDomain, .userDomain, .designSystem, .featureUtils]
+    dependencies: [.shouldIBuyDomain, .userDomain, .designSystem, .featureUtils, .foundationExtension]
 )

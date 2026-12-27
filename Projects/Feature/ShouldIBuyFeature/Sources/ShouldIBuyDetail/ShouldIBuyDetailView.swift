@@ -11,6 +11,9 @@ public struct ShouldIBuyDetailView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: ShouldIBuyDetailViewModel
 
+    /// 댓글 입력칸에 커서가 있는지. 글 영역을 누르면 내린다.
+    @FocusState private var isCommentFocused: Bool
+
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: ShouldIBuyDetailViewModel) {
         self.viewModel = viewModel
@@ -41,12 +44,27 @@ public struct ShouldIBuyDetailView: View {
         }
     }
 
-    // MARK: 글
+    // MARK: 글과 댓글
 
-    /// 글 영역.
+    /// 글과 댓글, 아래에 고정된 댓글 입력창.
     private func content(_ summary: ShouldIBuySummary) -> some View {
         ScrollView {
-            ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
+            VStack(alignment: .leading, spacing: 0) {
+                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
+                Color.bgSecondary
+                    .frame(height: Layout.sectionDividerHeight)
+                ShouldIBuyCommentSection(
+                    viewModel: self.viewModel.comments,
+                    voteKind: summary.shouldIBuy.vote.kind
+                )
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(TapGesture().onEnded {
+            self.isCommentFocused = false
+        })
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
         }
     }
 
@@ -73,4 +91,12 @@ public struct ShouldIBuyDetailView: View {
                 .fixedSize()
         }
     }
+}
+
+// MARK: - Layout
+
+/// 살까말까 상세 화면에서 쓰는 수치.
+private enum Layout {
+
+    static let sectionDividerHeight: CGFloat = 8
 }
