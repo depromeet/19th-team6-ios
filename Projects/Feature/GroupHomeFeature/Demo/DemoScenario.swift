@@ -63,7 +63,8 @@ enum DemoScenario: CaseIterable, Hashable {
                     observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
                     loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
                     voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
-                    fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository)
+                    fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),
+                    postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository)
                 )
             }
         )

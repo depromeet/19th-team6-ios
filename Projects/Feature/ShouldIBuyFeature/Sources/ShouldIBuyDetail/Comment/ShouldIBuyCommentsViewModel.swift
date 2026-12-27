@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 
+import FeatureUtils
+import FoundationExtension
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentsViewModel
@@ -13,16 +15,30 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글 목록. 오래된 순이고, 불러오기 전이면 `nil`이다.
     private(set) var comments: [ShouldIBuyComment]?
 
+    /// 입력창에 쓰고 있는 댓글.
+    var commentText = ""
+
+    /// 입력창에서 고른 댓글 공개 범위.
+    private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
+
     /// 댓글이 달린 살까말까의 식별자.
     private let shouldIBuyID: ShouldIBuy.ID
 
     /// 댓글을 가져오는 UseCase.
     private let fetchCommentsUseCase: any FetchCommentsUseCase
 
+    /// 댓글을 올리는 UseCase.
+    private let postCommentUseCase: any PostCommentUseCase
+
     /// 살까말까의 식별자와 UseCase를 받아 만든다.
-    init(shouldIBuyID: ShouldIBuy.ID, fetchCommentsUseCase: any FetchCommentsUseCase) {
+    init(
+        shouldIBuyID: ShouldIBuy.ID,
+        fetchCommentsUseCase: any FetchCommentsUseCase,
+        postCommentUseCase: any PostCommentUseCase
+    ) {
         self.shouldIBuyID = shouldIBuyID
         self.fetchCommentsUseCase = fetchCommentsUseCase
+        self.postCommentUseCase = postCommentUseCase
     }
 }
 
@@ -41,12 +57,91 @@ extension ShouldIBuyCommentsViewModel {
     }
 }
 
-// MARK: - 표시 값
+// MARK: - 입력창
+
+extension ShouldIBuyCommentsViewModel {
+
+    /// 댓글을 올릴 수 있는지. 입력창이 비어 있으면 `false`다.
+    var canSendComment: Bool {
+        !self.commentText.isEmpty
+    }
+
+    /// 공개 범위를 전체 ↔ 멤버로 바꾼다.
+    func toggleCommentVisibility() {
+        self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
+    }
+
+    /// 입력창의 글을 댓글로 올리고 입력창을 비운다.
+    func sendComment() async {
+        guard self.canSendComment else { return }
+
+        let text = self.commentText
+        self.commentText.clear()
+
+        // TODO: 화면 상태와 에러 처리 PR에서 전송 실패를 처리한다.
+        guard let postedComment = try? await self.postCommentUseCase.execute(
+            shouldIBuyID: self.shouldIBuyID,
+            text: text,
+            visibility: self.commentVisibility
+        ) else {
+            return
+        }
+
+        self.append(postedComment)
+    }
+
+    /// 올라간 댓글을 목록 끝에 붙인다.
+    private func append(_ postedComment: ShouldIBuyComment) {
+        guard let comments = self.comments else { return }
+
+        self.comments = comments.filter { $0.id != postedComment.id } + [postedComment]
+    }
+}
+
+// MARK: - 댓글 줄
 
 extension ShouldIBuyCommentsViewModel {
 
     /// 대댓글을 포함한 댓글 수. 불러오기 전이면 `nil`이다.
     var commentCount: Int? {
         self.comments?.reduce(0) { $0 + 1 + $1.replies.count }
+    }
+
+    /// 댓글을 화면에 보일 줄로 바꾼다. 대댓글은 부모 댓글 바로 뒤에 온다.
+    func rows(for comments: [ShouldIBuyComment], kind: Vote.Kind) -> [ShouldIBuyCommentRow] {
+        comments.flatMap { comment in
+            [self.makeRow(comment, isReply: false, kind: kind)]
+                + comment.replies.map { self.makeRow($0, isReply: true, kind: kind) }
+        }
+    }
+
+    /// 댓글 한 줄을 만든다. 글 작성자의 댓글에는 투표 배지가 없다.
+    private func makeRow(_ comment: ShouldIBuyComment, isReply: Bool, kind: Vote.Kind) -> ShouldIBuyCommentRow {
+        switch comment.body {
+        case let .visible(content):
+            ShouldIBuyCommentRow(
+                comment: comment,
+                isReply: isReply,
+                groupText: GroupNamesFormat.text(names: content.authorGroups.map(\.name)),
+                voteBadge: content.isPostAuthor ? nil : self.voteBadge(content.authorVotedChoice, kind: kind)
+            )
+        case .private:
+            ShouldIBuyCommentRow(comment: comment, isReply: isReply, groupText: nil, voteBadge: nil)
+        }
+    }
+
+    /// 작성자의 투표를 배지로 바꾼다.
+    private func voteBadge(_ choice: Vote.Choice?, kind: Vote.Kind) -> ShouldIBuyCommentRow.VoteBadge? {
+        switch choice {
+        case .buy:
+            return .buy
+        case .notBuy:
+            return .notBuy
+        case let .product(productID):
+            guard case let .choice(products) = kind else { return nil }
+            return products.firstIndex { $0.id == productID }.map { .option(index: $0) }
+        case nil:
+            return nil
+        }
     }
 }
