@@ -50,7 +50,7 @@ public struct CardCarousel<Card, Content: View>: View {
         VStack(spacing: self.focusCount == 2 ? Constant.pairPageControlSpacing : Constant.pageControlSpacing) {
             self.pager
 
-            if self.canMove {
+            if self.showsPageControl {
                 self.pageControl
             }
         }
@@ -82,7 +82,6 @@ public struct CardCarousel<Card, Content: View>: View {
             LazyHStack(alignment: .top, spacing: self.spacing) {
                 ForEach(0 ..< self.lapCount * self.cards.count, id: \.self) { slot in
                     self.card(at: slot)
-                        .zIndex(slot == self.slot ? 1 : 0)
                 }
             }
             .scrollTargetLayout()
@@ -112,23 +111,27 @@ public struct CardCarousel<Card, Content: View>: View {
                     .frame(width: min(proxy.safeAreaInsets.trailing, Constant.edgeFadeWidth))
             }
         }
-        .padding(.vertical, -Constant.verticalOverflow)
+        .padding(.vertical, -Constant.shadowOverflow)
     }
 
     /// 자리에 놓인 카드 한 장. 또렷한 자리를 벗어날수록 내려앉고 흐려진다.
+    /// 가운데에서 먼 카드는 앞 카드 모양대로 도려내서 뒤로 들어간 것처럼 보인다. `LazyHStack`은 카드를 넘겨도 `zIndex`를 다시 매기지 않아 쓰지 않는다.
     private func card(at slot: Int) -> some View {
         let focusCount = self.focusCount
         let step = Constant.cardWidth + self.spacing
+        let overlap = max(-self.spacing, 0)
         let distance = slot - (self.slot ?? 0)
         let isFocused = (0 ..< focusCount).contains(distance)
 
         return self.content(self.cards[slot % self.cards.count])
             .frame(width: Constant.cardWidth)
-            .background(.bgWt)
             .clipShape(.rect(cornerRadius: .r20))
             .overlay {
                 RoundedRectangle(cornerRadius: .r20)
                     .strokeBorder(.bgTertiary, lineWidth: Constant.borderWidth)
+            }
+            .background {
+                self.cardBase
             }
             .allowsHitTesting(isFocused)
             .accessibilityHidden(!isFocused)
@@ -143,39 +146,90 @@ public struct CardCarousel<Card, Content: View>: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    // 카드 밖으로 번지는 그림자까지 덮는다.
                     Rectangle()
+                        .padding(-Constant.shadowOverflow)
                         .visualEffect { content, proxy in
                             content.opacity(1 - proxy.dimming(focusCount: focusCount, step: step))
                         }
                 }
             }
-            .background {
-                RoundedRectangle(cornerRadius: .r20)
-                    .fill(.bgWt)
-                    .shadow(
-                        color: .black.opacity(Constant.shadowOpacity),
-                        radius: Constant.shadowRadius,
-                        y: Constant.shadowY
-                    )
-                    .visualEffect { content, proxy in
-                        content.opacity(1 - proxy.dimming(focusCount: focusCount, step: step))
-                    }
+            .visualEffect { content, proxy in
+                content.blur(
+                    radius: Constant.sideBlurRadius * proxy.dimming(focusCount: focusCount, step: step)
+                )
             }
-            .contentShape(.rect(cornerRadius: .r20))
+            .overlay {
+                self.frontCardShadow(step: step)
+            }
+            .compositingGroup()
+            .mask {
+                self.frontCardCutout(step: step)
+            }
+            .contentShape(
+                RoundedRectangle(cornerRadius: .r20)
+                    .offset(x: isFocused ? 0 : overlap * CGFloat(distance.signum()))
+            )
             .onTapGesture {
                 guard !isFocused else { return }
 
                 self.move(by: distance < 0 ? -1 : 1)
             }
             .visualEffect { content, proxy in
-                let dimming = proxy.dimming(focusCount: focusCount, step: step)
-                return content
-                    .blur(radius: Constant.sideBlurRadius * dimming)
-                    .offset(y: Constant.sideDrop * dimming)
+                content.offset(y: Constant.sideDrop * proxy.dimming(focusCount: focusCount, step: step))
             }
     }
 
-    /// 페이지 점. VoiceOver에서는 쓸어 올리고 내려 카드를 넘긴다.
+    /// 카드의 흰 바탕과 그림자.
+    private var cardBase: some View {
+        RoundedRectangle(cornerRadius: .r20)
+            .fill(.bgWt)
+            .shadow(
+                color: .black.opacity(Constant.shadowOpacity),
+                radius: Constant.shadowRadius,
+                y: Constant.shadowY
+            )
+    }
+
+    /// 앞 카드가 이 카드에 드리우는 그림자. 오른쪽 카드는 앞 카드보다 나중에 그려져 앞 카드의 그림자를 덮으므로 직접 그린다.
+    /// 왼쪽 카드에는 앞 카드의 그림자가 그대로 드리워 그리지 않는다. 함께 그려지는 흰 바탕은 `frontCardCutout`이 도려낸다.
+    private func frontCardShadow(step: CGFloat) -> some View {
+        let overlaps = self.spacing < 0
+
+        return self.cardBase
+            .visualEffect { content, proxy in
+                let dimming = proxy.frontCardDimming(step: step)
+                let isVisible = overlaps && proxy.isRightOfFrontCard(step: step)
+
+                return content
+                    .blur(radius: Constant.sideBlurRadius * dimming)
+                    .offset(proxy.frontCardOffset(step: step, drop: Constant.sideDrop))
+                    .opacity(isVisible ? 1 - dimming : 0)
+            }
+            .blendMode(.sourceAtop)
+    }
+
+    /// 앞 카드와 겹치는 자리만 뚫린 모양. 흐림과 그림자가 번질 자리는 남긴다. 카드가 겹치지 않는 배치에서는 뚫지 않는다.
+    /// 앞 카드의 가장자리와 이어지도록 앞 카드만큼 흐리게 뚫는다.
+    private func frontCardCutout(step: CGFloat) -> some View {
+        let overlaps = self.spacing < 0
+
+        return Rectangle()
+            .padding(-Constant.shadowOverflow)
+            .overlay {
+                RoundedRectangle(cornerRadius: .r20)
+                    .visualEffect { content, proxy in
+                        content
+                            .blur(radius: Constant.sideBlurRadius * proxy.frontCardDimming(step: step))
+                            .offset(proxy.frontCardOffset(step: step, drop: Constant.sideDrop))
+                            .opacity(overlaps && proxy.isBehindFrontCard(step: step) ? 1 : 0)
+                    }
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+    }
+
+    /// 페이지 점. VoiceOver에서는 쓸어 올리고 내려 카드를 넘긴다. 넘길 카드가 없으면 VoiceOver에서 숨긴다.
     private var pageControl: some View {
         PageControl(pageCount: self.cards.count, currentIndex: self.index)
             .accessibilityAdjustableAction { direction in
@@ -188,6 +242,7 @@ public struct CardCarousel<Card, Content: View>: View {
                     break
                 }
             }
+            .accessibilityHidden(!self.canMove)
     }
 }
 
@@ -204,6 +259,11 @@ private extension CardCarousel {
     /// 넘길 카드가 있는지. 모든 카드가 이미 또렷하면 `false`다.
     var canMove: Bool {
         self.cards.count > self.focusCount
+    }
+
+    /// 페이지 점을 보여 줄지. 한 장뿐이어도 점 하나를 보여 준다. 두 장이 모두 또렷하면 숨긴다.
+    var showsPageControl: Bool {
+        self.canMove || self.cards.count == 1
     }
 
     /// 카드 사이 간격. 한 장이 또렷할 땐 음수라 옆 카드가 뒤로 조금 들어간다.
@@ -238,16 +298,43 @@ private extension CardCarousel {
     }
 }
 
-// MARK: - GeometryProxy + dimming
+// MARK: - GeometryProxy + 옆 카드 정도
 
 private extension GeometryProxy {
 
     /// 스크롤 가운데의 또렷한 자리를 벗어난 정도. 또렷한 자리면 0, 옆 카드 자리부터는 1이다.
     func dimming(focusCount: Int, step: CGFloat) -> CGFloat {
+        min(max(abs(self.centerDistance(step: step)) - CGFloat(focusCount - 1) / 2, 0), 1)
+    }
+
+    /// 가운데 쪽 이웃 카드가 이 카드보다 앞에 있는지. 가운데에서 카드 반 장 넘게 벗어나면 `true`다.
+    func isBehindFrontCard(step: CGFloat) -> Bool {
+        abs(self.centerDistance(step: step)) > 0.5
+    }
+
+    /// 앞 카드가 이 카드의 왼쪽에 있는지.
+    func isRightOfFrontCard(step: CGFloat) -> Bool {
+        self.centerDistance(step: step) > 0.5
+    }
+
+    /// 앞 카드의 `dimming`. 카드가 겹치는 한 장짜리 배치에서만 쓴다.
+    func frontCardDimming(step: CGFloat) -> CGFloat {
+        min(abs(abs(self.centerDistance(step: step)) - 1), 1)
+    }
+
+    /// 이 카드에서 본 앞 카드의 위치. 앞 카드는 가운데 쪽으로 한 장 옆에 있고, 덜 내려앉은 만큼 위에 있다.
+    func frontCardOffset(step: CGFloat, drop: CGFloat) -> CGSize {
+        CGSize(
+            width: self.centerDistance(step: step) < 0 ? step : -step,
+            height: drop * (self.frontCardDimming(step: step) - self.dimming(focusCount: 1, step: step))
+        )
+    }
+
+    /// 스크롤 가운데에서 카드 몇 장만큼 떨어졌는지. 왼쪽이면 음수, 오른쪽이면 양수다.
+    private func centerDistance(step: CGFloat) -> CGFloat {
         guard let bounds = self.bounds(of: .scrollView(axis: .horizontal)) else { return 0 }
 
-        let distance = abs(self.size.width / 2 - bounds.midX) / step
-        return min(max(distance - CGFloat(focusCount - 1) / 2, 0), 1)
+        return (self.size.width / 2 - bounds.midX) / step
     }
 }
 
@@ -273,7 +360,7 @@ private enum Constant {
     static let sideFadeEnd: CGFloat = 0.8
 
     static let edgeFadeWidth: CGFloat = 32
-    static let verticalOverflow: CGFloat = 48
+    static let shadowOverflow: CGFloat = 48
 
     static let loopLapCount = 1000
 }

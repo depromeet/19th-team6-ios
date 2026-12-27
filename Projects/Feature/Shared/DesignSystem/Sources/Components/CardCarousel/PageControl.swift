@@ -4,7 +4,12 @@ import SwiftUI
 
 /// Figma `page_control`. 지금 카드의 점만 길쭉하고, 최대 5칸을 보여 준다.
 /// 6개 이상이면 보이지 않는 카드가 남은 쪽 끝 점을 작게 그린다.
-struct PageControl: View {
+/// `CardCarousel`은 이 점을 스스로 그린다. 캐러셀 없이 점만 필요할 때 직접 쓴다.
+///
+/// ```swift
+/// PageControl(pageCount: 3, currentIndex: 0)
+/// ```
+public struct PageControl: View {
 
     /// 전체 카드 수.
     let pageCount: Int
@@ -19,13 +24,13 @@ struct PageControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 카드 수와 지금 카드로 점을 만든다.
-    init(pageCount: Int, currentIndex: Int) {
+    public init(pageCount: Int, currentIndex: Int) {
         self.pageCount = pageCount
         self.currentIndex = currentIndex
         self._windowStart = State(initialValue: Self.windowStart(pageCount: pageCount, currentIndex: currentIndex))
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: .s6) {
             ForEach(0 ..< self.pageCount, id: \.self) { index in
                 self.dot(at: index)
