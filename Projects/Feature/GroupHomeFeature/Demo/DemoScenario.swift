@@ -64,7 +64,10 @@ enum DemoScenario: CaseIterable, Hashable {
                     loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
                     voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
                     fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),
-                    postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository)
+                    postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository),
+                    deleteCommentUseCase: DeleteCommentUseCaseImpl(repository: commentRepository),
+                    closeVoteUseCase: CloseVoteUseCaseImpl(repository: shouldIBuyRepository),
+                    deleteShouldIBuyUseCase: DeleteShouldIBuyUseCaseImpl(repository: shouldIBuyRepository)
                 )
             }
         )
