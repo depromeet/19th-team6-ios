@@ -95,6 +95,20 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
     /// 이미 최신 목록을 들고 있어서 하는 일이 없다.
     public func loadSummaries() async throws {}
 
+    /// 살까말까 하나를 구독한다. 마감한 글도 받는다. 목록에 있으면 바로 받고, 그 뒤로는 목록이 바뀔 때마다 받는다.
+    public nonisolated func summaryPublisher(id: ShouldIBuy.ID) -> AnyPublisher<ShouldIBuySummary, Never> {
+        self.subject
+            .compactMap { summaries in
+                summaries.first { $0.shouldIBuy.id == id }
+            }
+            .eraseToAnyPublisher()
+    }
+
+    /// 이미 최신 값을 들고 있어서 있는지만 확인한다. 없으면 오류를 던진다.
+    public func loadSummary(id: ShouldIBuy.ID) async throws {
+        _ = try self.index(of: id)
+    }
+
     /// 내 표를 고른 쪽으로 옮긴다. 투표 전이면 고른 쪽에 표를 더한다.
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
         try self.updateMyChoice(id: id, to: choice)
@@ -103,6 +117,29 @@ extension InMemoryShouldIBuyRepository: ShouldIBuyRepository {
     /// 내 표를 뺀다. 투표 전이면 아무 일도 하지 않는다.
     public func cancelVote(id: ShouldIBuy.ID) async throws {
         try self.updateMyChoice(id: id, to: nil)
+    }
+
+    /// 결정을 남기고, 바뀐 목록을 내보낸다. 이미 마감했으면 오류를 던진다.
+    public func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws {
+        let index = try self.index(of: id)
+        let summary = self.subject.value[index]
+        let vote = summary.shouldIBuy.vote
+        guard !vote.isClosed(at: Date()) else {
+            throw InMemoryShouldIBuyRepositoryError.closed(id: id)
+        }
+
+        self.replace(
+            at: index,
+            vote: Vote(kind: vote.kind, counts: vote.counts, closesAt: vote.closesAt, decision: decision),
+            myChoice: summary.myChoice,
+            commentCount: summary.commentCount
+        )
+    }
+
+    /// 목록에서 지우고, 바뀐 목록을 내보낸다.
+    public func delete(id: ShouldIBuy.ID) async throws {
+        let index = try self.index(of: id)
+        self.subject.value.remove(at: index)
     }
 }
 
