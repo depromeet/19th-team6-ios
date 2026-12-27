@@ -28,16 +28,16 @@ struct LedgerFeatureDemoApp: App {
         let dataSource = MockTransactionDataSource()
         let transactionRepository = PublishingTransactionRepository(dataSource: dataSource)
         let categoryRepository = MockTransactionCategoryRepository(transactionDataSource: dataSource)
-        let budgetRepository = MockBudgetRepository(transactionRepository: transactionRepository)
+        let budgetRepository = MockBudgetRepository()
 
         self._homeViewModel = State(initialValue: LedgerHomeViewModel(
-            fetchDailyAchievementsUseCase: FetchDailyAchievementsUseCaseImpl(budgetRepository: budgetRepository),
             observeMonthlyTransactionsUseCase: ObserveMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
             ),
             loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
-            )
+            ),
+            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
         ))
 
         self.makeAddTransactionViewModel = { recordDate in

@@ -1,6 +1,5 @@
 import SwiftUI
 
-import BudgetDomain
 import DesignSystem
 import FeatureUtils
 
@@ -34,8 +33,8 @@ struct CalendarDayCell: View {
     /// 고른 날짜인지. 고르면 날짜 표시 모양을 따라 바깥에 링을 두른다.
     let isSelected: Bool
 
-    /// 그날의 합계와 달성 결과. 불러오기 전이면 `nil`.
-    let achievement: DailyAchievement?
+    /// 그날의 지출과 수입 합계(원). 불러오기 전이면 `nil`.
+    let total: (expense: Int, income: Int)?
 
     var body: some View {
         VStack(spacing: .s2) {
@@ -47,14 +46,14 @@ struct CalendarDayCell: View {
                     }
                 }
 
-            if self.style != .future, let achievement = self.achievement {
+            if self.style != .future, let total = self.total {
                 VStack(spacing: 0) {
-                    Text(AmountFormat.expense(achievement.expense))
+                    Text(AmountFormat.expense(total.expense))
                         .typography(.caption3, weight: .medium)
                         .foregroundStyle(.textIconSecondary)
 
-                    if achievement.income > 0 {
-                        Text(AmountFormat.compactIncome(achievement.income))
+                    if total.income > 0 {
+                        Text(AmountFormat.compactIncome(total.income))
                             .typography(.caption3, weight: .semibold)
                             .foregroundStyle(.brand600)
                     }
