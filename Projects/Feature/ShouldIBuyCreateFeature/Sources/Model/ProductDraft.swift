@@ -44,7 +44,7 @@ final class ProductDraft {
               !host.hasSuffix("."), url.user == nil, url.password == nil else {
             return nil
         }
-        return url
+        return url.absoluteString.count <= 500 ? url : nil
     }
 }
 
@@ -61,7 +61,7 @@ extension ProductDraft {
     /// 숫자를 모두 지우면 미입력 상태로 돌아간다.
     func updatePrice(_ value: String) {
         let digits = value.filter { $0.isASCII && $0.isNumber }
-        if digits.isEmpty || Int(digits) != nil { self.price = Int(digits) }
+        if digits.count <= 8 { self.price = Int(digits) }
     }
 
     /// 선택한 순서대로 남은 자리만 채운다.

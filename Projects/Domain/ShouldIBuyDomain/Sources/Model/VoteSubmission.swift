@@ -25,7 +25,8 @@ public struct VoteSubmission: Sendable {
         duration: VoteDuration
     ) {
         guard title.contains(where: { !$0.isWhitespace }),
-              content.contains(where: { !$0.isWhitespace }), audience.isValid else {
+              content.contains(where: { !$0.isWhitespace }), title.count <= 30, content.count <= 200,
+              !audience.ids.isEmpty, !audience.community else {
             return nil
         }
         if case let .comparison(a, b) = products {
@@ -65,7 +66,12 @@ public extension VoteSubmission {
 
         /// 가격이 없거나 사진 데이터가 비어 있으면 등록하지 않는다.
         public init?(photos: [Data], name: String?, price: Int, link: URL?) {
-            guard price > 0, !photos.contains(where: \.isEmpty) else { return nil }
+            guard (1 ... 99_999_999).contains(price), (name?.count ?? 0) <= 30,
+                  photos.count <= 3, photos.allSatisfy({ (1 ... 10_485_760).contains($0.count) }) else { return nil }
+            if let link {
+                guard ["https", "http"].contains(link.scheme ?? ""), link.host != nil,
+                      link.absoluteString.count <= 500 else { return nil }
+            }
 
             self.photos = photos
             self.name = name

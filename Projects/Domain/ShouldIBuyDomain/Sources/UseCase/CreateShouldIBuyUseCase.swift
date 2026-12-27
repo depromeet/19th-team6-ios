@@ -15,10 +15,10 @@ public protocol CreateShouldIBuyUseCase: Sendable {
 public struct CreateShouldIBuyUseCaseImpl {
 
     /// 등록한 글과 기존 글의 투표 상태를 보관한다.
-    private let repository: any ShouldIBuyRepository
+    private let repository: any VoteCreationRepository
 
     /// 앱에서 사용하는 글 저장소를 받는다.
-    public init(repository: any ShouldIBuyRepository) {
+    public init(repository: any VoteCreationRepository) {
         self.repository = repository
     }
 }

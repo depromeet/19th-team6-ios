@@ -55,7 +55,7 @@ extension ShouldIBuyViewModel {
     }
 
     /// 제목 입력을 반영한다.
-    func updateTitle(_ value: String) { self.draft.title = value }
+    func updateTitle(_ value: String) { self.draft.title = String(value.prefix(30)) }
 
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
     func updateContent(_ value: String) { self.draft.content = VoteCreatePolicy.limitedContent(value) }
@@ -109,7 +109,14 @@ extension ShouldIBuyViewModel {
 
         self.isPublishing = true
         defer { self.isPublishing = false }
-        try await self.createShouldIBuy.execute(submission)
+        do {
+            try await self.createShouldIBuy.execute(submission)
+        } catch VoteCreationError.membershipChanged {
+            self.hasLoaded = false
+            self.groups = []
+            self.draft.visibility = VoteAudience()
+            throw VoteCreationError.membershipChanged
+        }
         return true
     }
 }
