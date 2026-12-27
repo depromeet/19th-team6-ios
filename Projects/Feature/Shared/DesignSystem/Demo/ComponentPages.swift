@@ -55,7 +55,7 @@ struct ButtonPage: View {
 
 // MARK: - SelectionPage
 
-/// check_box, switch, segmented_control.
+/// check_box, switch, segmented_control, filter_tabs.
 struct SelectionPage: View {
 
     /// 체크박스 상태.
@@ -70,6 +70,12 @@ struct SelectionPage: View {
     /// 큰 세그먼트 선택.
     @State private var largeSegment = "지출"
 
+    /// 칩이 적은 필터 탭 선택.
+    @State private var fewFilter = "전체"
+
+    /// 칩이 넘치는 필터 탭 선택.
+    @State private var manyFilter = "전체"
+
     var body: some View {
         DemoPage {
             DemoSection(title: "check_box") {
@@ -83,6 +89,42 @@ struct SelectionPage: View {
             DemoSection(title: "segmented_control") {
                 SegmentedControl(selection: self.$smallSegment, options: ["주", "월"], size: .small) { $0 }
                 SegmentedControl(selection: self.$largeSegment, options: ["지출", "수입", "이체"], size: .large) { $0 }
+            }
+            DemoSection(title: "filter_tabs") {
+                FilterTabs(selection: self.$fewFilter, options: ["전체", "옵션 1"]) { $0 }
+                FilterTabs(selection: self.$manyFilter, options: ["전체"] + (1 ... 8).map { "옵션 \($0)" }) { $0 }
+            }
+        }
+    }
+}
+
+// MARK: - ImagePage
+
+/// 원격 이미지와 avatar. 주소가 없을 때의 기본 아이콘도 함께 본다.
+struct ImagePage: View {
+
+    /// 예시 이미지 주소.
+    private let sampleURL = URL(string: "https://picsum.photos/seed/moongchi/400/400")
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "원격 이미지") {
+                HStack(spacing: .s16) {
+                    ForEach([self.sampleURL, nil], id: \.self) { url in
+                        RemoteImageView(url: url)
+                            .frame(width: 80, height: 80)
+                            .clipShape(.rect(cornerRadius: .r12))
+                    }
+                }
+            }
+            DemoSection(title: "avatar") {
+                ForEach([self.sampleURL, nil], id: \.self) { url in
+                    HStack(spacing: .s16) {
+                        ForEach(Avatar.Size.allCases, id: \.self) { size in
+                            Avatar(url: url, size: size)
+                        }
+                    }
+                }
             }
         }
     }
@@ -196,7 +238,7 @@ private struct InteractiveVoteButton: View {
 
 // MARK: - CharacterPage
 
-/// character_thumbnail. 크기 3종 × 배경 2종.
+/// character_thumbnail(크기 3종 × 배경 2종)과 뭉치 포즈.
 struct CharacterPage: View {
 
     var body: some View {
@@ -210,6 +252,11 @@ struct CharacterPage: View {
                     }
                     .padding(.s8)
                     .background(.bgSecondary)
+                }
+            }
+            DemoSection(title: "포즈") {
+                ForEach(CharacterPose.allCases, id: \.self) { pose in
+                    Image(character: pose)
                 }
             }
         }
