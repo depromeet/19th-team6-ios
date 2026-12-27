@@ -38,11 +38,13 @@ struct ShouldIBuyCommentSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 댓글 목록. 불러오기 전이면 비어 있고, 댓글이 0개면 안내를 보여 준다.
+    /// 댓글 목록. 로딩과 실패도 이 자리에서만 보이고, 댓글이 0개면 안내를 보여 준다.
     @ViewBuilder
     private var list: some View {
-        // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
-        if let comments = self.viewModel.comments {
+        switch self.viewModel.loadState {
+        case .loading:
+            self.loadingView
+        case let .loaded(comments):
             if comments.isEmpty {
                 self.emptyState
             } else {
@@ -52,6 +54,8 @@ struct ShouldIBuyCommentSection: View {
                     }
                 }
             }
+        case .failed:
+            self.failureView
         }
     }
 
@@ -76,6 +80,28 @@ struct ShouldIBuyCommentSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Layout.emptyVerticalPadding)
+    }
+
+    /// 댓글을 처음 불러오는 동안 보이는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, .s32)
+    }
+
+    /// 댓글을 불러오지 못했을 때 보이는 문구와 새로고침 버튼.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.reload() }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, .s32)
     }
 }
 

@@ -97,7 +97,7 @@ extension ShouldIBuyDetailViewModel {
     func selectMenuItem(_ item: ShouldIBuyMenuItem) {
         switch item {
         case .closeVote:
-            guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
+            guard let kind = self.post.loadState.value?.shouldIBuy.vote.kind else { return }
 
             self.destination = .closeVoteSheet(kind)
         case .deletePost:

@@ -22,11 +22,13 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if let summary = self.viewModel.post.summary {
+            switch self.viewModel.post.loadState {
+            case .loading:
+                self.loadingView
+            case let .loaded(summary):
                 self.content(summary)
-            } else {
-                // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
-                Color.clear
+            case .failed:
+                self.failureView
             }
         }
         .background(Color.bgWt)
@@ -66,6 +68,28 @@ public struct ShouldIBuyDetailView: View {
         .refreshable {
             await self.viewModel.reload()
         }
+    }
+
+    // MARK: 로딩과 실패
+
+    /// 글을 처음 불러오는 동안 보이는 스피너.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        ProgressView()
+            .accessibilityLabel("로딩 중")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 글을 받지 못했을 때 보이는 문구와 새로고침 버튼. 댓글은 다시 받지 않는다.
+    private var failureView: some View {
+        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
+        VStack(spacing: .s16) {
+            Text("로딩 실패")
+            Button("새로고침") {
+                Task { await self.viewModel.post.reload() }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: 글과 댓글
