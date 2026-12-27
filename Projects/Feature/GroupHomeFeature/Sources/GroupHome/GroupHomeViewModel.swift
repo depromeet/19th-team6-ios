@@ -3,6 +3,7 @@ import Foundation
 import Observation
 
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - GroupHomeViewModel
 
@@ -16,6 +17,9 @@ public final class GroupHomeViewModel {
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
     private(set) var summaries: [ShouldIBuySummary]?
+
+    /// 이동할 화면. 이동하지 않았으면 `nil`이다.
+    private(set) var destination: Destination?
 
     /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -32,15 +36,20 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let voteUseCase: any VoteUseCase
 
-    /// UseCase를 받아 만들고, 목록 구독을 시작한다.
+    /// 식별자로 상세 ViewModel을 만드는 클로저.
+    private let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel
+
+    /// UseCase와 상세 ViewModel을 만드는 클로저를 받아 만들고, 목록 구독을 시작한다.
     public init(
         observeVotingSummariesUseCase: any ObserveVotingSummariesUseCase,
         loadVotingSummariesUseCase: any LoadVotingSummariesUseCase,
-        voteUseCase: any VoteUseCase
+        voteUseCase: any VoteUseCase,
+        makeShouldIBuyDetailViewModel: @escaping @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel
     ) {
         self.observeVotingSummariesUseCase = observeVotingSummariesUseCase
         self.loadVotingSummariesUseCase = loadVotingSummariesUseCase
         self.voteUseCase = voteUseCase
+        self.makeShouldIBuyDetailViewModel = makeShouldIBuyDetailViewModel
         self.bind()
     }
 
@@ -69,6 +78,32 @@ public final class GroupHomeViewModel {
         try? await self.loadVotingSummariesUseCase.execute()
     }
 
+    /// 살까말까 상세로 이동한다.
+    func showShouldIBuyDetail(id: ShouldIBuy.ID) {
+        self.show(.shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(id)))
+    }
+
+    /// 다른 화면으로 이동해 있는지. 앱이 홈 위에 띄운 버튼을 감출 때 쓴다.
+    public var isShowingDestination: Bool {
+        self.destination != nil
+    }
+
+    /// 이동한 화면을 닫는다.
+    func closeDestination() {
+        self.destination = nil
+    }
+
+    /// 이동 대상의 닫기 동작을 연결하고 이동한다.
+    private func show(_ destination: Destination) {
+        switch destination {
+        case let .shouldIBuyDetail(viewModel):
+            viewModel.onClose = { [weak self] in
+                self?.closeDestination()
+            }
+        }
+        self.destination = destination
+    }
+
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
@@ -81,6 +116,34 @@ public final class GroupHomeViewModel {
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
     func startWritingPost() {}
+}
+
+// MARK: - GroupHomeViewModel.Destination
+
+extension GroupHomeViewModel {
+
+    /// 그룹 홈에서 push할 수 있는 화면. 이동 상태는 `destination` 하나로만 나타내고, 화면이 늘면 case를 더한다.
+    enum Destination: Hashable {
+
+        /// 살까말까 상세와 그 ViewModel.
+        case shouldIBuyDetail(ShouldIBuyDetailViewModel)
+
+        /// 같은 case이고 ViewModel 인스턴스가 같으면 같은 대상이다.
+        static func == (lhs: Destination, rhs: Destination) -> Bool {
+            switch (lhs, rhs) {
+            case let (.shouldIBuyDetail(lhsViewModel), .shouldIBuyDetail(rhsViewModel)):
+                lhsViewModel === rhsViewModel
+            }
+        }
+
+        /// ViewModel 인스턴스를 기준으로 해시한다.
+        func hash(into hasher: inout Hasher) {
+            switch self {
+            case let .shouldIBuyDetail(viewModel):
+                hasher.combine(ObjectIdentifier(viewModel))
+            }
+        }
+    }
 }
 
 // MARK: - 목록에서 찾기

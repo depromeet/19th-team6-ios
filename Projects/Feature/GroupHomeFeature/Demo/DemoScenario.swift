@@ -3,6 +3,7 @@ import Foundation
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
+import ShouldIBuyFeature
 
 // MARK: - DemoScenario
 
@@ -49,11 +50,20 @@ enum DemoScenario: CaseIterable, Hashable {
     @MainActor
     func makeViewModel() -> GroupHomeViewModel {
         let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
+        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
 
         return GroupHomeViewModel(
             observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             loadVotingSummariesUseCase: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository)
+            voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
+            makeShouldIBuyDetailViewModel: { id in
+                ShouldIBuyDetailViewModel(
+                    id: id,
+                    observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                    loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                    fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository)
+                )
+            }
         )
     }
 }
