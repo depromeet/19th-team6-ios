@@ -35,7 +35,7 @@ public final class LedgerHomeViewModel {
     private(set) var achievementByDate: [Date: DailyAchievement] = [:]
 
     /// 한 달 하루하루의 달성 결과를 가져오는 곳.
-    @ObservationIgnored private let fetchDailyAchievements: any FetchDailyAchievementsUseCase
+    @ObservationIgnored private let fetchDailyAchievementsUseCase: any FetchDailyAchievementsUseCase
 
     /// 지금 달성 결과를 불러오는 중인 달. 응답이 오기 전에 같은 달을 또 조회하지 않게 한다.
     @ObservationIgnored private var loadingAchievementMonths: Set<YearMonth> = []
@@ -47,16 +47,16 @@ public final class LedgerHomeViewModel {
     private var transactionStateByMonth: [YearMonth: MonthlyTransactionsState] = [:]
 
     /// 한 달의 내역을 가져오는 곳.
-    @ObservationIgnored private let fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase
+    @ObservationIgnored private let fetchMonthlyTransactionsUseCase: any FetchMonthlyTransactionsUseCase
 
     /// 홈 상태를 만든다. `now`는 오늘을 정하는 기준이다.
     public init(
-        fetchDailyAchievements: any FetchDailyAchievementsUseCase,
-        fetchMonthlyTransactions: any FetchMonthlyTransactionsUseCase,
+        fetchDailyAchievementsUseCase: any FetchDailyAchievementsUseCase,
+        fetchMonthlyTransactionsUseCase: any FetchMonthlyTransactionsUseCase,
         now: Date = Date()
     ) {
-        self.fetchDailyAchievements = fetchDailyAchievements
-        self.fetchMonthlyTransactions = fetchMonthlyTransactions
+        self.fetchDailyAchievementsUseCase = fetchDailyAchievementsUseCase
+        self.fetchMonthlyTransactionsUseCase = fetchMonthlyTransactionsUseCase
 
         let today = Calendar.gregorian.startOfDay(for: now)
         let firstSupportedDay = Calendar.gregorian.date(from: DateComponents(
@@ -226,12 +226,12 @@ extension LedgerHomeViewModel {
 
         self.loadingAchievementMonths.formUnion(months)
 
-        let fetchDailyAchievements = self.fetchDailyAchievements
+        let fetchDailyAchievementsUseCase = self.fetchDailyAchievementsUseCase
 
         await withTaskGroup(of: (month: YearMonth, days: [DailyAchievement]?).self) { group in
             for month in months {
                 group.addTask {
-                    let days = try? await fetchDailyAchievements.execute(year: month.year, month: month.month)
+                    let days = try? await fetchDailyAchievementsUseCase.execute(year: month.year, month: month.month)
                     return (month, days)
                 }
             }
@@ -297,7 +297,10 @@ extension LedgerHomeViewModel {
         self.transactionStateByMonth[month] = .loading
 
         do {
-            let transactions = try await self.fetchMonthlyTransactions.execute(year: month.year, month: month.month)
+            let transactions = try await self.fetchMonthlyTransactionsUseCase.execute(
+                year: month.year,
+                month: month.month
+            )
             self.transactionStateByMonth[month] = .loaded(transactions)
         } catch {
             self.transactionStateByMonth[month] = .failed

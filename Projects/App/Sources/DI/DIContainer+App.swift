@@ -73,17 +73,17 @@ extension DIContainer {
     private func registerViewModels() {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
-                fetchDailyAchievements: container.resolve((any FetchDailyAchievementsUseCase).self),
-                fetchMonthlyTransactions: container.resolve((any FetchMonthlyTransactionsUseCase).self)
+                fetchDailyAchievementsUseCase: container.resolve((any FetchDailyAchievementsUseCase).self),
+                fetchMonthlyTransactionsUseCase: container.resolve((any FetchMonthlyTransactionsUseCase).self)
             )
         }
 
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
-                observeVotingSummaries: container.resolve((any ObserveVotingSummariesUseCase).self),
-                loadVotingSummaries: container.resolve((any LoadVotingSummariesUseCase).self),
-                fetchUserProfiles: container.resolve((any FetchUserProfilesUseCase).self),
-                vote: container.resolve((any VoteUseCase).self)
+                observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
+                loadVotingSummariesUseCase: container.resolve((any LoadVotingSummariesUseCase).self),
+                fetchUserProfilesUseCase: container.resolve((any FetchUserProfilesUseCase).self),
+                voteUseCase: container.resolve((any VoteUseCase).self)
             )
         }
     }

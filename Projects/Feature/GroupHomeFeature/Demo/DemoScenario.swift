@@ -54,10 +54,10 @@ enum DemoScenario: CaseIterable, Hashable {
         let profileRepository = InMemoryUserProfileRepository()
 
         return GroupHomeViewModel(
-            observeVotingSummaries: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            loadVotingSummaries: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            fetchUserProfiles: FetchUserProfilesUseCaseImpl(repository: profileRepository),
-            vote: VoteUseCaseImpl(repository: shouldIBuyRepository)
+            observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            loadVotingSummariesUseCase: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            fetchUserProfilesUseCase: FetchUserProfilesUseCaseImpl(repository: profileRepository),
+            voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository)
         )
     }
 }

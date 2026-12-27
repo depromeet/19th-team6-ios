@@ -28,34 +28,34 @@ public final class GroupHomeViewModel {
     @ObservationIgnored private var didStartLoading = false
 
     /// 투표 중인 살까말까 목록을 구독하는 UseCase.
-    private let observeVotingSummaries: any ObserveVotingSummariesUseCase
+    private let observeVotingSummariesUseCase: any ObserveVotingSummariesUseCase
 
     /// 투표 중인 살까말까 목록을 받아 오게 하는 UseCase.
-    private let loadVotingSummaries: any LoadVotingSummariesUseCase
+    private let loadVotingSummariesUseCase: any LoadVotingSummariesUseCase
 
     /// 작성자 프로필을 가져오는 UseCase.
-    private let fetchUserProfiles: any FetchUserProfilesUseCase
+    private let fetchUserProfilesUseCase: any FetchUserProfilesUseCase
 
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
-    private let vote: any VoteUseCase
+    private let voteUseCase: any VoteUseCase
 
     /// UseCase를 받아 만들고, 목록 구독을 시작한다.
     public init(
-        observeVotingSummaries: any ObserveVotingSummariesUseCase,
-        loadVotingSummaries: any LoadVotingSummariesUseCase,
-        fetchUserProfiles: any FetchUserProfilesUseCase,
-        vote: any VoteUseCase
+        observeVotingSummariesUseCase: any ObserveVotingSummariesUseCase,
+        loadVotingSummariesUseCase: any LoadVotingSummariesUseCase,
+        fetchUserProfilesUseCase: any FetchUserProfilesUseCase,
+        voteUseCase: any VoteUseCase
     ) {
-        self.observeVotingSummaries = observeVotingSummaries
-        self.loadVotingSummaries = loadVotingSummaries
-        self.fetchUserProfiles = fetchUserProfiles
-        self.vote = vote
+        self.observeVotingSummariesUseCase = observeVotingSummariesUseCase
+        self.loadVotingSummariesUseCase = loadVotingSummariesUseCase
+        self.fetchUserProfilesUseCase = fetchUserProfilesUseCase
+        self.voteUseCase = voteUseCase
         self.bind()
     }
 
     /// 목록 구독을 시작한다.
     private func bind() {
-        self.observeVotingSummaries.execute()
+        self.observeVotingSummariesUseCase.execute()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
                 self?.summariesDidChange(summaries)
@@ -75,7 +75,7 @@ public final class GroupHomeViewModel {
     /// 목록을 다시 받아 오게 한다.
     func reload() async {
         // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummaries.execute()
+        try? await self.loadVotingSummariesUseCase.execute()
     }
 
     /// 구독으로 목록을 받았을 때. 목록을 바꾸고, 아직 없는 작성자 프로필을 받는다.
@@ -91,7 +91,7 @@ public final class GroupHomeViewModel {
 
         Task {
             // TODO: 서버 도입 후 프로필 조회 실패 처리하기 (공통 에러 처리 논의 필요)
-            guard let fetchedProfiles = try? await self.fetchUserProfiles.execute(ids: ids) else { return }
+            guard let fetchedProfiles = try? await self.fetchUserProfilesUseCase.execute(ids: ids) else { return }
 
             for profile in fetchedProfiles {
                 self.profiles[profile.id] = profile
@@ -106,7 +106,7 @@ public final class GroupHomeViewModel {
         guard let summary = self.summary(id: id) else { return }
 
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
-        try? await self.vote.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        try? await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
     }
 
     /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
