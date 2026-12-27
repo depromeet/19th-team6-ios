@@ -33,12 +33,12 @@ struct HomeCalendarCard: View {
         VStack(spacing: .s16) {
             self.header
 
-            VStack(spacing: .s12) {
+            VStack(spacing: .s8) {
                 HStack(spacing: 0) {
                     ForEach(Self.weekdaySymbols, id: \.self) { symbol in
                         Text(symbol)
-                            .typography(.caption1)
-                            .foregroundStyle(.textIconTertiary)
+                            .typography(.caption2, weight: .medium)
+                            .foregroundStyle(.textIconSecondary)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -106,15 +106,11 @@ struct HomeCalendarCard: View {
     }
 
     /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.
-    /// 높이는 수입 줄이 있는 주에 맞춰 고정해, 주마다 아래 버튼이 움직이지 않게 한다.
-    /// 스크롤 영역은 위아래로 넓혀 선택 링이 잘리지 않게 하고, 넓힌 만큼 바깥 간격에서 되돌린다.
     private var weekPager: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(self.viewModel.pageableWeekStarts, id: \.self) { weekStart in
                     self.weekRow(MonthGrid.week(containing: weekStart))
-                        .frame(height: Layout.collapsedWeekHeight, alignment: .top)
-                        .padding(.vertical, Layout.selectionRingOverflow)
                         .containerRelativeFrame(.horizontal)
                 }
             }
@@ -122,7 +118,6 @@ struct HomeCalendarCard: View {
         }
         // 가로 스크롤 뷰는 세로로 남는 자리를 다 차지하므로 내용 높이로 고정한다.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, -Layout.selectionRingOverflow)
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: self.$scrolledWeekStart)
@@ -146,7 +141,8 @@ struct HomeCalendarCard: View {
                 if let date {
                     CalendarDayCell(
                         day: Calendar.gregorian.component(.day, from: date),
-                        style: self.style(for: date),
+                        period: self.period(of: date),
+                        isAchieved: self.viewModel.isAchieved(on: date),
                         isSelected: Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.selectedDate),
                         total: self.viewModel.dailyTotal(on: date)
                     )
@@ -162,17 +158,13 @@ struct HomeCalendarCard: View {
         }
     }
 
-    /// 날짜 칸 모양을 정한다. 오늘은 달성 여부와 상관없이 오늘로 보인다.
-    private func style(for date: Date) -> CalendarDayCell.Style {
+    /// `date`가 지난 날인지 오늘인지 미래인지.
+    private func period(of date: Date) -> CalendarDayCell.Period {
         if Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.today) {
             return .today
         }
 
-        if self.viewModel.isFuture(date) {
-            return .future
-        }
-
-        return self.viewModel.isAchieved(on: date) == true ? .achieved : .past
+        return self.viewModel.isFuture(date) ? .future : .past
     }
 }
 
@@ -183,6 +175,4 @@ private enum Layout {
 
     static let expandedChevronRotation: Double = 180
     static let blankCellHeight: CGFloat = 1
-    static let collapsedWeekHeight: CGFloat = 66
-    static let selectionRingOverflow: CGFloat = 4
 }

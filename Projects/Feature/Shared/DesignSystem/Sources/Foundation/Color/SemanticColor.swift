@@ -59,6 +59,9 @@ public extension ShapeStyle where Self == Color {
     /// `border/default` #CCCCCC. 입력창 테두리.
     static var borderDefault: Color { Primitive.gray300 }
 
+    /// `border/strong` #666666. 고른 항목의 진한 테두리.
+    static var borderStrong: Color { Primitive.gray600 }
+
     /// `border/subtle` #F2F2F2. 구분선.
     static var borderSubtle: Color { Primitive.gray100 }
 
