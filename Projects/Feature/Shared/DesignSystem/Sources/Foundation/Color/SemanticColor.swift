@@ -45,6 +45,9 @@ public extension ShapeStyle where Self == Color {
     /// `bg/danger_subtle` #FBF0F1. 옅은 위험 배경.
     static var bgDangerSubtle: Color { Primitive.statusRed50 }
 
+    /// `bg/danger` #C5313D. 삭제처럼 되돌릴 수 없는 동작의 배경, 안 샀어요 표시.
+    static var bgDanger: Color { Primitive.statusRed500 }
+
     // MARK: - border
 
     /// `border/default` #CCCCCC. 입력창 테두리.
