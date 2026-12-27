@@ -67,14 +67,17 @@ private struct ChatEntryModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityHidden(self.isPresented)
-            .overlay(alignment: .bottom) {
+            .overlay {
                 if self.isPresented {
                     Color.black.opacity(Layout.dimOpacity)
                         .ignoresSafeArea()
                         .onTapGesture { self.isPresented = false }
                         .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if self.isPresented {
                     self.sheet
-                        .frame(maxHeight: .infinity, alignment: .bottom)
                         .transition(.move(edge: .bottom))
                 }
             }
