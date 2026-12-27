@@ -15,6 +15,9 @@ public struct Avatar: View {
         /// 22pt.
         case s22
 
+        /// 24pt.
+        case s24
+
         /// 32pt.
         case s32
 
@@ -49,6 +52,7 @@ private extension Avatar.Size {
     var points: CGFloat {
         switch self {
         case .s22: 22
+        case .s24: 24
         case .s32: 32
         case .s40: 40
         }
