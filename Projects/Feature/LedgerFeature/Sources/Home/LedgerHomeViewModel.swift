@@ -136,21 +136,30 @@ extension LedgerHomeViewModel {
         date > self.today
     }
 
-    /// `date`의 지출과 수입 합계(원). 내역이 없는 날은 둘 다 0이고, 그 달 내역을 불러오기 전이면 `nil`이다.
-    func dailyTotal(on date: Date) -> (expense: Int, income: Int)? {
-        self.transactions(on: date).map {
-            (expense: $0.totalAmount(of: .expense), income: $0.totalAmount(of: .income))
+    /// `date` 칸에 보일 하루.
+    func day(on date: Date) -> CalendarDay {
+        guard !self.isFuture(date) else {
+            return .future
         }
+
+        let record = self.record(on: date)
+        return Calendar.gregorian.isDate(date, inSameDayAs: self.today) ? .today(record) : .past(record)
     }
 
-    /// `date`에 하루 목표를 지켰는지. 내역이나 목표를 불러오기 전이거나 목표를 정하지 않은 달이면 `nil`이다.
-    func isAchieved(on date: Date) -> Bool? {
-        guard let budget = self.budgetStateByMonth[YearMonth(containing: date)]?.value ?? nil,
-              let total = self.dailyTotal(on: date) else {
+    /// `date`의 내역 합계와 목표 달성 여부. 내역이 없는 날은 합계가 0이고, 그 달 내역을 불러오기 전이면 `nil`이다.
+    private func record(on date: Date) -> CalendarDay.Record? {
+        guard let transactions = self.transactions(on: date) else {
             return nil
         }
 
-        return budget.isAchieved(dailyExpense: total.expense)
+        let expense = transactions.totalAmount(of: .expense)
+        let budget = self.budgetStateByMonth[YearMonth(containing: date)]?.value ?? nil
+
+        return CalendarDay.Record(
+            expense: expense,
+            income: transactions.totalAmount(of: .income),
+            isAchieved: budget?.isAchieved(dailyExpense: expense)
+        )
     }
 
     /// `weekStart`부터 시작하는 주의 같은 요일로 옮긴다. 미래로는 가지 않고 오늘에서, 과거로는 최소 지원 연도 1월 1일에서 멈춘다.

@@ -140,11 +140,9 @@ struct HomeCalendarCard: View {
             ForEach(Array(week.enumerated()), id: \.offset) { _, date in
                 if let date {
                     CalendarDayCell(
-                        day: Calendar.gregorian.component(.day, from: date),
-                        period: self.period(of: date),
-                        isAchieved: self.viewModel.isAchieved(on: date),
-                        isSelected: Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.selectedDate),
-                        total: self.viewModel.dailyTotal(on: date)
+                        number: Calendar.gregorian.component(.day, from: date),
+                        day: self.viewModel.day(on: date),
+                        isSelected: Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.selectedDate)
                     )
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -156,15 +154,6 @@ struct HomeCalendarCard: View {
                 }
             }
         }
-    }
-
-    /// `date`가 지난 날인지 오늘인지 미래인지.
-    private func period(of date: Date) -> CalendarDayCell.Period {
-        if Calendar.gregorian.isDate(date, inSameDayAs: self.viewModel.today) {
-            return .today
-        }
-
-        return self.viewModel.isFuture(date) ? .future : .past
     }
 }
 

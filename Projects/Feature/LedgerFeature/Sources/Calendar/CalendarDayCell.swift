@@ -8,87 +8,38 @@ import FeatureUtils
 /// 홈 캘린더의 날짜 한 칸. 날짜 표시와 그날 지출·수입을 위아래로 그린다.
 struct CalendarDayCell: View {
 
-    /// 오늘을 기준으로 한 날짜의 때. 날짜 표시 모양을 정한다.
-    enum Period {
+    /// 날짜 숫자. 예: 12월 27일이면 27.
+    let number: Int
 
-        /// 지난 날. 목표를 지켰으면 초록 원, 넘겼으면 분홍 물결이고, 달성 여부를 모르면 배경이 없다.
-        case past
+    /// 칸에 보일 하루.
+    let day: CalendarDay
 
-        /// 오늘. 달성 여부와 상관없이 회색 원이다.
-        case today
-
-        /// 미래. 점선 원이고 금액은 보이지 않는다.
-        case future
-    }
-
-    /// 날짜(일).
-    let day: Int
-
-    /// 지난 날인지 오늘인지 미래인지.
-    let period: Period
-
-    /// 하루 목표를 지켰는지. 불러오기 전이거나 목표를 정하지 않은 달이면 `nil`이다.
-    let isAchieved: Bool?
-
-    /// 고른 날짜인지. 고르면 날짜 표시 안쪽에 테두리를 두른다.
+    /// 고른 날짜인지. 고르면 날짜 표시 안쪽에 테두리를 두른다. 미래는 고를 수 없어 두르지 않는다.
     let isSelected: Bool
-
-    /// 그날의 지출과 수입 합계(원). 불러오기 전이면 `nil`.
-    let total: (expense: Int, income: Int)?
 
     var body: some View {
         VStack(spacing: .s6) {
             self.badge
                 .frame(width: Layout.badgeSize, height: Layout.badgeSize)
 
-            if self.period != .future, let total = self.total {
-                self.amounts(expense: total.expense, income: total.income)
+            if let record = self.day.record {
+                self.amounts(record)
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: Layout.height, alignment: .top)
     }
 
-    /// 지출과 수입. 0원인 줄은 보이지 않고, 목표를 넘긴 날의 지출은 빨갛다.
-    private func amounts(expense: Int, income: Int) -> some View {
-        VStack(spacing: Layout.amountSpacing) {
-            if expense > 0 {
-                Text(AmountFormat.expense(expense))
-                    .typography(.caption3, weight: .medium)
-                    .foregroundStyle(self.isAchieved == false ? .textIconDanger : .textIconSecondary)
-            }
-
-            if income > 0 {
-                Text(AmountFormat.compactIncome(income))
-                    .typography(.caption3, weight: .medium)
-                    .foregroundStyle(.brand600)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(Layout.amountMinimumScale)
-    }
-
     /// 날짜 표시.
     @ViewBuilder
     private var badge: some View {
-        switch (self.period, self.isAchieved) {
-        case (.today, _):
-            self.dayText(color: .textIconPrimaryBk)
-                .background(.bgSecondary, in: Circle())
-                .overlay { self.selectionBorder(Circle(), color: .borderStrong) }
-        case (.past, true?):
-            self.dayText(color: .textIconPrimaryBk)
-                .background(.brand200, in: Circle())
-                .overlay { self.selectionBorder(Circle(), color: .brand500) }
-        case (.past, false?):
-            self.dayText(color: .textIconDanger)
-                .background(.bgDangerSubtle, in: WavyBadgeShape())
-                .overlay { self.selectionBorder(WavyBadgeShape(), color: .bgDanger) }
-        case (.past, nil):
-            self.dayText(color: .textIconPrimaryBk)
-                .overlay { self.selectionBorder(Circle(), color: .borderStrong) }
-        case (.future, _):
-            self.dayText(color: .textIconTertiary)
+        switch self.day {
+        case let .past(record):
+            self.badge(style: BadgeStyle(isAchieved: record?.isAchieved))
+        case .today:
+            self.badge(style: .today)
+        case .future:
+            self.numberText(color: .textIconTertiary)
                 .overlay(Circle().strokeBorder(
                     .borderDefault,
                     style: StrokeStyle(lineWidth: Layout.lineWidth, dash: Layout.futureDash)
@@ -96,83 +47,124 @@ struct CalendarDayCell: View {
         }
     }
 
+    /// `style`대로 그린 지난 날과 오늘의 날짜 표시. 테두리는 도형 안쪽에만 그린다.
+    private func badge(style: BadgeStyle) -> some View {
+        self.numberText(color: style.numberColor)
+            .background(style.fillColor, in: style.shape)
+            .overlay {
+                if self.isSelected {
+                    // 선의 바깥쪽 절반은 잘리므로 두 배로 그린다.
+                    style.shape
+                        .stroke(style.selectionColor, lineWidth: Layout.lineWidth * 2)
+                        .clipShape(style.shape)
+                }
+            }
+    }
+
     /// 날짜 숫자. 날짜 표시 크기를 가득 채운다.
-    private func dayText(color: Color) -> some View {
-        Text("\(self.day)")
+    private func numberText(color: Color) -> some View {
+        Text("\(self.number)")
             .typography(.caption2, weight: .medium)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// 고른 날짜의 테두리. `shape` 안쪽으로만 그리고, 고르지 않았으면 없다.
-    @ViewBuilder
-    private func selectionBorder(_ shape: some Shape, color: Color) -> some View {
-        if self.isSelected {
-            // 선의 바깥쪽 절반은 잘리므로 두 배로 그린다.
-            shape
-                .stroke(color, lineWidth: Layout.lineWidth * 2)
-                .clipShape(shape)
+    /// 지출과 수입. 0원인 줄은 보이지 않고, 목표를 넘긴 날의 지출은 빨갛다.
+    private func amounts(_ record: CalendarDay.Record) -> some View {
+        VStack(spacing: Layout.amountSpacing) {
+            if record.expense > 0 {
+                Text(AmountFormat.expense(record.expense))
+                    .typography(.caption3, weight: .medium)
+                    .foregroundStyle(record.isAchieved == false ? .textIconDanger : .textIconSecondary)
+            }
+
+            if record.income > 0 {
+                Text(AmountFormat.compactIncome(record.income))
+                    .typography(.caption3, weight: .medium)
+                    .foregroundStyle(.brand600)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(Layout.amountMinimumScale)
+    }
+}
+
+// MARK: - BadgeStyle
+
+/// 지난 날과 오늘의 날짜 표시 모양과 색.
+private struct BadgeStyle {
+
+    /// 배경과 고른 날짜 테두리의 모양.
+    let shape: AnyShape
+
+    /// 날짜 숫자 색.
+    let numberColor: Color
+
+    /// 배경색.
+    let fillColor: Color
+
+    /// 고른 날짜의 테두리 색.
+    let selectionColor: Color
+
+    /// 오늘. 달성 여부와 상관없이 회색 원이다.
+    static let today = BadgeStyle(
+        shape: AnyShape(Circle()),
+        numberColor: .textIconPrimaryBk,
+        fillColor: .bgSecondary,
+        selectionColor: .borderStrong
+    )
+}
+
+private extension BadgeStyle {
+
+    /// 지난 날. 목표를 지켰으면 초록 원, 넘겼으면 분홍 물결이고, 달성 여부를 모르면 배경이 없다.
+    init(isAchieved: Bool?) {
+        switch isAchieved {
+        case true?:
+            self.init(
+                shape: AnyShape(Circle()),
+                numberColor: .textIconPrimaryBk,
+                fillColor: .brand200,
+                selectionColor: .brand500
+            )
+        case false?:
+            self.init(
+                shape: AnyShape(FourCirclesShape()),
+                numberColor: .textIconDanger,
+                fillColor: .bgDangerSubtle,
+                selectionColor: .bgDanger
+            )
+        case nil:
+            self.init(
+                shape: AnyShape(Circle()),
+                numberColor: .textIconPrimaryBk,
+                fillColor: .clear,
+                selectionColor: .borderStrong
+            )
         }
     }
 }
 
-// MARK: - WavyBadgeShape
+// MARK: - FourCirclesShape
 
-/// 목표를 넘긴 날의 물결 모양. 네 변의 가운데가 살짝 들어간다.
-private struct WavyBadgeShape: Shape {
+/// 네 모서리에 놓은 같은 크기의 원 네 개를 합친 물결 모양. 네 변의 가운데가 살짝 들어간다.
+private struct FourCirclesShape: Shape {
 
-    /// Figma `date_state` 벡터의 크기. 아래 좌표가 이 크기 기준이다.
-    private static let designSize: CGFloat = 31.9987
+    /// 전체 크기에 대한 원 지름의 비율. Figma `date_state` 벡터에서 잰 값이다.
+    private static let diameterRatio: CGFloat = 0.702
 
     func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: 15.999, y: 1.05859))
-            path.addCurve(
-                to: CGPoint(x: 28.709, y: 3.29004),
-                control1: CGPoint(x: 20.161, y: -0.89087),
-                control2: CGPoint(x: 25.2714, y: -0.147411)
-            )
-            path.addCurve(
-                to: CGPoint(x: 30.9404, y: 15.999),
-                control1: CGPoint(x: 32.1463, y: 6.72734),
-                control2: CGPoint(x: 32.8894, y: 11.8372)
-            )
-            path.addCurve(
-                to: CGPoint(x: 28.709, y: 28.709),
-                control1: CGPoint(x: 32.89, y: 20.161),
-                control2: CGPoint(x: 32.1466, y: 25.2714)
-            )
-            path.addCurve(
-                to: CGPoint(x: 15.999, y: 30.9404),
-                control1: CGPoint(x: 25.2714, y: 32.1466),
-                control2: CGPoint(x: 20.161, y: 32.89)
-            )
-            path.addCurve(
-                to: CGPoint(x: 3.29004, y: 28.709),
-                control1: CGPoint(x: 11.8372, y: 32.8894),
-                control2: CGPoint(x: 6.72734, y: 32.1463)
-            )
-            path.addCurve(
-                to: CGPoint(x: 1.05859, y: 15.999),
-                control1: CGPoint(x: -0.147411, y: 25.2714),
-                control2: CGPoint(x: -0.89087, y: 20.161)
-            )
-            path.addCurve(
-                to: CGPoint(x: 3.29004, y: 3.29004),
-                control1: CGPoint(x: -0.890312, y: 11.8372),
-                control2: CGPoint(x: -0.147235, y: 6.72731)
-            )
-            path.addCurve(
-                to: CGPoint(x: 15.999, y: 1.05859),
-                control1: CGPoint(x: 6.72731, y: -0.147235),
-                control2: CGPoint(x: 11.8372, y: -0.890312)
-            )
-            path.closeSubpath()
+        let size = CGSize(width: rect.width * Self.diameterRatio, height: rect.height * Self.diameterRatio)
+        let origins = [
+            CGPoint(x: rect.minX, y: rect.minY),
+            CGPoint(x: rect.maxX - size.width, y: rect.minY),
+            CGPoint(x: rect.minX, y: rect.maxY - size.height),
+            CGPoint(x: rect.maxX - size.width, y: rect.maxY - size.height)
+        ]
+
+        return origins.reduce(Path()) { path, origin in
+            path.union(Path(ellipseIn: CGRect(origin: origin, size: size)))
         }
-        .applying(
-            CGAffineTransform(translationX: rect.minX, y: rect.minY)
-                .scaledBy(x: rect.width / Self.designSize, y: rect.height / Self.designSize)
-        )
     }
 }
 
