@@ -126,7 +126,8 @@ extension ShouldIBuyDetailViewModel {
                 try await self.post.delete()
                 self.close()
             } catch {
-                // TODO: 화면 상태와 에러 처리 PR에서 삭제 실패를 처리한다.
+                // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+                print("살까말까를 지우지 못했다")
             }
         }
     }
@@ -139,7 +140,8 @@ extension ShouldIBuyDetailViewModel {
             try await self.post.closeVote(with: decision)
             self.close()
         } catch {
-            // TODO: 화면 상태와 에러 처리 PR에서 마감 실패를 처리한다.
+            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+            print("투표를 마감하지 못했다")
         }
     }
 

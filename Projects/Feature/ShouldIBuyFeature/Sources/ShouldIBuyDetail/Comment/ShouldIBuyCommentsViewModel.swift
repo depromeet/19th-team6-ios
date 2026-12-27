@@ -117,16 +117,17 @@ extension ShouldIBuyCommentsViewModel {
         let text = self.trimmedCommentText
         self.commentText.clear()
 
-        // TODO: 화면 상태와 에러 처리 PR에서 전송 실패를 처리한다.
-        guard let postedComment = try? await self.postCommentUseCase.execute(
-            shouldIBuyID: self.shouldIBuyID,
-            text: text,
-            visibility: self.commentVisibility
-        ) else {
-            return
+        do {
+            let postedComment = try await self.postCommentUseCase.execute(
+                shouldIBuyID: self.shouldIBuyID,
+                text: text,
+                visibility: self.commentVisibility
+            )
+            await self.append(postedComment)
+        } catch {
+            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+            print("댓글을 올리지 못했다")
         }
-
-        await self.append(postedComment)
     }
 
     /// 올라간 댓글을 목록 끝에 붙인다. 받아 둔 목록이 없으면 목록을 다시 받는다.
@@ -152,7 +153,8 @@ extension ShouldIBuyCommentsViewModel {
 
             self.loadState.receive(self.removing(id: commentID, from: comments))
         } catch {
-            // TODO: 화면 상태와 에러 처리 PR에서 삭제 실패를 처리한다.
+            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+            print("댓글을 지우지 못했다")
         }
     }
 
