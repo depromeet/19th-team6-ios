@@ -13,15 +13,15 @@ struct JoinChatView: View {
     /// 현재 입력할 칸을 강조할 때 쓴다.
     @FocusState private var focused: Bool
 
-    /// 존재하지 않는 코드만 입력란 아래에서 안내한다.
+    /// 코드 관련 오류를 입력란 아래에서 안내한다.
     var body: some View {
         VStack(alignment: .leading, spacing: .s8) {
             Text("초대코드")
                 .typography(.caption1)
                 .foregroundStyle(Color.textIconSecondary)
             self.input
-            if self.viewModel.invalidCode {
-                Text("없는 초대코드예요")
+            if let codeError = self.viewModel.codeError {
+                Text(codeError)
                     .typography(.caption2)
                     .foregroundStyle(Color.textIconDanger)
             }
