@@ -133,20 +133,6 @@ extension LedgerHomeViewModel {
         MonthGrid.startOfWeek(containing: self.selectedDate)
     }
 
-    /// 이전 주로 넘길 수 있는지. 최소 지원 연도의 첫 주에서는 넘길 수 없다.
-    var canMoveToPreviousWeek: Bool {
-        guard let firstWeekStart = self.pageableWeekStarts.first else {
-            return false
-        }
-
-        return self.selectedWeekStart > firstWeekStart
-    }
-
-    /// 다음 주로 넘길 수 있는지. 오늘이 있는 주에서는 넘길 수 없다.
-    var canMoveToNextWeek: Bool {
-        self.selectedWeekStart < MonthGrid.startOfWeek(containing: self.today)
-    }
-
     /// `date`가 오늘 이후인지. 미래 날짜는 고를 수 없다.
     func isFuture(_ date: Date) -> Bool {
         date > self.today
