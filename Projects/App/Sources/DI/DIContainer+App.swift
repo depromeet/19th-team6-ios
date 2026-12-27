@@ -97,8 +97,20 @@ extension DIContainer {
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
 
+        self.register((any CloseVoteUseCase).self) { container in
+            CloseVoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any DeleteShouldIBuyUseCase).self) { container in
+            DeleteShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
         self.register((any PostCommentUseCase).self) { container in
             PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
+        self.register((any DeleteCommentUseCase).self) { container in
+            DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
     }
 
@@ -124,7 +136,10 @@ extension DIContainer {
                         loadSummaryUseCase: container.resolve((any LoadSummaryUseCase).self),
                         voteUseCase: container.resolve((any VoteUseCase).self),
                         fetchCommentsUseCase: container.resolve((any FetchCommentsUseCase).self),
-                        postCommentUseCase: container.resolve((any PostCommentUseCase).self)
+                        postCommentUseCase: container.resolve((any PostCommentUseCase).self),
+                        deleteCommentUseCase: container.resolve((any DeleteCommentUseCase).self),
+                        closeVoteUseCase: container.resolve((any CloseVoteUseCase).self),
+                        deleteShouldIBuyUseCase: container.resolve((any DeleteShouldIBuyUseCase).self)
                     )
                 }
             )

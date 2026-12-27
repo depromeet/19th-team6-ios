@@ -11,6 +11,9 @@ struct ShouldIBuyCommentRowView: View {
     /// 보여 줄 댓글.
     let row: ShouldIBuyCommentRow
 
+    /// 더보기를 눌렀을 때 할 일.
+    let onMore: () -> Void
+
     /// 뷰 본문.
     var body: some View {
         HStack(alignment: .top, spacing: .s8) {
@@ -22,9 +25,24 @@ struct ShouldIBuyCommentRowView: View {
                     self.replyLabel
                 }
             }
+            if self.row.comment.isMine {
+                self.moreButton
+            }
         }
         .padding(.vertical, .s12)
         .padding(.leading, self.row.isReply ? Constant.Layout.replyIndent : 0)
+    }
+
+    /// 더보기 버튼. 내 댓글에만 보인다.
+    private var moreButton: some View {
+        Button(action: self.onMore) {
+            IconView(.more, size: .s16)
+                .foregroundStyle(.textIconTertiary)
+                .frame(width: Constant.Layout.moreTapSize, height: Constant.Layout.moreTapSize)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.dsPlain)
+        .accessibilityLabel("더보기")
     }
 
     // MARK: 프로필
@@ -161,6 +179,7 @@ private enum Constant {
     enum Layout {
 
         static let replyIndent: CGFloat = 40
+        static let moreTapSize: CGFloat = 32
         static let badgeSize = CGSize(width: 24, height: 16)
         static let badgeBorderWidth: CGFloat = 2
         static let badgeOverhang: CGFloat = 8
@@ -193,6 +212,6 @@ private enum Constant {
         isReply: false,
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy
-    ))
-    .padding(.horizontal, .s16)
+    ), onMore: {})
+        .padding(.horizontal, .s16)
 }

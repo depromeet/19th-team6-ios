@@ -14,6 +14,9 @@ struct ShouldIBuyCommentSection: View {
     /// 글의 투표 종류. 투표 배지의 모양을 정한다.
     let voteKind: Vote.Kind
 
+    /// 내 댓글의 더보기를 눌렀을 때 할 일.
+    let onMore: (ShouldIBuyComment.ID) -> Void
+
     /// 뷰 본문.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -41,7 +44,9 @@ struct ShouldIBuyCommentSection: View {
         // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
         if let comments = self.viewModel.comments {
             ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
-                ShouldIBuyCommentRowView(row: row)
+                ShouldIBuyCommentRowView(row: row) {
+                    self.onMore(row.id)
+                }
             }
         }
     }

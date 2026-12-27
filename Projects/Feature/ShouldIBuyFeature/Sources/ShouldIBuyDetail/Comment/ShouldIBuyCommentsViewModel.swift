@@ -30,15 +30,20 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 올리는 UseCase.
     private let postCommentUseCase: any PostCommentUseCase
 
+    /// 댓글을 지우는 UseCase.
+    private let deleteCommentUseCase: any DeleteCommentUseCase
+
     /// 살까말까의 식별자와 UseCase를 받아 만든다.
     init(
         shouldIBuyID: ShouldIBuy.ID,
         fetchCommentsUseCase: any FetchCommentsUseCase,
-        postCommentUseCase: any PostCommentUseCase
+        postCommentUseCase: any PostCommentUseCase,
+        deleteCommentUseCase: any DeleteCommentUseCase
     ) {
         self.shouldIBuyID = shouldIBuyID
         self.fetchCommentsUseCase = fetchCommentsUseCase
         self.postCommentUseCase = postCommentUseCase
+        self.deleteCommentUseCase = deleteCommentUseCase
     }
 }
 
@@ -95,6 +100,34 @@ extension ShouldIBuyCommentsViewModel {
         guard let comments = self.comments else { return }
 
         self.comments = comments.filter { $0.id != postedComment.id } + [postedComment]
+    }
+}
+
+// MARK: - 내 댓글 관리
+
+extension ShouldIBuyCommentsViewModel {
+
+    /// 내 댓글이나 대댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
+    func delete(id commentID: ShouldIBuyComment.ID) async {
+        do {
+            try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
+            self.comments = self.comments.map { self.removing(id: commentID, from: $0) }
+        } catch {
+            // TODO: 화면 상태와 에러 처리 PR에서 삭제 실패를 처리한다.
+        }
+    }
+
+    /// 댓글이나 대댓글 하나를 뺀 목록. 댓글을 빼면 그 대댓글도 빠진다.
+    private func removing(id: ShouldIBuyComment.ID, from comments: [ShouldIBuyComment]) -> [ShouldIBuyComment] {
+        comments.filter { $0.id != id }.map { comment in
+            ShouldIBuyComment(
+                id: comment.id,
+                isMine: comment.isMine,
+                createdAt: comment.createdAt,
+                body: comment.body,
+                replies: comment.replies.filter { $0.id != id }
+            )
+        }
     }
 }
 

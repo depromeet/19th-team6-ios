@@ -7,7 +7,7 @@ import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyPostViewModel
 
-/// 살까말까 상세의 글 영역 ViewModel. 투표도 맡는다.
+/// 살까말까 상세의 글 영역 ViewModel. 투표와 내 글의 마감, 삭제도 맡는다.
 @MainActor
 @Observable
 final class ShouldIBuyPostViewModel {
@@ -33,17 +33,27 @@ final class ShouldIBuyPostViewModel {
     /// 투표, 취소, 바꿔 투표 중 하나로 반영하는 UseCase.
     private let voteUseCase: any VoteUseCase
 
+    /// 결정을 남기며 투표를 마감하는 UseCase.
+    private let closeVoteUseCase: any CloseVoteUseCase
+
+    /// 살까말까를 지우는 UseCase.
+    private let deleteShouldIBuyUseCase: any DeleteShouldIBuyUseCase
+
     /// 식별자와 UseCase를 받아 만들고, 살까말까 구독을 시작한다.
     init(
         id: ShouldIBuy.ID,
         observeSummaryUseCase: any ObserveSummaryUseCase,
         loadSummaryUseCase: any LoadSummaryUseCase,
-        voteUseCase: any VoteUseCase
+        voteUseCase: any VoteUseCase,
+        closeVoteUseCase: any CloseVoteUseCase,
+        deleteShouldIBuyUseCase: any DeleteShouldIBuyUseCase
     ) {
         self.id = id
         self.observeSummaryUseCase = observeSummaryUseCase
         self.loadSummaryUseCase = loadSummaryUseCase
         self.voteUseCase = voteUseCase
+        self.closeVoteUseCase = closeVoteUseCase
+        self.deleteShouldIBuyUseCase = deleteShouldIBuyUseCase
         self.bind()
     }
 
@@ -94,6 +104,28 @@ extension ShouldIBuyPostViewModel {
 
         // TODO: 화면 상태와 에러 처리 PR에서 투표 실패를 처리한다.
         try? await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
+    }
+}
+
+// MARK: - 내 글 관리
+
+extension ShouldIBuyPostViewModel {
+
+    /// 내 글을 마감하거나 지울 수 있는지. 내 글이고 투표가 끝나기 전일 때만 `true`다.
+    func canManage(now: Date) -> Bool {
+        guard let summary = self.summary else { return false }
+
+        return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
+    }
+
+    /// 결정을 남기며 투표를 마감한다.
+    func closeVote(with decision: Vote.Decision) async throws {
+        try await self.closeVoteUseCase.execute(id: self.id, decision: decision)
+    }
+
+    /// 살까말까를 지운다.
+    func delete() async throws {
+        try await self.deleteShouldIBuyUseCase.execute(id: self.id)
     }
 }
 
