@@ -5,7 +5,7 @@ import UserDomain
 
 // MARK: - ShouldIBuyComment
 
-/// 살까말까에 달린 댓글.
+/// 살까말까에 달린 댓글이나 대댓글.
 public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
 
     /// 식별자.
@@ -23,19 +23,24 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다.
     public let body: Body
 
+    /// 댓글에 달린 대댓글. 오래된 순이고, 없으면 빈 배열이다.
+    public let replies: [ShouldIBuyComment]
+
     /// 댓글을 만든다.
     public init(
         id: Int64,
         isMine: Bool,
         createdAt: Date,
         visibility: Visibility,
-        body: Body
+        body: Body,
+        replies: [ShouldIBuyComment]
     ) {
         self.id = id
         self.isMine = isMine
         self.createdAt = createdAt
         self.visibility = visibility
         self.body = body
+        self.replies = replies
     }
 }
 

@@ -7,7 +7,7 @@ import ShouldIBuyDomain
 /// `GET /api/v1/should-i-buys/{id}/comments`의 `data`. 쓰는 필드만 읽는다.
 struct CommentListResponse: Decodable, Sendable {
 
-    /// 최상위 댓글. 오래된 순이다. 답글은 아직 읽지 않는다.
+    /// 댓글 목록. 오래된 순이다.
     let comments: [CommentResponse]
 }
 
@@ -48,6 +48,9 @@ struct CommentResponse: Decodable, Sendable {
 
     /// 작성 시각(한국 시간). 예: `"2026-12-20T04:48:05"`.
     let createdAt: String
+
+    /// 댓글에 달린 대댓글. 오래된 순이고, 없으면 빈 배열이다.
+    let replies: [CommentResponse]
 }
 
 // MARK: - 도메인 변환
@@ -61,7 +64,8 @@ extension CommentResponse {
             isMine: self.isMine,
             createdAt: ServerDateTime.date(from: self.createdAt),
             visibility: self.visibility.toDomain(),
-            body: self.body()
+            body: self.body(),
+            replies: self.replies.map { try $0.toDomain() }
         )
     }
 

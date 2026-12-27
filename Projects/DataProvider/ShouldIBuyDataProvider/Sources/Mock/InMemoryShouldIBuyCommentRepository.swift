@@ -22,7 +22,7 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
     public init(summaryRepository: InMemoryShouldIBuyRepository) {
         self.comments = Self.sampleComments
-        self.nextID = (Self.sampleComments.values.joined().map(\.id).max() ?? 0) + 1
+        self.nextID = (Self.sampleComments.values.flatMap(\.flattened).map(\.id).max() ?? 0) + 1
         self.me = .me
         self.summaryRepository = summaryRepository
     }
@@ -63,7 +63,8 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
                 authorVotedChoice: summary.myChoice,
                 text: text,
                 imageURLs: []
-            ))
+            )),
+            replies: []
         )
         self.comments[shouldIBuyID, default: []].append(comment)
         try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
@@ -71,18 +72,47 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         return comment
     }
 
-    /// 내 댓글을 지우고, 살까말까의 댓글 수를 줄인다.
-    /// 그 글에 없는 댓글이나 남의 댓글이면 오류를 던진다.
+    /// 내 댓글이나 대댓글을 지우고 댓글 수를 줄인다.
+    /// 없는 댓글이거나 남의 댓글이면 오류를 던진다.
     public func deleteComment(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws {
-        guard let comment = self.comments[shouldIBuyID]?.first(where: { $0.id == id }) else {
+        let comments = self.comments[shouldIBuyID] ?? []
+        guard let comment = comments.flattened.first(where: { $0.id == id }) else {
             throw InMemoryShouldIBuyCommentRepositoryError.notFound(id: id)
         }
         guard comment.isMine else {
             throw InMemoryShouldIBuyCommentRepositoryError.notAuthor(id: id)
         }
 
-        self.comments[shouldIBuyID]?.removeAll { $0.id == id }
-        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: -1)
+        let remainingComments = self.removing(id: id, from: comments)
+        self.comments[shouldIBuyID] = remainingComments
+        try await self.summaryRepository.changeCommentCount(
+            id: shouldIBuyID,
+            by: remainingComments.flattened.count - comments.flattened.count
+        )
+    }
+
+    /// 댓글이나 대댓글 하나를 뺀 목록. 댓글을 빼면 그 대댓글도 빠진다.
+    private func removing(id: ShouldIBuyComment.ID, from comments: [ShouldIBuyComment]) -> [ShouldIBuyComment] {
+        comments.filter { $0.id != id }.map { comment in
+            ShouldIBuyComment(
+                id: comment.id,
+                isMine: comment.isMine,
+                createdAt: comment.createdAt,
+                visibility: comment.visibility,
+                body: comment.body,
+                replies: comment.replies.filter { $0.id != id }
+            )
+        }
+    }
+}
+
+// MARK: - 댓글 목록
+
+private extension [ShouldIBuyComment] {
+
+    /// 댓글과 대댓글을 한 줄로 편 목록.
+    var flattened: [ShouldIBuyComment] {
+        self.flatMap { [$0] + $0.replies }
     }
 }
 

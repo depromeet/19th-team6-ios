@@ -192,7 +192,8 @@ private enum Constants {
                 authorVotedChoice: .notBuy,
                 text: "지금 거 아직 멀쩡하면 좀 더 버텨보는 게 어때",
                 imageURLs: []
-            ))
+            )),
+            replies: []
         ),
         groupText: "우리의 절약방 외 1개",
         voteBadge: .notBuy
