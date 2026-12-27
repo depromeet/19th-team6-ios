@@ -22,16 +22,6 @@ public struct AddTransactionView: View {
         var id: Self { self }
     }
 
-    /// 입력 줄에서 키보드를 받는 칸.
-    enum Field {
-
-        /// 내용 칸.
-        case content
-
-        /// 금액 칸.
-        case amount
-    }
-
     /// 내역추가 상태.
     @State private var viewModel: AddTransactionViewModel
 
@@ -48,7 +38,7 @@ public struct AddTransactionView: View {
     @State private var isShowingRecordFailure = false
 
     /// 키보드를 받은 칸. 키보드가 없으면 `nil`이다.
-    @FocusState private var focusedField: Field?
+    @FocusState private var focusedField: TransactionDraft.Step?
 
     /// 화면을 닫는다.
     @Environment(\.dismiss) private var dismiss
@@ -152,17 +142,7 @@ private extension AddTransactionView {
     var receipt: some View {
         ReceiptCard {
             DraftInputRow(
-                draft: self.viewModel.currentDraft,
-                onContentInput: { text in
-                    self.viewModel.updateContent(text)
-                    return self.viewModel.currentDraft.content
-                },
-                onAmountInput: { text in
-                    if self.viewModel.updateAmount(text: text) {
-                        self.showToast("최대 \(AmountFormat.number(LedgerPolicy.maximumAmount))원까지 입력할 수 있어요")
-                    }
-                    return self.viewModel.currentDraft.amount
-                },
+                viewModel: self.viewModel,
                 focusedField: self.$focusedField,
                 onContentSubmit: self.proceedToAmount,
                 onCategoryTap: self.showCategorySheet
@@ -235,13 +215,10 @@ private extension AddTransactionView {
         }
     }
 
-    /// 금액 단계로 넘어가고 금액 칸에 키보드를 올린다. 내용이 비어 있으면 그대로 둔다.
+    /// 금액 단계로 넘어가고 금액 칸에 키보드를 올린다. 내용이 비어 있으면 내용 칸에 머문다.
     func proceedToAmount() {
         self.viewModel.proceedToAmount()
-
-        if self.viewModel.currentDraft.step == .amount {
-            self.focusedField = .amount
-        }
+        self.focusedField = self.viewModel.currentDraft.step
     }
 
     /// "공유하지 않고 기록하기"와 "N개 공유하기".
@@ -314,7 +291,7 @@ private extension AddTransactionView {
             return
         }
 
-        self.focusedField = draft.step == .content ? .content : .amount
+        self.focusedField = draft.step
     }
 }
 
@@ -323,17 +300,11 @@ private extension AddTransactionView {
 /// 맨 위 입력 줄. 카테고리 버튼, 내용 칸, 금액 칸.
 private struct DraftInputRow: View {
 
-    /// 입력 중인 줄.
-    let draft: TransactionDraft
-
-    /// 내용 칸에 입력한 글자를 넘기고, 받아들인 뒤의 내용을 돌려받는다.
-    let onContentInput: (String) -> String
-
-    /// 금액 칸에 입력한 글자를 넘기고, 받아들인 뒤의 금액을 돌려받는다.
-    let onAmountInput: (String) -> Int
+    /// 내역추가 상태.
+    let viewModel: AddTransactionViewModel
 
     /// 키보드를 받은 칸.
-    var focusedField: FocusState<AddTransactionView.Field?>.Binding
+    var focusedField: FocusState<TransactionDraft.Step?>.Binding
 
     /// 내용 칸 키보드의 "다음"을 눌렀을 때 할 일.
     let onContentSubmit: () -> Void
@@ -346,6 +317,12 @@ private struct DraftInputRow: View {
 
     /// 금액 칸에 보이는 글자. 입력할 때마다 받아들인 금액을 쉼표 넣은 숫자로 다시 쓴다.
     @State private var amountText = ""
+
+    /// 토스트를 띄운다.
+    @Environment(\.showToast) private var showToast
+
+    /// 입력 중인 줄.
+    private var draft: TransactionDraft { self.viewModel.currentDraft }
 
     var body: some View {
         HStack(spacing: self.draft.category == nil ? .s8 : .s12) {
@@ -366,7 +343,8 @@ private struct DraftInputRow: View {
                     .submitLabel(.next)
                     .onSubmit(self.onContentSubmit)
                     .onChange(of: self.contentText) { _, text in
-                        self.contentText = self.onContentInput(text)
+                        self.viewModel.updateContent(text)
+                        self.contentText = self.draft.content
                     }
 
                 // 카테고리를 고르기 전엔 줄을 누르면 카테고리 시트를 연다.
@@ -411,11 +389,11 @@ private struct DraftInputRow: View {
                     TextField("0", text: self.$amountText)
                         .keyboardType(.numberPad)
                         .focused(self.focusedField, equals: .amount)
-                        .onAppear {
-                            self.amountText = Self.amountText(self.draft.amount)
-                        }
                         .onChange(of: self.amountText) { _, text in
-                            self.amountText = Self.amountText(self.onAmountInput(text))
+                            if self.viewModel.updateAmount(text: text) {
+                                self.showToast("최대 \(AmountFormat.number(LedgerPolicy.maximumAmount))원까지 입력할 수 있어요")
+                            }
+                            self.amountText = self.draft.amount == 0 ? "" : AmountFormat.number(self.draft.amount)
                         }
                 }
                 .fixedSize()
@@ -425,11 +403,6 @@ private struct DraftInputRow: View {
             .typography(.body3, weight: .semibold)
             .foregroundStyle(self.draft.type.amountColor)
         }
-    }
-
-    /// 금액 칸에 보일 글자. 예: `4500` → `"4,500"`, `0` → `""`.
-    private static func amountText(_ amount: Int) -> String {
-        amount == 0 ? "" : AmountFormat.number(amount)
     }
 }
 
