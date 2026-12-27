@@ -107,7 +107,7 @@ feat/#3-something-happened
 ### 이름
 
 - ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
-- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `loadMonthlyTransactionsUseCase.execute(year:month:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
+- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `loadMonthlyTransactionsUseCase.execute(in:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
 - 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
 - 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
 - 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.

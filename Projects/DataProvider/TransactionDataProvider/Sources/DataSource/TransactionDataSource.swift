@@ -1,5 +1,6 @@
 import Foundation
 
+import FoundationExtension
 import TransactionDomain
 
 // MARK: - TransactionDataSource
@@ -7,8 +8,8 @@ import TransactionDomain
 /// 내역을 가져오고 저장하는 규약. 결과를 돌려주기만 하고, 구독한 곳에 알리는 일은 `PublishingTransactionRepository`가 맡는다.
 public protocol TransactionDataSource: Sendable {
 
-    /// `year`년 `month`월의 내역을 가져온다.
-    func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction]
+    /// `month`의 내역을 가져온다.
+    func fetchMonthlyTransactions(in month: YearMonth) async throws -> [Transaction]
 
     /// 내역 여러 건을 한 번에 저장한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
     /// - Parameter transactions: 저장하기 전의 내역. `id`는 저장할 때 붙으므로 아직 없다.

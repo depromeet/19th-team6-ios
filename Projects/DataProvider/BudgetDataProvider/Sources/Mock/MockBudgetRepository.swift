@@ -23,7 +23,7 @@ public actor MockBudgetRepository {
             .map { YearMonth(containing: $0) }
 
         return Dictionary(uniqueKeysWithValues: months.map {
-            ($0, MonthlyBudget(year: $0.year, month: $0.month, amount: 450_000))
+            ($0, MonthlyBudget(month: $0, amount: 450_000))
         })
     }
 }
@@ -32,11 +32,11 @@ public actor MockBudgetRepository {
 
 extension MockBudgetRepository: BudgetRepository {
 
-    public func fetchMonthlyBudget(year: Int, month: Int) async throws -> MonthlyBudget? {
-        self.budgets[YearMonth(year: year, month: month)]
+    public func fetchMonthlyBudget(in month: YearMonth) async throws -> MonthlyBudget? {
+        self.budgets[month]
     }
 
     public func save(_ budget: MonthlyBudget) async throws {
-        self.budgets[YearMonth(year: budget.year, month: budget.month)] = budget
+        self.budgets[budget.month] = budget
     }
 }

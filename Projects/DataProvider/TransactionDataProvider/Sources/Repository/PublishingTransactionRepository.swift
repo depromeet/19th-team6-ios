@@ -27,10 +27,8 @@ public actor PublishingTransactionRepository {
 extension PublishingTransactionRepository: TransactionRepository {
 
     /// 최근 날짜가 먼저 오고, 같은 날은 나중에 추가한 내역이 먼저 온다. 다른 달만 바뀌면 내보내지 않는다.
-    public nonisolated func transactionsPublisher(year: Int, month: Int) -> AnyPublisher<[Transaction], Never> {
-        let month = YearMonth(year: year, month: month)
-
-        return self.transactionsByMonth
+    public nonisolated func transactionsPublisher(in month: YearMonth) -> AnyPublisher<[Transaction], Never> {
+        self.transactionsByMonth
             .compactMap { $0[month] }
             .removeDuplicates()
             .map { $0.sorted { ($0.date, $0.id) > ($1.date, $1.id) } }
@@ -38,13 +36,12 @@ extension PublishingTransactionRepository: TransactionRepository {
     }
 
     /// 받는 중인 달을 또 부르면 다시 요청하므로, 중복 조회는 부르는 쪽이 막는다.
-    public func loadIfNeeded(year: Int, month: Int) async throws {
-        let month = YearMonth(year: year, month: month)
+    public func loadIfNeeded(in month: YearMonth) async throws {
         guard self.transactionsByMonth.value[month] == nil else {
             return
         }
 
-        let transactions = try await self.dataSource.fetchMonthlyTransactions(year: month.year, month: month.month)
+        let transactions = try await self.dataSource.fetchMonthlyTransactions(in: month)
         self.transactionsByMonth.value[month] = transactions
     }
 

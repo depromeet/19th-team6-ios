@@ -1,6 +1,7 @@
 import Foundation
 
 import DataProviderUtils
+import FoundationExtension
 import Network
 
 // MARK: - BudgetAPI
@@ -9,8 +10,8 @@ import Network
 enum BudgetAPI {
 
     /// 한 달의 가계부. 목표가 들어 있다. 예: `GET /api/v1/ledger/monthly?yearMonth=2026-12`.
-    static func fetchMonthlyLedger(year: Int, month: Int) -> Endpoint<MonthlyLedgerResponse> {
-        let yearMonth = ServerDate.yearMonth(year: year, month: month)
+    static func fetchMonthlyLedger(in month: YearMonth) -> Endpoint<MonthlyLedgerResponse> {
+        let yearMonth = ServerDate.string(from: month)
 
         return Endpoint(path: "/api/v1/ledger/monthly", queryItems: [URLQueryItem(name: "yearMonth", value: yearMonth)])
     }

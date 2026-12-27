@@ -1,10 +1,12 @@
+import FoundationExtension
+
 // MARK: - FetchMonthlyBudgetUseCase
 
 /// 한 달의 목표를 가져온다.
 public protocol FetchMonthlyBudgetUseCase: Sendable {
 
-    /// `year`년 `month`월의 목표를 가져온다. 목표를 정하지 않은 달이면 `nil`이다.
-    func execute(year: Int, month: Int) async throws -> MonthlyBudget?
+    /// `month`의 목표를 가져온다. 목표를 정하지 않은 달이면 `nil`이다.
+    func execute(in month: YearMonth) async throws -> MonthlyBudget?
 }
 
 // MARK: - FetchMonthlyBudgetUseCaseImpl
@@ -25,7 +27,7 @@ public struct FetchMonthlyBudgetUseCaseImpl {
 
 extension FetchMonthlyBudgetUseCaseImpl: FetchMonthlyBudgetUseCase {
 
-    public func execute(year: Int, month: Int) async throws -> MonthlyBudget? {
-        try await self.budgetRepository.fetchMonthlyBudget(year: year, month: month)
+    public func execute(in month: YearMonth) async throws -> MonthlyBudget? {
+        try await self.budgetRepository.fetchMonthlyBudget(in: month)
     }
 }

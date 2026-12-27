@@ -85,11 +85,8 @@ public final class LedgerHomeViewModel {
 
 extension LedgerHomeViewModel {
 
-    /// 선택 날짜가 속한 연도.
-    var displayedYear: Int { Calendar.gregorian.component(.year, from: self.selectedDate) }
-
     /// 선택 날짜가 속한 달.
-    var displayedMonth: Int { Calendar.gregorian.component(.month, from: self.selectedDate) }
+    var displayedMonth: YearMonth { YearMonth(containing: self.selectedDate) }
 
     /// 선택 날짜가 있는 주와 그 앞뒤 주에 걸친 달들, 그리고 이번 달의 내역과 목표 중 아직 못 불러온 것만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
     /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다. 이번 달은 요약 카드가 늘 쓴다.
@@ -126,7 +123,7 @@ extension LedgerHomeViewModel {
 
     /// 선택 날짜가 있는 달의 모든 주. 펼친 캘린더가 그린다. 한 주는 일요일부터 토요일까지 7칸이고, 그 달이 아닌 칸은 `nil`이다.
     var weeksOfDisplayedMonth: [[Date?]] {
-        MonthGrid(year: self.displayedYear, month: self.displayedMonth).weeks
+        MonthGrid(month: self.displayedMonth).weeks
     }
 
     /// 선택 날짜가 있는 주의 일요일(0시).
@@ -180,8 +177,8 @@ extension LedgerHomeViewModel {
     func selectMonth(containing date: Date) async {
         if Calendar.gregorian.isDate(date, equalTo: self.today, toGranularity: .month) {
             await self.selectDate(self.today)
-        } else if let firstDay = YearMonth(containing: date).firstDay {
-            await self.selectDate(firstDay)
+        } else {
+            await self.selectDate(YearMonth(containing: date).firstDay)
         }
     }
 
@@ -202,7 +199,7 @@ extension LedgerHomeViewModel {
 
     /// 선택 날짜의 지출과 수입 내역을 어디까지 불러왔는지. 이미 불러온 달이면 늘 `loaded`이고, 내역이 없는 날이면 둘 다 빈 배열이다.
     var transactionsLoadState: LoadState<(expenses: [Transaction], incomes: [Transaction])> {
-        switch self.transactionStateByMonth[YearMonth(containing: self.selectedDate)] {
+        switch self.transactionStateByMonth[self.displayedMonth] {
         case .loaded:
             let transactions = self.transactions(on: self.selectedDate) ?? []
             return .loaded((
@@ -236,7 +233,7 @@ extension LedgerHomeViewModel {
         self.transactionStateByMonth[month, default: .loading].startLoading()
 
         do {
-            try await self.loadMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
+            try await self.loadMonthlyTransactionsUseCase.execute(in: month)
         } catch {
             self.transactionStateByMonth[month]?.fail()
         }
@@ -244,7 +241,7 @@ extension LedgerHomeViewModel {
 
     /// `month`의 내역을 구독한다. 내역이 올 때마다 `updateTransactions(_:in:)`를 부른다.
     private func observeTransactions(in month: YearMonth) {
-        self.observeMonthlyTransactionsUseCase.execute(year: month.year, month: month.month)
+        self.observeMonthlyTransactionsUseCase.execute(in: month)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] transactions in self?.updateTransactions(transactions, in: month) }
             .store(in: &self.cancellables)
@@ -300,9 +297,7 @@ extension LedgerHomeViewModel {
     /// 목표를 저장한다. 성공하면 요약 카드와 캘린더에 바로 반영되고, 실패하면 이전 목표를 두고 에러를 던진다.
     func saveBudget(_ budget: MonthlyBudget) async throws {
         try await self.saveMonthlyBudgetUseCase.execute(budget)
-
-        let month = YearMonth(year: budget.year, month: budget.month)
-        self.budgetStateByMonth[month, default: .loading].receive(budget)
+        self.budgetStateByMonth[budget.month, default: .loading].receive(budget)
     }
 
     /// `month`의 목표를 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
@@ -317,7 +312,7 @@ extension LedgerHomeViewModel {
         self.budgetStateByMonth[month, default: .loading].startLoading()
 
         do {
-            let budget = try await self.fetchMonthlyBudgetUseCase.execute(year: month.year, month: month.month)
+            let budget = try await self.fetchMonthlyBudgetUseCase.execute(in: month)
             self.budgetStateByMonth[month]?.receive(budget)
         } catch {
             self.budgetStateByMonth[month]?.fail()

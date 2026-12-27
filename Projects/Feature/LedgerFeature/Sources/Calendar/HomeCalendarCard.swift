@@ -87,7 +87,7 @@ struct HomeCalendarCard: View {
             self.isMonthPickerPresented = true
         } label: {
             HStack(spacing: .s4) {
-                Text("\(String(self.viewModel.displayedYear)). \(self.viewModel.displayedMonth)")
+                Text("\(String(self.viewModel.displayedMonth.year)). \(self.viewModel.displayedMonth.month)")
                     .typography(.body1, weight: .semibold)
 
                 IconView(.chevronDown, size: .s20)

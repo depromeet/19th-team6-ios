@@ -58,7 +58,7 @@ struct BudgetGoalSheet: View {
 
     /// 입력한 금액으로 만든 목표. 하루 목표를 보여 주고 저장할 때 쓴다.
     private var budget: MonthlyBudget {
-        MonthlyBudget(year: self.month.year, month: self.month.month, amount: self.amount)
+        MonthlyBudget(month: self.month, amount: self.amount)
     }
 
     /// 시트 위에 토스트를 띄우는 함수. 시트 안의 금액 칸도 `@Environment(\.showToast)`로 꺼내 쓴다.
@@ -93,16 +93,14 @@ struct BudgetGoalSheet: View {
 
     /// 이달 목표 ÷ 그 달 일수 = 하루 목표.
     private var calculation: some View {
-        let numberOfDays = Calendar.gregorian.numberOfDays(year: self.month.year, month: self.month.month) ?? 0
-
-        return HStack(spacing: .s4) {
+        HStack(spacing: .s4) {
             self.calculationColumn("이달 목표", value: "\(AmountFormat.number(self.amount))원")
             IconView(.divide, size: .s16)
-            self.calculationColumn("\(self.month.month)월", value: "\(numberOfDays)일")
+            self.calculationColumn("\(self.month.month)월", value: "\(self.month.numberOfDays)일")
             IconView(.equal, size: .s16)
             self.calculationColumn(
                 "하루 목표",
-                value: "\(AmountFormat.number(self.budget.dailyGoal ?? 0))원",
+                value: "\(AmountFormat.number(self.budget.dailyGoal))원",
                 isHighlighted: true
             )
         }
@@ -167,5 +165,5 @@ private enum Layout {
 }
 
 #Preview {
-    BudgetGoalSheet(month: YearMonth(year: 2026, month: 12), amount: 450_000) { _ in }
+    BudgetGoalSheet(month: YearMonth(containing: Date()), amount: 450_000) { _ in }
 }

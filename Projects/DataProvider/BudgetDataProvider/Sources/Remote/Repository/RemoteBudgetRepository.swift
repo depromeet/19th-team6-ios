@@ -2,6 +2,7 @@ import Foundation
 
 import BudgetDomain
 import DataProviderUtils
+import FoundationExtension
 import Network
 
 // MARK: - RemoteBudgetRepository
@@ -23,16 +24,16 @@ public struct RemoteBudgetRepository: Sendable {
 extension RemoteBudgetRepository: BudgetRepository {
 
     // TODO: 서버에 `GET /api/v1/ledger/budget`이 구현되면 월별 가계부 대신 그걸로 교체한다.
-    public func fetchMonthlyBudget(year: Int, month: Int) async throws -> MonthlyBudget? {
-        let endpoint = BudgetAPI.fetchMonthlyLedger(year: year, month: month)
+    public func fetchMonthlyBudget(in month: YearMonth) async throws -> MonthlyBudget? {
+        let endpoint = BudgetAPI.fetchMonthlyLedger(in: month)
         let response: MonthlyLedgerResponse = try await self.client.send(endpoint)
 
-        return response.budgetAmount.map { MonthlyBudget(year: year, month: month, amount: $0) }
+        return response.budgetAmount.map { MonthlyBudget(month: month, amount: $0) }
     }
 
     public func save(_ budget: MonthlyBudget) async throws {
         let request = BudgetUpdateRequest(
-            yearMonth: ServerDate.yearMonth(year: budget.year, month: budget.month),
+            yearMonth: ServerDate.string(from: budget.month),
             budgetAmount: budget.amount
         )
         let _: EmptyResponse = try await self.client.send(BudgetAPI.updateBudget(request))
