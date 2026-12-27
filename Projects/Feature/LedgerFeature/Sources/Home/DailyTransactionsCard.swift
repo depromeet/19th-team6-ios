@@ -29,7 +29,7 @@ struct DailyTransactionsCard: View {
                 LoadingNotice()
             case .failed:
                 LoadFailureNotice(message: "내역을 불러오지 못했어요", onRetry: self.onRetry)
-            case let .loaded(expenses, incomes):
+            case let .loaded((expenses, incomes)):
                 if expenses.isEmpty, incomes.isEmpty {
                     self.emptyState
                 }
@@ -47,7 +47,7 @@ struct DailyTransactionsCard: View {
 
     /// 머리 오른쪽의 지출 합계. 아직 모르는 합계가 0원으로 보이지 않게, 불러오기 전이면 `nil`이다.
     private var totalExpenseText: String? {
-        guard case let .loaded(expenses, _) = self.loadState else {
+        guard case let .loaded((expenses, _)) = self.loadState else {
             return nil
         }
 

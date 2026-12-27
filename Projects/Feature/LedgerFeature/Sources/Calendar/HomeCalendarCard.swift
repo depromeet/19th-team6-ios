@@ -11,6 +11,9 @@ struct HomeCalendarCard: View {
     /// 홈 상태.
     let viewModel: LedgerHomeViewModel
 
+    /// 요일 줄에 쓰는 이름. 일요일부터.
+    private static let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
+
     /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
     @State private var isExpanded = false
 
@@ -32,7 +35,7 @@ struct HomeCalendarCard: View {
 
             VStack(spacing: .s12) {
                 HStack(spacing: 0) {
-                    ForEach(MonthGrid.weekdaySymbols, id: \.self) { symbol in
+                    ForEach(Self.weekdaySymbols, id: \.self) { symbol in
                         Text(symbol)
                             .typography(.caption1)
                             .foregroundStyle(.textIconTertiary)
