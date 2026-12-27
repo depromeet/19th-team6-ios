@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
 
@@ -8,6 +9,9 @@ import LedgerFeature
 
 /// 앱의 루트 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
 struct ContentView: View {
+
+    /// 그룹 탭에서 생성과 입장 선택 시트를 연다.
+    @State private var showingChatEntry = false
 
     /// 지금 보이는 탭.
     @State private var selectedTab: AppTab = .ledger
@@ -19,6 +23,12 @@ struct ContentView: View {
 
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
+
+    /// 채팅방 생성 시 호출한다.
+    let createGroup: any CreateGroupUseCase
+
+    /// 초대코드로 가입할 때 호출한다.
+    let joinGroup: any JoinGroupUseCase
 
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
@@ -32,7 +42,9 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.group) {
-                self.tabContent { GroupHomeView(viewModel: self.groupHomeViewModel) }
+                self.tabContent {
+                    GroupHomeView(viewModel: self.groupHomeViewModel) { self.showingChatEntry = true }
+                }
             } label: {
                 self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
             }
@@ -55,6 +67,13 @@ struct ContentView: View {
             if self.selectedTab == .ledger || self.selectedTab == .group {
                 self.floatingMenu
             }
+        }
+        .chatEntry(
+            isPresented: self.$showingChatEntry,
+            createGroup: self.createGroup,
+            joinGroup: self.joinGroup
+        ) { group in
+            self.showToast("‘" + group.name + "’에 참여했어요")
         }
         .environment(\.showToast, self.showToast)
     }
@@ -205,6 +224,8 @@ private struct MyPlaceholderView: View {
 
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
+        createGroup: container.resolve((any CreateGroupUseCase).self),
+        joinGroup: container.resolve((any JoinGroupUseCase).self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self)
     )
 }

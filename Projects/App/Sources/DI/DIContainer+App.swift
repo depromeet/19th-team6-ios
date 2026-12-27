@@ -22,13 +22,13 @@ extension DIContainer {
     }
 
     /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
-    /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
+    /// 내역, 카테고리, 목표는 서버에서 가져오고, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
         let transactionRepository = RemoteTransactionRepository(client: client)
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
-        let groupRepository = InMemoryGroupRepository()
+        let groupRepository = RemoteGroupRepository(client: client)
         let shouldIBuyRepository = InMemoryShouldIBuyRepository()
         let profileRepository = InMemoryUserProfileRepository()
 
@@ -42,6 +42,14 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
+        self.register((any CreateGroupUseCase).self) { container in
+            CreateGroupUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        }
+
+        self.register((any JoinGroupUseCase).self) { container in
+            JoinGroupUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        }
+
         self.register((any FetchDailyAchievementsUseCase).self) { container in
             FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }

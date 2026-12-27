@@ -1,5 +1,6 @@
 import SwiftUI
 
+import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
 
@@ -9,6 +10,12 @@ struct MoongChiApp: App {
     /// 가계부 홈 상태.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel
 
+    /// 채팅방 생성 시 호출한다.
+    let createGroup: any CreateGroupUseCase
+
+    /// 초대코드로 가입할 때 호출한다.
+    let joinGroup: any JoinGroupUseCase
+
     /// 그룹 홈 상태.
     @State private var groupHomeViewModel: GroupHomeViewModel
 
@@ -17,6 +24,8 @@ struct MoongChiApp: App {
         let container = DIContainer()
         container.registerAppDependencies()
 
+        self.createGroup = container.resolve((any CreateGroupUseCase).self)
+        self.joinGroup = container.resolve((any JoinGroupUseCase).self)
         self._ledgerHomeViewModel = State(initialValue: container.resolve(LedgerHomeViewModel.self))
         self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
     }
@@ -25,6 +34,8 @@ struct MoongChiApp: App {
         WindowGroup {
             ContentView(
                 ledgerHomeViewModel: self.ledgerHomeViewModel,
+                createGroup: self.createGroup,
+                joinGroup: self.joinGroup,
                 groupHomeViewModel: self.groupHomeViewModel
             )
         }

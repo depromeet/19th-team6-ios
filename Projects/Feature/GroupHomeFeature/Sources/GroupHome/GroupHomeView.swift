@@ -12,8 +12,12 @@ public struct GroupHomeView: View {
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
+    /// 앱에서 연결한 채팅방 선택 시트를 연다. 독립 데모에서는 생략한다.
+    private let openChatEntry: (() -> Void)?
+
     /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel) {
+    public init(viewModel: GroupHomeViewModel, openChatEntry: (() -> Void)? = nil) {
+        self.openChatEntry = openChatEntry
         self.viewModel = viewModel
     }
 
@@ -21,11 +25,26 @@ public struct GroupHomeView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("그룹")
-                    .typography(.title3, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .padding(.horizontal, .s16)
-                    .frame(minHeight: Constants.titleHeight)
+                HStack {
+                    Text("그룹")
+                        .typography(.title3, weight: .semibold)
+                    Spacer()
+                    if let openChatEntry {
+                        Button(action: openChatEntry) {
+                            Image("chat_entry_add", bundle: .module)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
+                                .accessibilityHidden(true)
+                                .padding(.s8)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("채팅방 만들기 또는 들어가기")
+                    }
+                }
+                .foregroundStyle(.textIconPrimaryBk)
+                .padding(.horizontal, .s16)
+                .frame(minHeight: Constants.titleHeight)
                 self.section
                     .padding(.bottom, .s24)
             }
