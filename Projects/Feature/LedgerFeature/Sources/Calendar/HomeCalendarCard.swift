@@ -120,6 +120,8 @@ struct HomeCalendarCard: View {
             }
             .scrollTargetLayout()
         }
+        // 가로 스크롤 뷰는 세로로 남는 자리를 다 차지하므로 내용 높이로 고정한다.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, -Layout.selectionRingOverflow)
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
