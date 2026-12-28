@@ -182,7 +182,7 @@ private struct ChatEntryModifier: ViewModifier {
                 self.destination = nil
             }
         }
-        .alert("다시 시도해 주세요", isPresented: Binding(
+        .alert(request.failureMessage ?? "", isPresented: Binding(
             get: { request.hasFailed },
             set: { _ in dismissFailure() }
         )) {

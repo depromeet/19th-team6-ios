@@ -5,8 +5,22 @@ enum ChatEntryRequest {
 
     case ready
     case submitting
-    case failed
+    case failed(Failure)
     case succeeded(GroupSummary)
+
+    enum Failure: String {
+        case create = "채팅방을 만들지 못했어요. 다시 시도해주세요."
+        case join = "채팅방에 들어가지 못했어요. 다시 시도해주세요."
+    }
+
+    var failureMessage: String? {
+        guard case let .failed(reason) = self else { return nil }
+        return reason.rawValue
+    }
+
+    mutating func dismissFailure() {
+        if self.hasFailed { self = .ready }
+    }
 
     /// 처리 중이거나 이미 완료된 요청은 다시 보낼 수 없다.
     var canSubmit: Bool {

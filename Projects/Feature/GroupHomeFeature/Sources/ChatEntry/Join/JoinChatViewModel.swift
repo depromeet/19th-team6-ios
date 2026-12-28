@@ -61,12 +61,12 @@ extension JoinChatViewModel {
 
             self.request = .succeeded(group)
         } catch {
-            self.request = .failed
+            self.request = .failed(.join)
         }
     }
 
     /// 요청 실패 후 같은 코드로 재시도를 허용한다.
     func retryAfterFailure() {
-        if self.request.hasFailed { self.request = .ready }
+        self.request.dismissFailure()
     }
 }

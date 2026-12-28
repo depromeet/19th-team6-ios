@@ -120,12 +120,12 @@ extension CreateChatViewModel {
         do {
             self.request = try await .succeeded(self.createGroupUseCase.execute(draft: draft))
         } catch {
-            self.request = .failed
+            self.request = .failed(.create)
         }
     }
 
     /// 실패한 입력을 보존해 다시 제출할 수 있게 한다.
     func retryAfterFailure() {
-        if self.request.hasFailed { self.request = .ready }
+        self.request.dismissFailure()
     }
 }
