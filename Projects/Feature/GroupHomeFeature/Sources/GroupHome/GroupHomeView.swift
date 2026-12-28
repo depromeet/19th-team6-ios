@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -11,6 +12,7 @@ public struct GroupHomeView: View {
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
+    @Environment(\.showToast) private var showToast
 
     /// 작성 버튼을 누르면 상위 화면에 알린다.
     private let onCreate: () -> Void
@@ -62,6 +64,11 @@ public struct GroupHomeView: View {
         }
         .safeAreaPadding(.bottom, GlassAddButton.diameter + Space.s16.rawValue)
         .background(.bgPrimary)
+        .onChange(of: self.viewModel.errorMessage) {
+            guard let message = self.viewModel.errorMessage else { return }
+            self.showToast(message)
+            self.viewModel.dismissError()
+        }
         .refreshable { await self.viewModel.reload() }
         .task {
             await self.viewModel.loadIfNeeded()
@@ -91,7 +98,19 @@ public struct GroupHomeView: View {
                 .padding(.horizontal, .s20)
                 .padding(.top, .s8)
                 .padding(.bottom, .s12)
-            ShouldIBuyCardView(viewModel: self.viewModel, onCreate: self.onCreate)
+            switch self.viewModel.loadState {
+            case .loading:
+                ProgressView().accessibilityLabel("로딩 중")
+            case .failed:
+                VStack(spacing: .s16) {
+                    Text("목록을 불러오지 못했어요.")
+                    Button("새로고침") {
+                        Task { await self.viewModel.loadIfNeeded() }
+                    }
+                }
+            case .loaded:
+                ShouldIBuyCardView(viewModel: self.viewModel, onCreate: self.onCreate)
+            }
         }
         .padding(.top, .s12)
         .padding(.bottom, .s8)
