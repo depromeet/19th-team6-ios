@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -16,15 +17,17 @@ public final class GroupHomeViewModel {
     var currentSummaryIndex = 0
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
-    private var allSummaries: [ShouldIBuySummary]?
+    private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
+    private(set) var errorMessage: String?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
     private(set) var selectedTab = ShouldIBuyTab.group
 
     var summaries: [ShouldIBuySummary]? {
-        self.allSummaries?.filter(self.selectedTab.contains)
+        self.loadState.value?.filter(self.selectedTab.contains)
     }
 
     func summaryCount(in tab: ShouldIBuyTab) -> Int? {
-        self.allSummaries?.count(where: tab.contains)
+        self.loadState.value?.count(where: tab.contains)
     }
 
     func selectTab(_ tab: ShouldIBuyTab) {
@@ -77,24 +80,43 @@ public final class GroupHomeViewModel {
                     .id {
                     self.currentSummaryIndex = 0
                 }
-                self.allSummaries = summaries
+                self.loadState.receive(summaries)
             }
             .store(in: &self.cancellables)
     }
 
-    /// 처음 한 번만 목록을 받아 온다.
+    /// 처음 진입하거나 이전 조회가 실패했을 때 다시 요청한다.
     func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
-
-        // TODO: 서버 도입 후 처음 받아 오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
-        self.didStartLoading = true
+        guard !self.didStartLoading || self.loadState.isFailed else { return }
         await self.reload()
     }
 
-    /// 목록을 다시 받아 오게 한다.
+    /// 응답은 Combine 구독으로 받는다. 새로고침 실패 시 기존 목록은 유지한다.
     func reload() async {
-        // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummariesUseCase.execute()
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+
+        self.didStartLoading = true
+        self.loadState.startLoading()
+        let task = Task {
+            defer { self.loadTask = nil }
+            do {
+                try await self.loadVotingSummariesUseCase.execute()
+            } catch {
+                self.loadState.fail()
+                if self.loadState.value != nil {
+                    self.errorMessage = "목록을 새로고침하지 못했어요."
+                }
+            }
+        }
+        self.loadTask = task
+        await task.value
+    }
+
+    func dismissError() {
+        self.errorMessage = nil
     }
 
     /// 살까말까 상세로 이동한다.
@@ -129,8 +151,11 @@ public final class GroupHomeViewModel {
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
         guard let summary = self.summary(id: id), !summary.isMine else { return }
 
-        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
-        try? await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        do {
+            try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        } catch {
+            self.errorMessage = "투표하지 못했어요. 다시 시도해주세요."
+        }
     }
 }
 
@@ -168,6 +193,6 @@ extension GroupHomeViewModel {
 
     /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
     private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
-        self.summaries?.first { $0.shouldIBuy.id == id }
+        self.loadState.value?.first { $0.shouldIBuy.id == id }
     }
 }
