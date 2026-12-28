@@ -101,6 +101,7 @@ struct ChatEntryTests {
         model.update(code: "SAVE-4812")
         await model.join()
         #expect(model.invalidCode)
+        #expect(model.codeError == .invalid)
         model.update(code: "save 4812")
         #expect(!model.canJoin)
         model.update(code: " save-4821 ")
@@ -193,5 +194,26 @@ extension AlreadyJoined: JoinGroupUseCase {
     /// 중복 가입을 알린다.
     func execute(inviteCode: String) async throws -> GroupSummary? {
         throw GroupJoinError.alreadyJoined
+    }
+}
+
+extension ChatEntryTests {
+
+    @Test func photoUploadFailurePreservesName() async {
+        let model = CreateChatViewModel(createGroupUseCase: FailedUpload())
+        model.edit(name: "절약방")
+        await model.create()
+        #expect(model.request.failureMessage == ChatEntryRequest.Failure.photo.rawValue)
+        #expect(!model.canCreate)
+        model.retryAfterFailure()
+        #expect(model.canCreate)
+        #expect(model.name == "절약방")
+    }
+}
+
+private struct FailedUpload: CreateGroupUseCase {
+
+    func execute(draft: GroupDraft) async throws -> GroupSummary {
+        throw GroupCreationError.photoUploadFailed
     }
 }
