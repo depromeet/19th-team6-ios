@@ -52,12 +52,13 @@ public struct ShouldIBuyCreateView: View {
             ScrollView {
                 self.receipt.padding(.s16).focused(self.$editing)
             }.scrollDismissesKeyboard(.interactively)
-            Button("투표 올리기") {
+            Button(self.viewModel.isPublishing ? "올리는 중…" : "투표 올리기") {
                 Task { await self.publish() }
             }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish || self.loadingFirst || self.loadingSecond)
                 .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
         .disabled(self.viewModel.isPublishing)
+        .interactiveDismissDisabled(self.viewModel.isPublishing)
         .background(.bgPrimary).foregroundStyle(.textIconPrimaryBk).tint(.brand500)
         .allowsHitTesting(!self.showingDiscardDialog)
         .accessibilityHidden(self.showingDiscardDialog)
@@ -158,6 +159,10 @@ public struct ShouldIBuyCreateView: View {
             if try await self.viewModel.publish() {
                 self.dismiss()
             }
+        } catch VoteCreationError.membershipChanged {
+            self.errorMessage = "참여 중인 그룹이 변경됐어요. 공개범위를 다시 선택해주세요."
+        } catch VoteCreationError.confirmationUnavailable {
+            self.errorMessage = "등록 결과를 확인하지 못했어요. 다시 올리기 전에 그룹 채팅방을 확인해주세요."
         } catch {
             self.errorMessage = "투표를 올리지 못했어요. 다시 시도해주세요."
         }
@@ -274,7 +279,7 @@ private enum Layout {
                 model.updateTitle("어떤 헤드폰을 살까요?")
                 model.updateContent("지금 쓰는 게 아직 멀쩡해 고민이에요.")
                 model.selectDeadline(.oneDay)
-                model.selectVisibility(VoteAudience(ids: [1], community: true))
+                model.selectVisibility(VoteAudience(ids: [1]))
                 a.updatePrice("159000")
                 b.updatePrice("189000")
                 if names {
