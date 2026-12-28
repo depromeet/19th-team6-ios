@@ -1,0 +1,72 @@
+import Observation
+
+import GroupDomain
+
+// MARK: - JoinChatViewModel
+
+/// 초대코드 입력과 입장 결과만 관리한다.
+@MainActor
+@Observable
+final class JoinChatViewModel {
+
+    /// 초대코드로 가입하는 동작을 주입받는다.
+    @ObservationIgnored private let joinGroup: any JoinGroupUseCase
+
+    /// 하이픈과 공백을 제거한 초대코드다.
+    private(set) var code = ""
+
+    /// 저장소가 거절한 코드에만 오류를 표시한다.
+    private(set) var invalidCode = false
+
+    /// 입장 요청의 진행 상태와 성공한 그룹을 담는다.
+    private(set) var request = ChatEntryRequest.ready
+
+    /// 새 입장 화면은 이전 시도의 오류를 이어받지 않는다.
+    init(joinGroup: any JoinGroupUseCase) {
+        self.joinGroup = joinGroup
+    }
+}
+
+// MARK: - 초대코드 입장
+
+extension JoinChatViewModel {
+
+    /// 모든 칸을 채우고 거절된 코드를 수정해야 입장할 수 있다.
+    var canJoin: Bool { self.request.canSubmit && self.code.count == ChatEntryPolicy.codeLength && !self.invalidCode }
+
+    /// 입력이 달라지면 오류를 지운다. 예를 들어 save-4821은 SAVE4821로 표시한다.
+    func update(code: String) {
+        let normalized = ChatEntryPolicy.normalize(code: code)
+        guard self.request.canSubmit, normalized != self.code else {
+            return
+        }
+
+        self.code = normalized
+        self.invalidCode = false
+    }
+
+    /// 존재하지 않는 코드와 네트워크 오류를 구분한다.
+    func join() async {
+        guard self.canJoin else {
+            return
+        }
+
+        self.request = .submitting
+        do {
+            guard let group = try await joinGroup.execute(inviteCode: code) else {
+                self.invalidCode = true
+                self.request = .ready
+                return
+            }
+
+            self.request = .succeeded(group)
+        } catch {
+            self.request = .failed
+        }
+    }
+
+    /// 요청 실패 후 같은 코드로 재시도를 허용한다.
+    func retryAfterFailure() {
+        if self.request.hasFailed { self.request = .ready }
+    }
+}
