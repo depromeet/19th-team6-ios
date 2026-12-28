@@ -16,7 +16,21 @@ public final class GroupHomeViewModel {
     var currentSummaryIndex = 0
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
-    private(set) var summaries: [ShouldIBuySummary]?
+    private var allSummaries: [ShouldIBuySummary]?
+    private(set) var selectedTab = ShouldIBuyTab.group
+
+    var summaries: [ShouldIBuySummary]? {
+        self.allSummaries?.filter(self.selectedTab.contains)
+    }
+
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.allSummaries?.count(where: tab.contains)
+    }
+
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.currentSummaryIndex = 0
+        self.selectedTab = tab
+    }
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -58,7 +72,12 @@ public final class GroupHomeViewModel {
         self.observeVotingSummariesUseCase.execute()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
-                self?.summaries = summaries
+                guard let self else { return }
+                if self.summaries?.first?.shouldIBuy.id != summaries.first(where: self.selectedTab.contains)?.shouldIBuy
+                    .id {
+                    self.currentSummaryIndex = 0
+                }
+                self.allSummaries = summaries
             }
             .store(in: &self.cancellables)
     }
@@ -108,14 +127,11 @@ public final class GroupHomeViewModel {
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
-        guard let summary = self.summary(id: id) else { return }
+        guard let summary = self.summary(id: id), !summary.isMine else { return }
 
         // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
         try? await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
     }
-
-    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
-    func startWritingPost() {}
 }
 
 // MARK: - GroupHomeViewModel.Destination

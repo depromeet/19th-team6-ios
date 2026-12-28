@@ -13,6 +13,9 @@ struct ShouldIBuyCardView: View {
     /// 그룹 홈의 상태와 액션.
     @Bindable var viewModel: GroupHomeViewModel
 
+    /// 빈 카드에서도 작성 화면을 연다.
+    let onCreate: () -> Void
+
     /// 뷰 본문.
     var body: some View {
         // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
@@ -40,7 +43,7 @@ struct ShouldIBuyCardView: View {
                 .padding(.top, .s12)
             // A/B 투표는 가격 줄이 없어 내용이 짧다. 버튼을 카드 아래에 붙여 단품 투표와 같은 자리에 둔다.
             Spacer(minLength: 0)
-            self.voteButtons(summary)
+            self.voteButtons(summary).disabled(summary.isMine)
                 .padding(.top, .s16)
         }
         .padding(.s16)
@@ -223,7 +226,7 @@ struct ShouldIBuyCardView: View {
 
     /// 살까말까 올리기 버튼. DS에 없는 버튼 모양이라 직접 만든다.
     private var uploadButton: some View {
-        Button(action: self.viewModel.startWritingPost) {
+        Button(action: self.onCreate) {
             Text("살까말까 올리기")
                 .typography(.caption1, weight: .semibold)
                 .foregroundStyle(.textIconPrimaryWt)
