@@ -93,7 +93,9 @@ extension ShouldIBuyViewModel {
     func selectDeadline(_ value: VoteDuration) { self.draft.deadline = value }
 
     /// 목록 순서로 대표 그룹을 정한다.
-    private var selectedGroups: [GroupSummary] { (self.groupState.value ?? []).filter { self.draft.visibility.ids.contains($0.id) } }
+    private var selectedGroups: [GroupSummary] {
+        (self.groupState.value ?? []).filter { self.draft.visibility.ids.contains($0.id) }
+    }
 
     /// 여러 그룹은 첫 이름과 나머지 개수로 요약한다.
     var visibilityTitle: String {

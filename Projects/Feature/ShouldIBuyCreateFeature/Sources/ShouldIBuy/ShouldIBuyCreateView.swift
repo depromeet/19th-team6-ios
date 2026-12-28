@@ -89,7 +89,10 @@ public struct ShouldIBuyCreateView: View {
         }
         .alert(
             self.viewModel.errorMessage ?? "",
-            isPresented: Binding(get: { self.viewModel.errorMessage != nil }, set: { _ in self.viewModel.dismissError() })
+            isPresented: Binding(
+                get: { self.viewModel.errorMessage != nil },
+                set: { _ in self.viewModel.dismissError() }
+            )
         ) {
             Button("확인") {}
         }
