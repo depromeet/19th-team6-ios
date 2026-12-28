@@ -27,7 +27,7 @@ struct ProductInputView: View {
                 onRemove: self.product.removePhoto,
                 isLoading: self.$loading
             )
-            TextField("", text: self.$product.name)
+            TextField("", text: Binding(get: { self.product.name }, set: { self.product.name = String($0.prefix(30)) }))
                 .typography(.body3, weight: .medium)
                 .accessibilityLabel("상품명 (선택)")
                 .background(alignment: .leading) {
