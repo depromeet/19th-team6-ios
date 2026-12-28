@@ -11,7 +11,7 @@ import GroupDomain
 final class CreateChatViewModel {
 
     /// 그룹 생성에 필요한 동작을 주입받는다.
-    @ObservationIgnored private let createGroup: any CreateGroupUseCase
+    @ObservationIgnored private let createGroupUseCase: any CreateGroupUseCase
 
     /// 입력창과 글자 수 표시가 함께 읽는 이름이다.
     private(set) var name = ""
@@ -32,8 +32,8 @@ final class CreateChatViewModel {
     @ObservationIgnored private var photoRevision = 0
 
     /// 새 화면을 열 때마다 빈 입력으로 시작한다.
-    init(createGroup: any CreateGroupUseCase) {
-        self.createGroup = createGroup
+    init(createGroupUseCase: any CreateGroupUseCase) {
+        self.createGroupUseCase = createGroupUseCase
     }
 }
 
@@ -118,14 +118,14 @@ extension CreateChatViewModel {
 
         self.request = .submitting
         do {
-            self.request = try await .succeeded(self.createGroup.execute(draft: draft))
+            self.request = try await .succeeded(self.createGroupUseCase.execute(draft: draft))
         } catch {
-            self.request = .failed
+            self.request = .failed(.create)
         }
     }
 
     /// 실패한 입력을 보존해 다시 제출할 수 있게 한다.
     func retryAfterFailure() {
-        if self.request.hasFailed { self.request = .ready }
+        self.request.dismissFailure()
     }
 }

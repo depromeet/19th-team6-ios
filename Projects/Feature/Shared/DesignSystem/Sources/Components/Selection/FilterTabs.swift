@@ -81,7 +81,7 @@ public struct FilterTabs<Value: Hashable & Sendable>: View {
                 }
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPlain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -17,7 +17,7 @@ struct ChatEntryTests {
 
     /// 공백은 거절하고 사용자가 인식하는 글자 단위로 길이를 제한한다.
     @Test func nameLimit() {
-        let model = CreateChatViewModel(createGroup: CreateGroupUseCaseImpl(repository: repository))
+        let model = CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: repository))
         model.edit(name: "  ")
         #expect(!model.canCreate)
         model.edit(name: String(repeating: "👨‍👩‍👧", count: 21))
@@ -28,7 +28,7 @@ struct ChatEntryTests {
 
     /// 성공한 요청을 다시 실행해도 한 그룹만 만들고 기본 사진은 전송하지 않는다.
     @Test func createOnce() async throws {
-        let model = CreateChatViewModel(createGroup: CreateGroupUseCaseImpl(repository: repository))
+        let model = CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: repository))
         model.edit(name: " 우리의 절약방 ")
         await model.create()
         await model.create()
@@ -42,7 +42,7 @@ struct ChatEntryTests {
 
     /// 직접 선택한 사진은 축소본으로 저장하고 기본 사진으로 돌아가면 새 요청에서 제외한다.
     @Test func selectedPhoto() async throws {
-        let model = CreateChatViewModel(createGroup: CreateGroupUseCaseImpl(repository: repository))
+        let model = CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: repository))
         model.edit(name: "사진 테스트")
         let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).pngData { context in
             context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
@@ -60,7 +60,7 @@ struct ChatEntryTests {
     /// 동시에 두 경로에서 제출해도 입장 요청은 한 번만 전달한다.
     @Test func concurrentJoin() async {
         let useCase = CountingJoin()
-        let model = JoinChatViewModel(joinGroup: useCase)
+        let model = JoinChatViewModel(joinGroupUseCase: useCase)
         model.update(code: "SAVE4821")
         async let first: Void = model.join()
         async let second: Void = model.join()
@@ -71,7 +71,7 @@ struct ChatEntryTests {
 
     /// 기본 사진으로 되돌리면 뒤늦게 도착한 실패도 무시한다.
     @Test func restorePhotoDuringLoad() async {
-        let model = CreateChatViewModel(createGroup: CreateGroupUseCaseImpl(repository: repository))
+        let model = CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: repository))
         model.edit(name: "테스트")
         await model.loadPhoto {
             #expect(!model.canCreate)
@@ -85,7 +85,7 @@ struct ChatEntryTests {
 
     /// 해석할 수 없는 이미지는 알림을 띄우고 기본 사진을 유지한다.
     @Test func invalidPhoto() async {
-        let model = CreateChatViewModel(createGroup: CreateGroupUseCaseImpl(repository: repository))
+        let model = CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: repository))
         await model.loadPhoto { Data() }
         #expect(model.photoFailed)
         #expect(!model.loadingPhoto)
@@ -95,7 +95,7 @@ struct ChatEntryTests {
 
     /// 잘못된 코드만 거절하고 실제 코드가 바뀌면 재입장을 허용한다.
     @Test func correctInvalidCode() async throws {
-        let model = JoinChatViewModel(joinGroup: JoinGroupUseCaseImpl(repository: repository))
+        let model = JoinChatViewModel(joinGroupUseCase: JoinGroupUseCaseImpl(repository: repository))
         model.update(code: "한글s")
         #expect(!model.canJoin)
         model.update(code: "SAVE-4812")
@@ -108,7 +108,7 @@ struct ChatEntryTests {
         #expect(model.code == "SAVE4821")
         await model.join()
         let joined = try #require(model.request.group)
-        let next = JoinChatViewModel(joinGroup: JoinGroupUseCaseImpl(repository: repository))
+        let next = JoinChatViewModel(joinGroupUseCase: JoinGroupUseCaseImpl(repository: repository))
         #expect(next.code.isEmpty)
         next.update(code: model.code)
         await next.join()
@@ -119,7 +119,7 @@ struct ChatEntryTests {
 
     /// 요청 오류는 코드 오류와 달리 입력을 수정하지 않고 재시도한다.
     @Test func retryAfterFailure() async {
-        let model = JoinChatViewModel(joinGroup: FailingJoin())
+        let model = JoinChatViewModel(joinGroupUseCase: FailingJoin())
         model.update(code: "SAVE4821")
         await model.join()
         #expect(model.request.hasFailed)
@@ -170,7 +170,7 @@ extension ChatEntryTests {
 
     /// 이미 참여 중인 방은 다른 코드를 입력할 때까지 재시도를 막는다.
     @Test func alreadyJoined() async {
-        let model = JoinChatViewModel(joinGroup: AlreadyJoined())
+        let model = JoinChatViewModel(joinGroupUseCase: AlreadyJoined())
         model.update(code: "SAVE4821")
         await model.join()
         #expect(model.codeError == "이미 참여 중인 채팅방이에요")

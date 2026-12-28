@@ -11,7 +11,7 @@ public struct VoteSubmission: Sendable {
     public let content: String
     /// 투표 유형별로 등록할 상품이다.
     public let products: Products
-    /// 등록할 그룹의 식별자와 커뮤니티 공개 여부를 담는다.
+    /// 투표를 공개할 그룹을 담는다.
     public let audience: VoteAudience
     /// 등록 시각부터 적용할 투표 기간이다.
     public let duration: VoteDuration
@@ -26,7 +26,7 @@ public struct VoteSubmission: Sendable {
     ) {
         guard title.contains(where: { !$0.isWhitespace }),
               content.contains(where: { !$0.isWhitespace }), title.count <= 30, content.count <= 200,
-              !audience.ids.isEmpty, !audience.community else {
+              audience.isValid else {
             return nil
         }
         if case let .comparison(a, b) = products {

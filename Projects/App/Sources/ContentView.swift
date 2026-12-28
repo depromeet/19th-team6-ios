@@ -28,10 +28,10 @@ struct ContentView: View {
     let ledgerHomeViewModel: LedgerHomeViewModel
 
     /// 채팅방 생성 시 호출한다.
-    let createGroup: any CreateGroupUseCase
+    let createGroupUseCase: any CreateGroupUseCase
 
     /// 초대코드로 가입할 때 호출한다.
-    let joinGroup: any JoinGroupUseCase
+    let joinGroupUseCase: any JoinGroupUseCase
 
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
@@ -81,8 +81,8 @@ struct ContentView: View {
         }
         .chatEntry(
             isPresented: self.$showingChatEntry,
-            createGroup: self.createGroup,
-            joinGroup: self.joinGroup
+            createGroupUseCase: self.createGroupUseCase,
+            joinGroupUseCase: self.joinGroupUseCase
         ) { group in
             self.showToast("‘" + group.name + "’에 참여했어요")
         }
@@ -257,8 +257,8 @@ private struct MyPlaceholderView: View {
 
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
-        createGroup: container.resolve((any CreateGroupUseCase).self),
-        joinGroup: container.resolve((any JoinGroupUseCase).self),
+        createGroupUseCase: container.resolve((any CreateGroupUseCase).self),
+        joinGroupUseCase: container.resolve((any JoinGroupUseCase).self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
         makeComposer: { container.resolve(ShouldIBuyViewModel.self) }
     )

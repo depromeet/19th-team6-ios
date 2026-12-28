@@ -7,7 +7,7 @@ import ShouldIBuyFeature
 
 // MARK: - ShouldIBuyCardView
 
-/// 투표 중인 살까말까 카드 영역. 글이 있으면 카드를 좌우로 넘겨 보고, 없으면 빈 상태 카드, 받아 오기 전이면 아무것도 그리지 않는다.
+/// 투표 중인 살까말까 카드 영역. 글이 있으면 카드를 좌우로 넘겨 보고, 없으면 빈 상태 카드, 조회 상태는 그룹 홈에서 처리한다.
 struct ShouldIBuyCardView: View {
 
     /// 그룹 홈의 상태와 액션.
@@ -18,7 +18,6 @@ struct ShouldIBuyCardView: View {
 
     /// 뷰 본문.
     var body: some View {
-        // TODO: 받아 오는 중에 보여 줄 화면이 디자인에 정해지면 그린다. 지금은 아무것도 그리지 않는다.
         if let summaries = self.viewModel.summaries {
             if summaries.isEmpty {
                 self.emptyCard
