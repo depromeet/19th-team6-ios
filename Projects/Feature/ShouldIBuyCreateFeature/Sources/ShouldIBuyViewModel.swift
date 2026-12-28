@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+import FeatureUtils
 import GroupDomain
 import ShouldIBuyDomain
 
@@ -13,12 +14,11 @@ public final class ShouldIBuyViewModel: Identifiable {
 
     /// 이번 작성 화면에서 편집한 값이다.
     private(set) var draft = VoteDraft()
-    /// 현재 공개할 수 있는 그룹이다.
-    private(set) var groups: [GroupSummary] = []
-    /// 중복 등록을 막는다.
+    /// 조회 중과 참여 중인 그룹이 없는 경우를 구분한다.
+    private(set) var groupState: LoadState<[GroupSummary]> = .loading
+    @ObservationIgnored private var groupTask: Task<Void, Never>?
+    private(set) var errorMessage: String?
     private(set) var isPublishing = false
-    /// 최초 조회가 실패하면 다시 시도할 수 있다.
-    private var hasLoaded = false
     /// 공개 대상을 조회한다.
     @ObservationIgnored private let fetchMyGroupsUseCase: any FetchMyGroupsUseCase
     /// 입력한 상품을 등록한다.
@@ -40,18 +40,31 @@ public final class ShouldIBuyViewModel: Identifiable {
 
 extension ShouldIBuyViewModel {
 
-    /// 공개할 수 있는 그룹만 조회하고 이번 글의 선택은 유지한다.
-    func loadIfNeeded() async throws {
-        guard !self.hasLoaded else {
+    /// 최초 조회와 공개 범위 버튼이 같은 요청의 결과를 기다린다.
+    func loadIfNeeded() async {
+        guard self.groupState.value == nil else { return }
+        if let groupTask {
+            await groupTask.value
             return
         }
-        self.hasLoaded = true
-        do {
-            self.groups = try await self.fetchMyGroupsUseCase.execute()
-        } catch {
-            self.hasLoaded = false
-            throw error
+
+        self.groupState.startLoading()
+        let task = Task {
+            defer { self.groupTask = nil }
+            do {
+                let groups = try await self.fetchMyGroupsUseCase.execute()
+                self.groupState.receive(groups)
+            } catch {
+                self.groupState.fail()
+                self.errorMessage = "그룹을 불러오지 못했어요. 공개범위를 다시 눌러주세요."
+            }
         }
+        self.groupTask = task
+        await task.value
+    }
+
+    func dismissError() {
+        self.errorMessage = nil
     }
 
     /// 제목 입력을 반영한다.
@@ -80,10 +93,12 @@ extension ShouldIBuyViewModel {
     func selectDeadline(_ value: VoteDuration) { self.draft.deadline = value }
 
     /// 목록 순서로 대표 그룹을 정한다.
-    private var selectedGroups: [GroupSummary] { self.groups.filter { self.draft.visibility.ids.contains($0.id) } }
+    private var selectedGroups: [GroupSummary] { (self.groupState.value ?? []).filter { self.draft.visibility.ids.contains($0.id) } }
 
     /// 여러 그룹은 첫 이름과 나머지 개수로 요약한다.
     var visibilityTitle: String {
+        if case .loading = self.groupState { return "그룹을 불러오는 중이에요" }
+        if self.groupState.isFailed { return "다시 불러오기" }
         let selected = self.selectedGroups
         guard let first = selected.first else { return "범위를 선택해주세요" }
         return selected.count > 1 ? "\(first.name) 외 \(selected.count - 1)개" : first.name
@@ -98,14 +113,25 @@ extension ShouldIBuyViewModel {
     var canPublish: Bool { !self.isPublishing && self.draft.makeSubmission() != nil }
 
     /// 선택한 기간을 포함한 등록 요청을 만든다.
-    func publish() async throws -> Bool {
+    func publish() async -> Bool {
         guard !self.isPublishing, let submission = self.draft.makeSubmission() else {
             return false
         }
 
         self.isPublishing = true
         defer { self.isPublishing = false }
-        try await self.createShouldIBuyUseCase.execute(submission)
-        return true
+        do {
+            try await self.createShouldIBuyUseCase.execute(submission)
+            return true
+        } catch VoteCreationError.membershipChanged {
+            self.draft.visibility = VoteAudience()
+            self.groupState = .failed
+            self.errorMessage = "참여 중인 그룹이 변경됐어요. 공개범위를 다시 선택해주세요."
+        } catch VoteCreationError.confirmationUnavailable {
+            self.errorMessage = "등록 결과를 확인하지 못했어요. 다시 올리기 전에 그룹 채팅방을 확인해주세요."
+        } catch {
+            self.errorMessage = "투표를 올리지 못했어요. 다시 시도해주세요."
+        }
+        return false
     }
 }

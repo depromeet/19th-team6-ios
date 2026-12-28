@@ -23,8 +23,6 @@ public struct ShouldIBuyCreateView: View {
     @State private var loadingFirst = false
     /// 상품 B의 사진 변환은 A와 독립적으로 끝난다.
     @State private var loadingSecond = false
-    /// 실패한 동작을 다시 시도할 수 있도록 안내한다.
-    @State private var errorMessage: String?
     /// 시트를 열기 전에 키보드를 닫는다.
     @FocusState private var editing: Bool
 
@@ -53,7 +51,9 @@ public struct ShouldIBuyCreateView: View {
                 self.receipt.padding(.s16).focused(self.$editing)
             }.scrollDismissesKeyboard(.interactively)
             Button("투표 올리기") {
-                Task { await self.publish() }
+                Task {
+                    if await self.viewModel.publish() { self.dismiss() }
+                }
             }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish || self.loadingFirst || self.loadingSecond)
                 .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
@@ -71,10 +71,10 @@ public struct ShouldIBuyCreateView: View {
                 .ignoresSafeArea()
             }
         }
-        .task { await self.load() }
+        .task { await self.viewModel.loadIfNeeded() }
         .sheet(isPresented: self.$showingVisibility) {
             VisibilitySheet(
-                groups: self.viewModel.groups,
+                groups: self.viewModel.groupState.value ?? [],
                 selection: self.viewModel.draft.visibility,
                 confirm: self.viewModel.selectVisibility
             )
@@ -88,8 +88,8 @@ public struct ShouldIBuyCreateView: View {
             .presentationBackground(Color.bgWt)
         }
         .alert(
-            self.errorMessage ?? "",
-            isPresented: Binding(get: { self.errorMessage != nil }, set: { _ in self.errorMessage = nil })
+            self.viewModel.errorMessage ?? "",
+            isPresented: Binding(get: { self.viewModel.errorMessage != nil }, set: { _ in self.viewModel.dismissError() })
         ) {
             Button("확인") {}
         }
@@ -118,7 +118,10 @@ public struct ShouldIBuyCreateView: View {
             }
             VoteSettingsSection(visibility: self.viewModel.visibilityTitle, deadline: self.viewModel.draft.deadline) {
                 self.editing = false
-                Task { await self.load(open: true) }
+                Task {
+                    await self.viewModel.loadIfNeeded()
+                    self.showingVisibility = self.viewModel.groupState.value != nil
+                }
             } onDeadline: {
                 self.editing = false
                 self.showingDeadline = true
@@ -139,27 +142,6 @@ public struct ShouldIBuyCreateView: View {
         switch self.viewModel.draft.products {
         case .single: "살까말까"
         case .comparison: "뭐살까"
-        }
-    }
-
-    /// 최초 조회에 실패하면 공개 범위를 누를 때 다시 불러온다.
-    private func load(open: Bool = false) async {
-        do {
-            try await self.viewModel.loadIfNeeded()
-            if open { self.showingVisibility = true }
-        } catch {
-            self.errorMessage = "그룹을 불러오지 못했어요. 공개범위를 다시 눌러주세요."
-        }
-    }
-
-    /// 등록에 실패하면 작성한 내용을 유지한다.
-    private func publish() async {
-        do {
-            if try await self.viewModel.publish() {
-                self.dismiss()
-            }
-        } catch {
-            self.errorMessage = "투표를 올리지 못했어요. 다시 시도해주세요."
         }
     }
 }
