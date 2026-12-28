@@ -7,5 +7,6 @@ let project = Project.module(
     resources: ["Resources/**"],
     resourceSynthesizers: [],
     hasDemo: true,
-    demoDependencies: [.groupDataProvider, .shouldIBuyDataProvider]
+    demoDependencies: [.groupDataProvider, .shouldIBuyDataProvider],
+    testDependencies: [.groupDomain, .groupDataProvider]
 )
