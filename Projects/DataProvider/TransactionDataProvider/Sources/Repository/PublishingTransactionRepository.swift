@@ -48,9 +48,7 @@ extension PublishingTransactionRepository: TransactionRepository {
         self.transactionsByMonth.value[month] = transactions
     }
 
-    public func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws {
+    public func add(_ transactions: [TransactionSubmission]) async throws {
         let added = try await self.dataSource.add(transactions)
 
         var transactionsByMonth = self.transactionsByMonth.value

@@ -1,5 +1,4 @@
 import Combine
-import Foundation
 
 // MARK: - TransactionRepository
 
@@ -14,10 +13,8 @@ public protocol TransactionRepository: Sendable {
     func loadIfNeeded(year: Int, month: Int) async throws
 
     /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
-    /// - Parameter transactions: 저장하기 전의 내역. `id`는 저장할 때 붙으므로 아직 없고, 구독으로 받는 내역에는 들어 있다.
-    func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws
+    /// - Parameter transactions: 저장할 내역. 저장하면서 붙은 `id`는 구독으로 받는 내역에 들어 있다.
+    func add(_ transactions: [TransactionSubmission]) async throws
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
     func update(_ transaction: Transaction) async throws

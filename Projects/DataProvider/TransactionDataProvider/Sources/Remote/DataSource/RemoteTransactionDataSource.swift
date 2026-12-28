@@ -28,9 +28,7 @@ extension RemoteTransactionDataSource: TransactionDataSource {
         return try response.transactions.map { try $0.toDomain() }
     }
 
-    public func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws -> [Transaction] {
+    public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
         let request = TransactionBulkRequest(transactions: transactions.map {
             TransactionRequest(category: $0.category, amount: $0.amount, content: $0.content, date: $0.date)
         })

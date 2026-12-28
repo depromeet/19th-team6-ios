@@ -11,11 +11,9 @@ public protocol TransactionDataSource: Sendable {
     func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction]
 
     /// 내역 여러 건을 한 번에 저장한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
-    /// - Parameter transactions: 저장하기 전의 내역. `id`는 저장할 때 붙으므로 아직 없다.
+    /// - Parameter transactions: 저장할 내역.
     /// - Returns: 저장된 내역. 저장하면서 붙은 `id`가 들어 있다.
-    func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws -> [Transaction]
+    func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction]
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
     func update(_ transaction: Transaction) async throws
