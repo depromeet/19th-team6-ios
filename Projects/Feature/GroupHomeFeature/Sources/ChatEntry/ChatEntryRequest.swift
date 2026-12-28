@@ -9,6 +9,7 @@ enum ChatEntryRequest {
     case succeeded(GroupSummary)
 
     enum Failure: String {
+
         case photo = "사진을 올리지 못했어요. 다시 시도하거나 기본 사진을 선택해주세요."
         case create = "채팅방을 만들지 못했어요. 다시 시도해주세요."
         case join = "채팅방에 들어가지 못했어요. 다시 시도해주세요."

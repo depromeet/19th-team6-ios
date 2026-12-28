@@ -19,6 +19,7 @@ final class JoinChatViewModel {
     private(set) var codeError: CodeError?
 
     enum CodeError: String {
+
         case invalid = "없는 초대코드예요"
         case alreadyJoined = "이미 참여 중인 채팅방이에요"
     }

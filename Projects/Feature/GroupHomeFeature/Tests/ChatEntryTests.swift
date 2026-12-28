@@ -211,6 +211,8 @@ extension ChatEntryTests {
     }
 }
 
+// MARK: - FailedUpload
+
 private struct FailedUpload: CreateGroupUseCase {
 
     func execute(draft: GroupDraft) async throws -> GroupSummary {
