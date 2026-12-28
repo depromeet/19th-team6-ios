@@ -1,3 +1,4 @@
+import Foundation
 import Combine
 
 import Network
@@ -14,6 +15,9 @@ public actor RemoteShouldIBuyRepository {
 
     /// 서버에서 받은 목록. 받기 전이면 `nil`이고, 받았는데 글이 없으면 빈 배열이다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let subject = CurrentValueSubject<[ShouldIBuySummary]?, Never>(nil)
+
+    /// 등록 직후 목록 응답에 아직 포함되지 않은 글의 ID.
+    private var pendingIDs: Set<ShouldIBuy.ID> = []
 
     /// 구현을 만든다. 만들 때는 요청을 보내지 않는다.
     public init(client: APIClient) {
@@ -59,7 +63,8 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
         async let group = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .group))
         async let mine = self.client.send(ShouldIBuyAPI.fetchSummaries(scope: .mine))
         let summaries = try await group.toDomain() + mine.toDomain()
-        self.subject.send(summaries)
+        let merged = Self.merge(summaries, current: self.subject.value ?? [], pending: &self.pendingIDs)
+        self.subject.send(merged)
     }
 
     /// 목록에 있으면 바로 내보내고, 그 뒤로는 목록이 바뀔 때마다 내보낸다. 마감한 글도 내보낸다.
@@ -94,6 +99,53 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
     /// 서버에서 글을 지우고, 성공하면 목록에서도 뺀다. 응답이 비어 있어서 목록에서 직접 뺀다.
     public func delete(id: ShouldIBuy.ID) async throws {
         _ = try await self.client.send(ShouldIBuyAPI.delete(id: id))
+        self.pendingIDs.remove(id)
         self.subject.send(self.subject.value?.filter { $0.shouldIBuy.id != id })
+    }
+}
+
+// MARK: - VoteCreationRepository
+
+extension RemoteShouldIBuyRepository: VoteCreationRepository {
+
+    public func create(_ submission: VoteSubmission) async throws {
+        let uploader = PresignedImageUploader(client: self.client)
+        let request = try await VoteCreateRequest(submission) { photos in
+            try await uploader.upload(photos, purpose: .vote)
+        }
+        try Task.checkCancellation()
+        let summary: ShouldIBuySummary
+        do {
+            let response = try await self.client.send(ShouldIBuyAPI.create(request))
+            summary = try response.toDomain()
+        } catch let error as NetworkError {
+            switch error {
+            case let .server(_, body) where body?.code == "S010":
+                throw VoteCreationError.membershipChanged
+            case .decoding, .transport:
+                throw VoteCreationError.confirmationUnavailable
+            default:
+                throw error
+            }
+        } catch {
+            throw VoteCreationError.confirmationUnavailable
+        }
+
+        let id = summary.shouldIBuy.id
+        self.pendingIDs.insert(id)
+        let rest = (self.subject.value ?? []).filter { $0.shouldIBuy.id != id }
+        self.subject.send([summary] + rest)
+    }
+
+    /// 작성 이전에 시작한 목록 요청도 새 글을 지우지 않도록 한다.
+    static func merge(_ fetched: [ShouldIBuySummary], current: [ShouldIBuySummary],
+                      pending: inout Set<ShouldIBuy.ID>) -> [ShouldIBuySummary] {
+        var seen = Set<ShouldIBuy.ID>()
+        let unique = fetched.filter { seen.insert($0.shouldIBuy.id).inserted }
+        pending.subtract(seen)
+        let now = Date()
+        let recent = current.filter { pending.contains($0.shouldIBuy.id) && !$0.shouldIBuy.vote.isClosed(at: now) }
+        pending = Set(recent.map(\.shouldIBuy.id))
+        return recent + unique
     }
 }
