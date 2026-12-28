@@ -76,7 +76,7 @@ struct VoteCreateRequestTests {
             .Product(photos: Array(repeating: Data([1]), count: 4), name: nil, price: 1, link: nil) == nil)
         let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
         #expect(VoteSubmission(title: "질문", content: "본문", products: .single(item),
-                               audience: VoteAudience(community: true), duration: .week) == nil)
+                               audience: VoteAudience(), duration: .week) == nil)
     }
 
     private func created() throws -> ShouldIBuySummary {
