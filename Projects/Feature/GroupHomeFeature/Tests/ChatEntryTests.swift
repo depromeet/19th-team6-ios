@@ -165,3 +165,33 @@ extension CountingJoin: JoinGroupUseCase {
         return GroupSummary(id: GroupSummary.ID(1), name: "중복 확인", thumbnailURL: nil)
     }
 }
+
+extension ChatEntryTests {
+
+    /// 이미 참여 중인 방은 다른 코드를 입력할 때까지 재시도를 막는다.
+    @Test func alreadyJoined() async {
+        let model = JoinChatViewModel(joinGroup: AlreadyJoined())
+        model.update(code: "SAVE4821")
+        await model.join()
+        #expect(model.codeError == "이미 참여 중인 채팅방이에요")
+        #expect(!model.canJoin)
+        model.update(code: "SAVE4822")
+        #expect(model.codeError == nil)
+        #expect(model.canJoin)
+    }
+}
+
+// MARK: - AlreadyJoined
+
+/// 코드가 유효하지만 이미 가입한 상황을 재현한다.
+private struct AlreadyJoined {}
+
+// MARK: - JoinGroupUseCase
+
+extension AlreadyJoined: JoinGroupUseCase {
+
+    /// 중복 가입을 알린다.
+    func execute(inviteCode: String) async throws -> GroupSummary? {
+        throw GroupJoinError.alreadyJoined
+    }
+}
