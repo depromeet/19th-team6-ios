@@ -121,12 +121,13 @@ extension MockTransactionDataSource: TransactionDataSource {
         return added
     }
 
-    public func update(_ transaction: Transaction) async throws {
+    public func update(_ transaction: Transaction) async throws -> Transaction {
         guard let index = self.transactions.firstIndex(where: { $0.id == transaction.id }) else {
-            return
+            return transaction
         }
 
         self.transactions[index] = transaction
+        return transaction
     }
 
     public func delete(id: Transaction.ID) async throws {

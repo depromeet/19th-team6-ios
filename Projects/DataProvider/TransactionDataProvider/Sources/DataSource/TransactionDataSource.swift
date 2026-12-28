@@ -16,7 +16,8 @@ public protocol TransactionDataSource: Sendable {
     func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction]
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
-    func update(_ transaction: Transaction) async throws
+    /// - Returns: 저장된 내역. 카테고리 이름처럼 저장하는 쪽이 정하는 값은 넘긴 값과 다를 수 있다.
+    func update(_ transaction: Transaction) async throws -> Transaction
 
     /// `id`에 해당하는 내역을 지운다.
     func delete(id: Transaction.ID) async throws

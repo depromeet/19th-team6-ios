@@ -60,11 +60,11 @@ extension PublishingTransactionRepository: TransactionRepository {
     }
 
     public func update(_ transaction: Transaction) async throws {
-        try await self.dataSource.update(transaction)
+        let updated = try await self.dataSource.update(transaction)
 
         // 수정한 내역의 날짜가 다른 달로 바뀌었을 수 있다. 원래 어느 달에 있었는지 모르므로, 모든 달에서 빼고 새 날짜의 달에 넣는다.
-        var transactionsByMonth = self.transactionsByMonth.value.mapValues { $0.filter { $0.id != transaction.id } }
-        transactionsByMonth[YearMonth(containing: transaction.date)]?.append(transaction)
+        var transactionsByMonth = self.transactionsByMonth.value.mapValues { $0.filter { $0.id != updated.id } }
+        transactionsByMonth[YearMonth(containing: updated.date)]?.append(updated)
         self.transactionsByMonth.send(transactionsByMonth)
     }
 
