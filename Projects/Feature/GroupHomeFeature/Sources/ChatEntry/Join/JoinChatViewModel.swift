@@ -10,7 +10,7 @@ import GroupDomain
 final class JoinChatViewModel {
 
     /// 초대코드로 가입하는 동작을 주입받는다.
-    @ObservationIgnored private let joinGroup: any JoinGroupUseCase
+    @ObservationIgnored private let joinGroupUseCase: any JoinGroupUseCase
 
     /// 하이픈과 공백을 제거한 초대코드다.
     private(set) var code = ""
@@ -22,8 +22,8 @@ final class JoinChatViewModel {
     private(set) var request = ChatEntryRequest.ready
 
     /// 새 입장 화면은 이전 시도의 오류를 이어받지 않는다.
-    init(joinGroup: any JoinGroupUseCase) {
-        self.joinGroup = joinGroup
+    init(joinGroupUseCase: any JoinGroupUseCase) {
+        self.joinGroupUseCase = joinGroupUseCase
     }
 }
 
@@ -53,7 +53,7 @@ extension JoinChatViewModel {
 
         self.request = .submitting
         do {
-            guard let group = try await joinGroup.execute(inviteCode: code) else {
+            guard let group = try await joinGroupUseCase.execute(inviteCode: code) else {
                 self.invalidCode = true
                 self.request = .ready
                 return

@@ -7,20 +7,20 @@ public extension View {
 
     /// 그룹 홈에서 시트를 열고 생성 또는 입장 화면으로 이동한다.
     /// ```swift
-    /// content.chatEntry(isPresented: $showingChatEntry, createGroup: create, joinGroup: join) { group in
+    /// content.chatEntry(isPresented: $showingChatEntry, createGroupUseCase: create, joinGroupUseCase: join) { group in
     ///     selectedGroup = group
     /// }
     /// ```
     func chatEntry(
         isPresented: Binding<Bool>,
-        createGroup: any CreateGroupUseCase,
-        joinGroup: any JoinGroupUseCase,
+        createGroupUseCase: any CreateGroupUseCase,
+        joinGroupUseCase: any JoinGroupUseCase,
         onSuccess: @escaping (GroupSummary) -> Void
     ) -> some View {
         modifier(ChatEntryModifier(
             isPresented: isPresented,
-            createGroup: createGroup,
-            joinGroup: joinGroup,
+            createGroupUseCase: createGroupUseCase,
+            joinGroupUseCase: joinGroupUseCase,
             onSuccess: onSuccess
         ))
     }
@@ -52,10 +52,10 @@ private struct ChatEntryModifier: ViewModifier {
     @Binding var isPresented: Bool
 
     /// 생성 화면을 열 때 주입한다.
-    let createGroup: any CreateGroupUseCase
+    let createGroupUseCase: any CreateGroupUseCase
 
     /// 입장 화면을 열 때 주입한다.
-    let joinGroup: any JoinGroupUseCase
+    let joinGroupUseCase: any JoinGroupUseCase
 
     /// 생성하거나 가입한 그룹을 호출자에게 전달한다.
     let onSuccess: (GroupSummary) -> Void
@@ -109,10 +109,10 @@ private struct ChatEntryModifier: ViewModifier {
                     .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
                     .accessibilityHidden(true)
             }) {
-                .create(CreateChatViewModel(createGroup: self.createGroup))
+                .create(CreateChatViewModel(createGroupUseCase: self.createGroupUseCase))
             }
             self.option(title: "초대코드로 들어가기", icon: { IconView(.peopleFill, size: .s24) }) {
-                .join(JoinChatViewModel(joinGroup: self.joinGroup))
+                .join(JoinChatViewModel(joinGroupUseCase: self.joinGroupUseCase))
             }
             Button { self.isPresented = false } label: {
                 Text("닫기")

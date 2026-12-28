@@ -56,8 +56,8 @@ struct GroupHomeDemoView: View {
         }
         .chatEntry(
             isPresented: self.$showingChatEntry,
-            createGroup: CreateGroupUseCaseImpl(repository: self.repository),
-            joinGroup: JoinGroupUseCaseImpl(repository: self.repository)
+            createGroupUseCase: CreateGroupUseCaseImpl(repository: self.repository),
+            joinGroupUseCase: JoinGroupUseCaseImpl(repository: self.repository)
         ) { self.group = $0 }
     }
 }
