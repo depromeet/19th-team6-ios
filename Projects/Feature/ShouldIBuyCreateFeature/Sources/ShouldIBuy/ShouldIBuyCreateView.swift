@@ -274,7 +274,7 @@ private enum Layout {
                 model.updateTitle("어떤 헤드폰을 살까요?")
                 model.updateContent("지금 쓰는 게 아직 멀쩡해 고민이에요.")
                 model.selectDeadline(.oneDay)
-                model.selectVisibility(VoteAudience(ids: [1], community: true))
+                model.selectVisibility(VoteAudience(ids: [1]))
                 a.updatePrice("159000")
                 b.updatePrice("189000")
                 if names {

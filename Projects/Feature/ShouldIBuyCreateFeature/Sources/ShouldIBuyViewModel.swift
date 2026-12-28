@@ -85,12 +85,8 @@ extension ShouldIBuyViewModel {
     /// 여러 그룹은 첫 이름과 나머지 개수로 요약한다.
     var visibilityTitle: String {
         let selected = self.selectedGroups
-        var names: [String] = []
-        if let first = selected.first {
-            names.append(first.name + (selected.count > 1 ? " 외 \(selected.count - 1)개" : ""))
-        }
-        if self.draft.visibility.community { names.append("커뮤니티") }
-        return names.isEmpty ? "범위를 선택해주세요" : names.joined(separator: ", ")
+        guard let first = selected.first else { return "범위를 선택해주세요" }
+        return selected.count > 1 ? "\(first.name) 외 \(selected.count - 1)개" : first.name
     }
 }
 

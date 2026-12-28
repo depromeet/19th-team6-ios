@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 
 // MARK: - VisibilitySheet
 
-/// 공개할 그룹과 커뮤니티를 함께 고른다.
+/// 공개할 그룹을 고른다.
 struct VisibilitySheet: View {
 
     /// 사용자가 가입한 그룹이다.
@@ -50,18 +50,11 @@ struct VisibilitySheet: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.viewportHeight = $0 }
                     .scrollBounceBehavior(.basedOnSize)
                     .layoutPriority(-1)
+                } else {
+                    Text("투표를 올리려면 먼저 그룹에 참여해주세요.")
                 }
-                Divider()
             }
             .layoutPriority(-1)
-            Toggle(isOn: Binding(get: { self.selection.community }, set: {
-                self.selection = VoteAudience(ids: self.selection.ids, community: $0)
-            })) {
-                VStack(alignment: .leading, spacing: .s4) {
-                    Text("커뮤니티에도 올리기").typography(.body3, weight: .semibold)
-                    Text("익명의 사람들도 보고 투표할 수 있어요").typography(.caption2).foregroundStyle(.textIconTertiary)
-                }
-            }.toggleStyle(.dsSwitch)
             Button("선택하기") {
                 self.confirm(self.selection)
                 self.dismiss()
