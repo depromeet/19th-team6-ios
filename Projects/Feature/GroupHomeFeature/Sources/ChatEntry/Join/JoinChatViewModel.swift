@@ -16,7 +16,12 @@ final class JoinChatViewModel {
     private(set) var code = ""
 
     /// 입력을 바꿔야 하는 경우에만 안내 문구를 보관한다.
-    private(set) var codeError: String?
+    private(set) var codeError: CodeError?
+
+    enum CodeError: String {
+        case invalid = "없는 초대코드예요"
+        case alreadyJoined = "이미 참여 중인 채팅방이에요"
+    }
 
     /// 거절된 코드를 수정하기 전까지 제출을 막는다.
     var invalidCode: Bool { self.codeError != nil }
@@ -57,14 +62,16 @@ extension JoinChatViewModel {
         self.request = .submitting
         do {
             guard let group = try await self.joinGroupUseCase.execute(inviteCode: code) else {
-                self.codeError = "없는 초대코드예요"
+                self.codeError = .invalid
                 self.request = .ready
                 return
             }
 
             self.request = .succeeded(group)
         } catch GroupJoinError.alreadyJoined {
-            self.codeError = "이미 참여 중인 채팅방이에요"
+            self.codeError = .alreadyJoined
+            self.request = .ready
+        } catch is CancellationError {
             self.request = .ready
         } catch {
             self.request = .failed(.join)

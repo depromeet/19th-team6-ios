@@ -21,7 +21,7 @@ struct JoinChatView: View {
                 .foregroundStyle(Color.textIconSecondary)
             self.input
             if let codeError = self.viewModel.codeError {
-                Text(codeError)
+                Text(codeError.rawValue)
                     .typography(.caption2)
                     .foregroundStyle(Color.textIconDanger)
             }

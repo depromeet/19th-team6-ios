@@ -30,7 +30,15 @@ extension RemoteGroupRepository: GroupRepository, GroupEntryRepository {
         var thumbnailURL: String?
         if let photo = draft.photo {
             let uploader = PresignedImageUploader(client: self.client)
-            thumbnailURL = try await uploader.upload([photo], purpose: .chat).first?.absoluteString
+            do {
+                guard let url = try await uploader.upload([photo], purpose: .chat).first else {
+                    throw GroupCreationError.photoUploadFailed
+                }
+                thumbnailURL = url.absoluteString
+            } catch {
+                try Task.checkCancellation()
+                throw GroupCreationError.photoUploadFailed
+            }
         }
         try Task.checkCancellation()
         let endpoint = GroupAPI.createGroup(name: draft.name, thumbnailURL: thumbnailURL)

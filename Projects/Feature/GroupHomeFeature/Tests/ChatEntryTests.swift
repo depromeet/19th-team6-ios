@@ -173,7 +173,7 @@ extension ChatEntryTests {
         let model = JoinChatViewModel(joinGroupUseCase: AlreadyJoined())
         model.update(code: "SAVE4821")
         await model.join()
-        #expect(model.codeError == "이미 참여 중인 채팅방이에요")
+        #expect(model.codeError == .alreadyJoined)
         #expect(!model.canJoin)
         model.update(code: "SAVE4822")
         #expect(model.codeError == nil)
