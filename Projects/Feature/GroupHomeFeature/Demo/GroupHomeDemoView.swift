@@ -1,5 +1,7 @@
 import SwiftUI
 
+import GroupDataProvider
+import GroupDomain
 import GroupHomeFeature
 
 // MARK: - GroupHomeDemoView
@@ -8,6 +10,15 @@ import GroupHomeFeature
 /// 그룹 홈이 자기 `NavigationStack`을 가지므로 push하지 않는다.
 struct GroupHomeDemoView: View {
 
+    /// 헤더 연결 전에 선택 시트를 확인하는 데 쓴다.
+    @State private var showingChatEntry = false
+
+    /// 데모에서 생성한 방과 초대받은 방을 함께 보관한다.
+    @State private var repository = InMemoryGroupRepository()
+
+    /// 마지막으로 참여한 그룹을 표시한다.
+    @State private var group: GroupSummary?
+
     /// 지금 띄운 데이터 구성.
     @State private var scenario: DemoScenario?
 
@@ -15,6 +26,11 @@ struct GroupHomeDemoView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("채팅방 · 데모 초대코드 \(InMemoryGroupRepository.sampleInviteCode)") {
+                    Button("채팅방 만들기 또는 들어가기") { self.showingChatEntry = true }
+                    if let group { Text(group.name) }
+                }
+
                 Section("살까말까") {
                     ForEach(DemoScenario.allCases) { scenario in
                         Button(scenario.title) {
@@ -38,6 +54,11 @@ struct GroupHomeDemoView: View {
                     .padding(.trailing, 8)
                 }
         }
+        .chatEntry(
+            isPresented: self.$showingChatEntry,
+            createGroup: CreateGroupUseCaseImpl(repository: self.repository),
+            joinGroup: JoinGroupUseCaseImpl(repository: self.repository)
+        ) { self.group = $0 }
     }
 }
 

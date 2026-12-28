@@ -15,7 +15,13 @@ public struct GroupHomeView: View {
     /// 작성 버튼을 누르면 상위 화면에 알린다.
     private let onCreate: () -> Void
 
-    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
+    /// 앱에서 연결한 채팅방 선택 시트를 연다. 독립 데모에서는 생략한다.
+    private let openChatEntry: (() -> Void)?
+
+    /// ViewModel을 받아 화면을 만든다.
+    public init(viewModel: GroupHomeViewModel, openChatEntry: (() -> Void)? = nil,
+                onCreate: @escaping () -> Void = {}) {
+        self.openChatEntry = openChatEntry
         self.viewModel = viewModel
         self.onCreate = onCreate
     }
@@ -50,11 +56,26 @@ public struct GroupHomeView: View {
     private var scrollContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("그룹")
-                    .typography(.title3, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .padding(.horizontal, .s16)
-                    .frame(minHeight: Constants.titleHeight)
+                HStack {
+                    Text("그룹")
+                        .typography(.title3, weight: .semibold)
+                    Spacer()
+                    if let openChatEntry {
+                        Button(action: openChatEntry) {
+                            Image("chat_entry_add", bundle: .module)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
+                                .accessibilityHidden(true)
+                                .padding(.s8)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("채팅방 만들기 또는 들어가기")
+                    }
+                }
+                .foregroundStyle(.textIconPrimaryBk)
+                .padding(.horizontal, .s16)
+                .frame(minHeight: Constants.titleHeight)
                 FilterTabs(selection: self.selectedTab, options: ShouldIBuyTab.allCases, title: self.tabTitle)
                 self.section
                     .padding(.bottom, .s24)
