@@ -187,3 +187,32 @@ enum InMemoryShouldIBuyRepositoryError: Error {
     /// 이미 마감한 살까말까다.
     case closed(id: ShouldIBuy.ID)
 }
+
+// MARK: - InMemoryShouldIBuyRepository + VoteCreationRepository
+
+extension InMemoryShouldIBuyRepository: VoteCreationRepository {
+
+    /// 데모에서는 사진을 업로드하지 않고 등록 결과를 기존 구독에 전달한다.
+    public func create(_ submission: VoteSubmission) async throws {
+        func product(_ input: VoteSubmission.Product, id: Int64) -> Vote.Product {
+            Vote.Product(id: id, price: input.price, imageURLs: [], link: input.link)
+        }
+
+        let kind: Vote.Kind = switch submission.products {
+        case let .single(item): .single(product(item, id: 1))
+        case let .comparison(a, b): .choice([product(a, id: 1), product(b, id: 2)])
+        }
+        let deadline = Date().addingTimeInterval(TimeInterval(submission.duration.rawValue * 3600))
+        let post = ShouldIBuy(
+            id: (self.subject.value.map(\.shouldIBuy.id).max() ?? 0) + 1,
+            author: SampleMember.all[0].profile,
+            title: submission.title,
+            content: submission.content,
+            vote: Vote(kind: kind, counts: [:], closesAt: deadline, decision: nil)
+        )
+        self.subject.value.insert(
+            ShouldIBuySummary(shouldIBuy: post, isMine: true, myChoice: nil, commentCount: 0),
+            at: 0
+        )
+    }
+}
