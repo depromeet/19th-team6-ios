@@ -42,16 +42,8 @@ final class CreateChatViewModel {
 
 extension CreateChatViewModel {
 
-    /// 편집 중인 원문을 받아 입력창이 변경을 관찰할 수 있게 한다.
     func edit(name: String) {
-        self.name = name
-    }
-
-    /// 붙여넣기도 입력창에 반영한다. 예를 들어 21자가 들어오면 처음 20자만 남긴다.
-    func limitName() {
-        if self.name.count > ChatEntryPolicy.nameLimit {
-            self.name = String(self.name.prefix(ChatEntryPolicy.nameLimit))
-        }
+        self.name = TextInputLimit.apply(name, previous: self.name, limit: ChatEntryPolicy.nameLimit)
     }
 }
 
