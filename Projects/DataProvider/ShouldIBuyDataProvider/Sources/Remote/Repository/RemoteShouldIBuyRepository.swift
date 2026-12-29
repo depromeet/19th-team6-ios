@@ -131,9 +131,10 @@ extension RemoteShouldIBuyRepository: VoteCreationRepository {
             throw VoteCreationError.confirmationUnavailable
         }
 
+        guard let summaries = self.subject.value else { return }
         let id = summary.shouldIBuy.id
         self.pendingIDs.insert(id)
-        let rest = (self.subject.value ?? []).filter { $0.shouldIBuy.id != id }
+        let rest = summaries.filter { $0.shouldIBuy.id != id }
         self.subject.send([summary] + rest)
     }
 
