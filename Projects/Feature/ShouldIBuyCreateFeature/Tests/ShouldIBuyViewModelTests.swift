@@ -19,6 +19,13 @@ struct ShouldIBuyViewModelTests {
         )
     }
 
+    @Test func pastedProductDetails() {
+        let product = ProductDraft()
+        product.updatePrice("1,000 원")
+        product.updatePrice("1,000~2,000원")
+        #expect(product.price == 1000)
+    }
+
     @Test func sharedGroupRequest() async {
         let actions = Actions()
         let model = self.makeModel(actions)

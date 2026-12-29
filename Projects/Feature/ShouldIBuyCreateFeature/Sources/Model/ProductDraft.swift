@@ -60,7 +60,8 @@ extension ProductDraft {
 
     /// 숫자를 모두 지우면 미입력 상태로 돌아간다.
     func updatePrice(_ value: String) {
-        let digits = value.filter { $0.isASCII && $0.isNumber }
+        let digits = value.filter { !$0.isWhitespace && $0 != "," && $0 != "원" }
+        guard digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return }
         if digits.isEmpty || Int(digits) != nil { self.price = Int(digits) }
     }
 
