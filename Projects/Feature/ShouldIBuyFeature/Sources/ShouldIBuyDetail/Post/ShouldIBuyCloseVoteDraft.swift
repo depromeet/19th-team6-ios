@@ -14,7 +14,7 @@ struct ShouldIBuyCloseVoteDraft {
     private(set) var outcome: Vote.Decision.Outcome?
 
     /// 멤버들에게 남길 한마디다.
-    var message = ""
+    private(set) var message = ""
 
     /// 단품은 샀어요, A/B는 상품별로 샀어요 선택지를 만든다. 안 샀어요는 공통으로 넣는다.
     @MainActor
@@ -41,6 +41,15 @@ struct ShouldIBuyCloseVoteDraft {
         }
 
         self.outcome = outcome
+    }
+
+    /// 한마디를 `message`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 한마디를 둔다.
+    mutating func updateMessage(_ message: String) {
+        guard message.count <= ShouldIBuyPolicy.maximumCloseMessageLength else {
+            return
+        }
+
+        self.message = message
     }
 
     /// 마감 요청으로 보낼 결정이다. 고르기 전이면 `nil`이다. 한마디는 앞뒤 공백을 뺀다. 예: "  추천해요  " → "추천해요".

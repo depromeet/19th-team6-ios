@@ -63,10 +63,13 @@ struct ShouldIBuyCommentInput: View {
     /// 입력칸에 커서가 있는지.
     var isFocused: FocusState<Bool>.Binding
 
+    /// 입력칸에 보이는 글자. 입력할 때마다 받아들인 댓글로 다시 쓴다.
+    @State private var text = ""
+
     /// 뷰 본문.
     var body: some View {
         ShouldIBuyCommentInputBar(
-            text: Bindable(self.viewModel).commentText,
+            text: self.$text,
             visibility: self.viewModel.commentVisibility,
             canSend: self.viewModel.canSendComment,
             isFocused: self.isFocused,
@@ -77,5 +80,13 @@ struct ShouldIBuyCommentInput: View {
                 }
             }
         )
+        .onChange(of: self.text) { _, text in
+            self.viewModel.updateCommentText(text)
+            self.text = self.viewModel.commentText
+        }
+        // 댓글을 보내 ViewModel이 글을 비우면 입력칸도 비운다.
+        .onChange(of: self.viewModel.commentText) { _, commentText in
+            self.text = commentText
+        }
     }
 }
