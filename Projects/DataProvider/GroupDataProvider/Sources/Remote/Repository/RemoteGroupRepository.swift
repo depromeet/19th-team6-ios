@@ -43,8 +43,17 @@ extension RemoteGroupRepository: GroupRepository, GroupEntryRepository {
         }
         try Task.checkCancellation()
         let endpoint = GroupAPI.createGroup(name: submission.name, thumbnailURL: thumbnailURL)
-        let group: GroupResponse = try await client.send(endpoint)
-        return group.toDomain()
+        do {
+            let group: GroupResponse = try await client.send(endpoint)
+            return group.toDomain()
+        } catch {
+            switch error {
+            case .transport, .decoding:
+                throw GroupCreationError.confirmationUnavailable
+            default:
+                throw error
+            }
+        }
     }
 
     /// 없는 코드와 중복 가입, 통신 실패를 구분한다.

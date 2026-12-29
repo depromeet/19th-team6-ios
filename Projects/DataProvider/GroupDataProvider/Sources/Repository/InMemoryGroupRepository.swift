@@ -62,15 +62,15 @@ extension InMemoryGroupRepository: GroupRepository, GroupEntryRepository {
         return group
     }
 
-    /// 샘플 코드로 여러 번 입장해도 같은 그룹을 한 번만 추가한다.
+    /// 서버와 동일하게 이미 가입한 그룹은 중복 입장을 거절한다.
     public func join(inviteCode: String) async throws -> GroupSummary {
         guard inviteCode == Self.sampleInviteCode else {
             throw GroupJoinError.invalidCode
         }
 
         let group = GroupSummary(id: GroupSummary.ID(-1), name: "초대코드로 들어간 방", thumbnailURL: nil)
-        if let existing = groups.first(where: { $0.id == group.id }) {
-            return existing
+        if self.groups.contains(where: { $0.id == group.id }) {
+            throw GroupJoinError.alreadyJoined
         }
 
         self.groups.append(group)

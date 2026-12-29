@@ -115,9 +115,11 @@ struct ChatEntryTests {
         #expect(next.code.isEmpty)
         next.update(code: model.code)
         await next.join()
-        #expect(next.request.group?.id == joined.id)
+        #expect(next.request.group == nil)
+        #expect(next.codeError == .alreadyJoined)
+        #expect(!next.canJoin)
         let groups = try await repository.fetchMyGroups()
-        #expect(groups.count == 1)
+        #expect(groups.map(\.id) == [joined.id])
     }
 
     /// 요청 오류는 코드 오류와 달리 입력을 수정하지 않고 재시도한다.
@@ -201,8 +203,17 @@ extension AlreadyJoined: JoinGroupUseCase {
 
 extension ChatEntryTests {
 
+    @Test func unavailableConfirmationDoesNotPromptImmediateRetry() async {
+        let model = CreateChatViewModel(createGroupUseCase: FailedCreation(error: .confirmationUnavailable))
+        model.edit(name: "절약방")
+        await model.create()
+        #expect(model.request.failureMessage == ChatEntryRequest.Failure.confirmationUnavailable.rawValue)
+        #expect(!model.canCreate)
+        #expect(model.name == "절약방")
+    }
+
     @Test func photoUploadFailurePreservesName() async {
-        let model = CreateChatViewModel(createGroupUseCase: FailedUpload())
+        let model = CreateChatViewModel(createGroupUseCase: FailedCreation(error: .photoUploadFailed))
         model.edit(name: "절약방")
         await model.create()
         #expect(model.request.failureMessage == ChatEntryRequest.Failure.photo.rawValue)
@@ -213,11 +224,13 @@ extension ChatEntryTests {
     }
 }
 
-// MARK: - FailedUpload
+// MARK: - FailedCreation
 
-private struct FailedUpload: CreateGroupUseCase {
+private struct FailedCreation: CreateGroupUseCase {
+
+    let error: GroupCreationError
 
     func execute(submission: GroupSubmission) async throws -> GroupSummary {
-        throw GroupCreationError.photoUploadFailed
+        throw self.error
     }
 }
