@@ -15,7 +15,7 @@ struct ShouldIBuyCommentInputBar: View {
     /// 고른 공개 범위.
     let visibility: ShouldIBuyComment.Visibility
 
-    /// 보낼 수 있는지. 글이 비어 있으면 `false`다.
+    /// 보낼 수 있는지. 글이 비어 있거나 공백뿐이면 `false`다.
     let canSend: Bool
 
     /// 글 입력칸에 커서가 있는지. 바깥을 눌렀을 때 내릴 수 있게 화면이 들고 넘긴다.
@@ -72,7 +72,7 @@ struct ShouldIBuyCommentInputBar: View {
             .allowsHitTesting(false)
     }
 
-    /// 보내기 버튼. 글이 비어 있으면 회색이고 눌리지 않는다.
+    /// 보내기 버튼. 보낼 수 없으면 회색이고 눌리지 않는다.
     private var sendButton: some View {
         Button(action: self.onSend) {
             IconView(.arrowUp, size: .s24)

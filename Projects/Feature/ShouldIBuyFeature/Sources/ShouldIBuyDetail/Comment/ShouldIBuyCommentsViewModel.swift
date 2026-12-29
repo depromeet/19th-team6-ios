@@ -66,9 +66,14 @@ extension ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 올릴 수 있는지. 입력창이 비어 있으면 `false`다.
+    /// 앞뒤 공백과 줄바꿈을 뺀 댓글. 예: "  추천해요  " → "추천해요".
+    private var trimmedCommentText: String {
+        self.commentText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 댓글을 올릴 수 있는지. 입력창이 비어 있거나 공백뿐이면 `false`다.
     var canSendComment: Bool {
-        !self.commentText.isEmpty
+        !self.trimmedCommentText.isEmpty
     }
 
     /// 쓰고 있는 댓글을 `text`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 글을 둔다.
@@ -85,11 +90,11 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 입력창의 글을 댓글로 올리고 입력창을 비운다.
+    /// 앞뒤 공백을 뺀 글을 댓글로 올리고 입력창을 비운다.
     func sendComment() async {
         guard self.canSendComment else { return }
 
-        let text = self.commentText
+        let text = self.trimmedCommentText
         self.commentText.clear()
 
         // TODO: 화면 상태와 에러 처리 PR에서 전송 실패를 처리한다.
