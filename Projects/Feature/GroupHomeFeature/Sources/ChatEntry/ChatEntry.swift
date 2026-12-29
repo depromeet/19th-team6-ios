@@ -5,22 +5,16 @@ import GroupDomain
 
 public extension View {
 
-    /// 그룹 홈에서 시트를 열고 생성 또는 입장 화면으로 이동한다.
-    /// ```swift
-    /// content.chatEntry(isPresented: $showingChatEntry, createGroupUseCase: create, joinGroupUseCase: join) { group in
-    ///     selectedGroup = group
-    /// }
-    /// ```
     func chatEntry(
         isPresented: Binding<Bool>,
-        createGroupUseCase: any CreateGroupUseCase,
-        joinGroupUseCase: any JoinGroupUseCase,
-        onSuccess: @escaping (GroupSummary) -> Void
+        makeCreate: @escaping @MainActor () -> CreateChatViewModel,
+        makeJoin: @escaping @MainActor () -> JoinChatViewModel,
+        onSuccess: @escaping (GroupSummary) -> Void = { _ in }
     ) -> some View {
         modifier(ChatEntryModifier(
             isPresented: isPresented,
-            createGroupUseCase: createGroupUseCase,
-            joinGroupUseCase: joinGroupUseCase,
+            makeCreate: makeCreate,
+            makeJoin: makeJoin,
             onSuccess: onSuccess
         ))
     }
@@ -51,11 +45,11 @@ private struct ChatEntryModifier: ViewModifier {
     /// 그룹 홈이 제어하는 선택 시트 표시 여부다.
     @Binding var isPresented: Bool
 
-    /// 생성 화면을 열 때 주입한다.
-    let createGroupUseCase: any CreateGroupUseCase
-
-    /// 입장 화면을 열 때 주입한다.
-    let joinGroupUseCase: any JoinGroupUseCase
+    let makeCreate: @MainActor () -> CreateChatViewModel
+    let makeJoin: @MainActor () -> JoinChatViewModel
+    @Environment(\.showToast) private var showToast
+    @State private var pending: ChatDestination?
+    @State private var successMessage: String?
 
     /// 생성하거나 가입한 그룹을 호출자에게 전달한다.
     let onSuccess: (GroupSummary) -> Void
@@ -66,23 +60,20 @@ private struct ChatEntryModifier: ViewModifier {
     /// 요청 성공 시 입력 화면을 닫는다.
     func body(content: Content) -> some View {
         content
-            .accessibilityHidden(self.isPresented)
-            .overlay {
-                if self.isPresented {
-                    Color.black.opacity(Layout.dimOpacity)
-                        .ignoresSafeArea()
-                        .onTapGesture { self.isPresented = false }
-                        .transition(.opacity)
-                }
+            .sheet(isPresented: self.$isPresented, onDismiss: {
+                self.destination = self.pending
+                self.pending = nil
+            }) {
+                self.sheet
+                    .presentationSizing(.fitted)
+                    .presentationDragIndicator(.visible)
             }
-            .overlay(alignment: .bottom) {
-                if self.isPresented {
-                    self.sheet
-                        .transition(.move(edge: .bottom))
+            .fullScreenCover(item: self.$destination, onDismiss: {
+                if let successMessage {
+                    self.showToast(successMessage)
+                    self.successMessage = nil
                 }
-            }
-            .dsAnimation(.slide, value: self.isPresented)
-            .fullScreenCover(item: self.$destination) { route in
+            }) { route in
                 switch route {
                 case let .create(model):
                     self.form(title: "채팅방 만들기", request: model.request, dismissFailure: model.retryAfterFailure) {
@@ -99,20 +90,16 @@ private struct ChatEntryModifier: ViewModifier {
     /// 그룹을 만들거나 초대코드로 들어가는 메뉴다.
     private var sheet: some View {
         VStack(spacing: 0) {
-            Capsule()
-                .fill(Color.bgDisabled)
-                .frame(width: Layout.handleWidth, height: Layout.handleHeight)
-                .padding(.bottom, .s16)
             self.option(title: "새 채팅방 만들기", icon: {
                 Image("chat_entry_add", bundle: .module)
                     .resizable().scaledToFit()
                     .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
                     .accessibilityHidden(true)
             }) {
-                .create(CreateChatViewModel(createGroupUseCase: self.createGroupUseCase))
+                .create(self.makeCreate())
             }
             self.option(title: "초대코드로 들어가기", icon: { IconView(.peopleFill, size: .s24) }) {
-                .join(JoinChatViewModel(joinGroupUseCase: self.joinGroupUseCase))
+                .join(self.makeJoin())
             }
             Button { self.isPresented = false } label: {
                 Text("닫기")
@@ -126,17 +113,8 @@ private struct ChatEntryModifier: ViewModifier {
             .padding(.top, .s16)
         }
         .padding(.horizontal, .s16)
-        .padding(.top, .s8)
+        .padding(.top, .s24)
         .padding(.bottom, .s6)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: Radius.r24.rawValue, topTrailingRadius: Radius.r24.rawValue)
-                .fill(Color.bgWt)
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .accessibilityAction(.escape) { self.isPresented = false }
-        .simultaneousGesture(DragGesture().onEnded { value in
-            if value.translation.height > Layout.rowHeight { self.isPresented = false }
-        })
     }
 
     /// 새 작업을 선택하면 이전 입력을 비우고 이동할 화면을 예약한다.
@@ -146,7 +124,7 @@ private struct ChatEntryModifier: ViewModifier {
         destination: @escaping () -> ChatDestination
     ) -> some View {
         Button {
-            self.destination = destination()
+            self.pending = destination()
             self.isPresented = false
         } label: {
             HStack(spacing: .s12) {
@@ -178,6 +156,15 @@ private struct ChatEntryModifier: ViewModifier {
         .background(Color.bgSecondary.ignoresSafeArea())
         .onChange(of: request.group?.id) {
             if let group = request.group {
+                switch self.destination {
+                case .create:
+                    // TODO: 생성 응답에 초대코드가 연결되면 복사 시트로 안내한다.
+                    self.successMessage = "채팅방을 만들었어요"
+                case .join:
+                    self.successMessage = "‘" + group.name + "’에 참여했어요"
+                case nil:
+                    return
+                }
                 self.onSuccess(group)
                 self.destination = nil
             }
@@ -218,9 +205,6 @@ private struct ChatEntryModifier: ViewModifier {
 /// 선택 시트와 상단 바의 크기다.
 private enum Layout {
 
-    static let dimOpacity = 0.5
-    static let handleWidth: CGFloat = 36
-    static let handleHeight: CGFloat = 5
     static let iconSize: CGFloat = 40
     static let rowHeight: CGFloat = 56
     static let headerHeight: CGFloat = 48

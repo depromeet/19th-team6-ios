@@ -10,7 +10,7 @@ import GroupHomeFeature
 /// 그룹 홈이 자기 `NavigationStack`을 가지므로 push하지 않는다.
 struct GroupHomeDemoView: View {
 
-    /// 헤더 연결 전에 선택 시트를 확인하는 데 쓴다.
+    /// 데모 목록에서 채팅방 선택 시트를 연다.
     @State private var showingChatEntry = false
 
     /// 데모에서 생성한 방과 초대받은 방을 함께 보관한다.
@@ -44,7 +44,7 @@ struct GroupHomeDemoView: View {
         }
         .fullScreenCover(item: self.$scenario) { scenario in
             ScenarioPage(scenario: scenario)
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .topLeading) {
                     Button("닫기", systemImage: "xmark") {
                         self.scenario = nil
                     }
@@ -56,8 +56,12 @@ struct GroupHomeDemoView: View {
         }
         .chatEntry(
             isPresented: self.$showingChatEntry,
-            createGroupUseCase: CreateGroupUseCaseImpl(repository: self.repository),
-            joinGroupUseCase: JoinGroupUseCaseImpl(repository: self.repository)
+            makeCreate: {
+                CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: self.repository))
+            },
+            makeJoin: {
+                JoinChatViewModel(joinGroupUseCase: JoinGroupUseCaseImpl(repository: self.repository))
+            }
         ) { self.group = $0 }
     }
 }

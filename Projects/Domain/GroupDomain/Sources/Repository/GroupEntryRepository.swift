@@ -1,7 +1,9 @@
+// MARK: - GroupJoinError
+
 public enum GroupJoinError: Error {
+
     case invalidCode
 }
-
 
 // MARK: - GroupEntryRepository
 

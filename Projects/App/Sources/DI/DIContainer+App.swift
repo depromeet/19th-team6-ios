@@ -113,6 +113,12 @@ extension DIContainer {
                 observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummariesUseCase: container.resolve((any LoadVotingSummariesUseCase).self),
                 voteUseCase: container.resolve((any VoteUseCase).self),
+                makeCreateChatViewModel: {
+                    CreateChatViewModel(createGroupUseCase: container.resolve((any CreateGroupUseCase).self))
+                },
+                makeJoinChatViewModel: {
+                    JoinChatViewModel(joinGroupUseCase: container.resolve((any JoinGroupUseCase).self))
+                },
                 makeShouldIBuyDetailViewModel: { id in
                     ShouldIBuyDetailViewModel(
                         id: id,

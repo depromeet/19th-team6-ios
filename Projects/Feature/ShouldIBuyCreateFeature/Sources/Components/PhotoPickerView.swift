@@ -95,7 +95,8 @@ struct PhotoPickerView: View {
             var result: [Data] = []
             for item in self.selection {
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let photo = await PhotoThumbnail.jpeg(from: data, maximumPixelSize: 1600, quality: 0.85) { result.append(photo) }
+                   let photo = await PhotoThumbnail
+                    .jpeg(from: data, maximumPixelSize: 1600, quality: 0.85) { result.append(photo) }
             }
             guard !Task.isCancelled else {
                 return

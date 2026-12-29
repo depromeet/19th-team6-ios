@@ -9,7 +9,7 @@ import GroupDomain
 /// 새 그룹을 만들 때 입력한 이름과 사진을 관리한다.
 @MainActor
 @Observable
-final class CreateChatViewModel {
+public final class CreateChatViewModel {
 
     /// 그룹 생성에 필요한 동작을 주입받는다.
     @ObservationIgnored private let createGroupUseCase: any CreateGroupUseCase
@@ -33,7 +33,7 @@ final class CreateChatViewModel {
     @ObservationIgnored private var photoRevision = 0
 
     /// 새 화면을 열 때마다 빈 입력으로 시작한다.
-    init(createGroupUseCase: any CreateGroupUseCase) {
+    public init(createGroupUseCase: any CreateGroupUseCase) {
         self.createGroupUseCase = createGroupUseCase
     }
 }
