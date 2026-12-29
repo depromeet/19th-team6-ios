@@ -71,7 +71,9 @@ extension ShouldIBuyViewModel {
     func updateTitle(_ value: String) { self.draft.title = value }
 
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
-    func updateContent(_ value: String) { self.draft.content = VoteCreatePolicy.limitedContent(value) }
+    func updateContent(_ value: String) {
+        self.draft.content = VoteCreatePolicy.limitedContent(value, previous: self.draft.content)
+    }
 
     /// 새 작성 화면에서 마감시간을 비워 두고 두 상품을 준비한다.
     public func startComparison() {

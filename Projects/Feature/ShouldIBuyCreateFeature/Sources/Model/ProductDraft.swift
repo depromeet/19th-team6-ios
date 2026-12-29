@@ -11,9 +11,13 @@ enum VoteCreatePolicy {
     static let photoLimit = 3
     static let contentLimit = 200
 
-    /// 한글과 이모지를 분리하지 않고 본문을 최대 200자로 자른다.
-    static func limitedContent(_ value: String) -> String {
-        String(value.prefix(self.contentLimit))
+    /// 변경되지 않은 앞뒤 문자를 보존하고 새로 입력한 부분만 줄인다.
+    static func limitedContent(_ value: String, previous: String) -> String {
+        guard value.count > self.contentLimit else { return value }
+        let prefixCount = zip(previous, value).prefix { $0 == $1 }.count
+        let tail = previous.dropFirst(prefixCount).reversed()
+        let suffixCount = zip(tail, value.reversed()).prefix { $0 == $1 }.count
+        return String(value.prefix(self.contentLimit - suffixCount)) + value.suffix(suffixCount)
     }
 }
 

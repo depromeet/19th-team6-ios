@@ -30,6 +30,16 @@ struct ShouldIBuyViewModelTests {
         #expect(ProductDraft.parseLink("ftp://example.com") == nil)
     }
 
+    @Test func insertionPreservesEndOfContent() {
+        let model = self.makeModel(Actions())
+        let start = String(repeating: "가", count: 198)
+        model.updateContent(start + "끝")
+        model.updateContent(start + "👍🏻추가끝")
+        #expect(model.draft.content == start + "👍🏻끝")
+        model.updateContent("앞" + model.draft.content)
+        #expect(model.draft.content == start + "👍🏻끝")
+    }
+
     @Test func sharedGroupRequest() async {
         let actions = Actions()
         let model = self.makeModel(actions)
