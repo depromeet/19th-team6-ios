@@ -1,5 +1,6 @@
 import Foundation
 
+import FoundationExtension
 import Network
 import TransactionDomain
 
@@ -21,8 +22,8 @@ public struct RemoteTransactionDataSource: Sendable {
 
 extension RemoteTransactionDataSource: TransactionDataSource {
 
-    public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        let endpoint = TransactionAPI.fetchMonthlyTransactions(year: year, month: month)
+    public func fetchMonthlyTransactions(in month: YearMonth) async throws -> [Transaction] {
+        let endpoint = TransactionAPI.fetchMonthlyTransactions(in: month)
         let response: MonthlyTransactionsResponse = try await self.client.send(endpoint)
 
         return try response.transactions.map { try $0.toDomain() }

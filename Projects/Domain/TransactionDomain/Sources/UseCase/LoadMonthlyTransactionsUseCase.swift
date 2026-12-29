@@ -1,10 +1,12 @@
+import FoundationExtension
+
 // MARK: - LoadMonthlyTransactionsUseCase
 
 /// 한 달의 내역을 받아 오게 한다.
 public protocol LoadMonthlyTransactionsUseCase: Sendable {
 
-    /// `year`년 `month`월을 아직 안 받았으면 받아 온다. 결과는 `ObserveMonthlyTransactionsUseCase`로 구독해 받는다.
-    func execute(year: Int, month: Int) async throws
+    /// `month`를 아직 안 받았으면 받아 온다. 결과는 `ObserveMonthlyTransactionsUseCase`로 구독해 받는다.
+    func execute(in month: YearMonth) async throws
 }
 
 // MARK: - LoadMonthlyTransactionsUseCaseImpl
@@ -25,7 +27,7 @@ public struct LoadMonthlyTransactionsUseCaseImpl {
 
 extension LoadMonthlyTransactionsUseCaseImpl: LoadMonthlyTransactionsUseCase {
 
-    public func execute(year: Int, month: Int) async throws {
-        try await self.transactionRepository.loadIfNeeded(year: year, month: month)
+    public func execute(in month: YearMonth) async throws {
+        try await self.transactionRepository.loadIfNeeded(in: month)
     }
 }

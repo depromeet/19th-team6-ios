@@ -82,6 +82,7 @@ struct SelectionPage: View {
             }
             DemoSection(title: "segmented_control") {
                 SegmentedControl(selection: self.$smallSegment, options: ["주", "월"], size: .small) { $0 }
+                SegmentedControl(selection: self.$smallSegment, options: ["주", "월"], size: .small, style: .brand) { $0 }
                 SegmentedControl(selection: self.$largeSegment, options: ["지출", "수입", "이체"], size: .large) { $0 }
             }
         }

@@ -51,9 +51,7 @@ struct DailyTransactionsCard: View {
             return nil
         }
 
-        let totalExpense = expenses.reduce(0) { $0 + $1.amount }
-
-        return "\(AmountFormat.expense(totalExpense))원"
+        return "\(AmountFormat.expense(expenses.totalAmount(of: .expense)))원"
     }
 
     /// 카드 맨 위의 선택 날짜와 지출 합계.

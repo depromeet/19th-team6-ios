@@ -1,12 +1,14 @@
 import Combine
 
+import FoundationExtension
+
 // MARK: - ObserveMonthlyTransactionsUseCase
 
 /// 한 달의 내역을 구독한다.
 public protocol ObserveMonthlyTransactionsUseCase: Sendable {
 
-    /// `year`년 `month`월의 내역을 구독한다. 그 달을 받아 왔을 때와, 그 달 내역이 바뀔 때마다 받는다.
-    func execute(year: Int, month: Int) -> AnyPublisher<[Transaction], Never>
+    /// `month`의 내역을 구독한다. 그 달을 받아 왔을 때와, 그 달 내역이 바뀔 때마다 받는다.
+    func execute(in month: YearMonth) -> AnyPublisher<[Transaction], Never>
 }
 
 // MARK: - ObserveMonthlyTransactionsUseCaseImpl
@@ -27,7 +29,7 @@ public struct ObserveMonthlyTransactionsUseCaseImpl {
 
 extension ObserveMonthlyTransactionsUseCaseImpl: ObserveMonthlyTransactionsUseCase {
 
-    public func execute(year: Int, month: Int) -> AnyPublisher<[Transaction], Never> {
-        self.transactionRepository.transactionsPublisher(year: year, month: month)
+    public func execute(in month: YearMonth) -> AnyPublisher<[Transaction], Never> {
+        self.transactionRepository.transactionsPublisher(in: month)
     }
 }

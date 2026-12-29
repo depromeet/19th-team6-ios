@@ -46,8 +46,12 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
-        self.register((any FetchDailyAchievementsUseCase).self) { container in
-            FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
+        self.register((any FetchMonthlyBudgetUseCase).self) { container in
+            FetchMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
+        }
+
+        self.register((any SaveMonthlyBudgetUseCase).self) { container in
+            SaveMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
         self.register((any ObserveMonthlyTransactionsUseCase).self) { container in
@@ -93,9 +97,10 @@ extension DIContainer {
     private func registerViewModels() {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
-                fetchDailyAchievementsUseCase: container.resolve((any FetchDailyAchievementsUseCase).self),
                 observeMonthlyTransactionsUseCase: container.resolve((any ObserveMonthlyTransactionsUseCase).self),
-                loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self)
+                loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self),
+                fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
+                saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
             )
         }
 
