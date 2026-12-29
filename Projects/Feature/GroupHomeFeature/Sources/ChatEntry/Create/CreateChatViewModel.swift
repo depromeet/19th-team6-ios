@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+import FeatureUtils
 import GroupDomain
 
 // MARK: - CreateChatViewModel
@@ -66,7 +67,7 @@ extension CreateChatViewModel {
         self.photoFailed = false
         let data = try? await load()
         let thumbnail: Data? = if let data, !Task.isCancelled, revision == photoRevision {
-            await GroupPhoto.thumbnail(from: data)
+            await PhotoThumbnail.jpeg(from: data, maximumPixelSize: 512)
         } else {
             nil
         }
