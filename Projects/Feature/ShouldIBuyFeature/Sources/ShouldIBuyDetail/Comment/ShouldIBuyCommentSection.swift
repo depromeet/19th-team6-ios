@@ -38,17 +38,44 @@ struct ShouldIBuyCommentSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 댓글 목록. 불러오기 전이면 비어 있다.
+    /// 댓글 목록. 불러오기 전이면 비어 있고, 댓글이 0개면 안내를 보여 준다.
     @ViewBuilder
     private var list: some View {
         // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
         if let comments = self.viewModel.comments {
-            ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
-                ShouldIBuyCommentRowView(row: row) {
-                    self.onMore(row.id)
+            if comments.isEmpty {
+                self.emptyState
+            } else {
+                ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
+                    ShouldIBuyCommentRowView(row: row) {
+                        self.onMore(row.id)
+                    }
                 }
             }
         }
+    }
+
+    /// 댓글이 0개일 때 첫 댓글을 권하는 안내.
+    private var emptyState: some View {
+        VStack(spacing: .s16) {
+            Image(character: .thinking)
+                .resizable()
+                .scaledToFit()
+                .padding(Layout.characterInset)
+                .frame(width: Layout.characterSize, height: Layout.characterSize)
+                .accessibilityHidden(true)
+            VStack(spacing: .s4) {
+                Text("아직 댓글이 없어요")
+                    .typography(.body2, weight: .semibold)
+                    .foregroundStyle(.textIconPrimaryBk)
+                Text("가장 먼저 의견을 남겨보세요")
+                    .typography(.caption1, weight: .medium)
+                    .foregroundStyle(.textIconSecondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Layout.emptyVerticalPadding)
     }
 }
 
@@ -89,4 +116,14 @@ struct ShouldIBuyCommentInput: View {
             self.text = commentText
         }
     }
+}
+
+// MARK: - Layout
+
+/// 댓글 0개 안내의 Figma 값. 위아래 여백은 Figma의 48에서 제목 아래 여백 8을 뺀 값이다.
+private enum Layout {
+
+    static let characterSize: CGFloat = 56
+    static let characterInset: CGFloat = 3.27
+    static let emptyVerticalPadding: CGFloat = 40
 }

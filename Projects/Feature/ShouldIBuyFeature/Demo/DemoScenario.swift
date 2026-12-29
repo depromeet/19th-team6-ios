@@ -17,6 +17,9 @@ enum DemoScenario: Hashable {
     /// 링크와 이미지가 없는 선택지가 있는 A/B 투표.
     case choiceWithoutLink
 
+    /// 아직 댓글이 없는 내 단품 투표. 빈 댓글 안내가 보인다.
+    case withoutComments
+
     /// 메뉴에 보여 줄 이름.
     var title: String {
         switch self {
@@ -28,6 +31,8 @@ enum DemoScenario: Hashable {
             "단품 · 이미 투표함"
         case .choiceWithoutLink:
             "A/B · 링크 · 이미지 없음"
+        case .withoutComments:
+            "단품 · 내 글 · 댓글 없음"
         }
     }
 
@@ -42,6 +47,8 @@ enum DemoScenario: Hashable {
             1
         case .choiceWithoutLink:
             2
+        case .withoutComments:
+            8
         }
     }
 }
