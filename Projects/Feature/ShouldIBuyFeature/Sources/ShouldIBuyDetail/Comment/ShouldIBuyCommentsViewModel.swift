@@ -106,12 +106,15 @@ extension ShouldIBuyCommentsViewModel {
             return
         }
 
-        self.append(postedComment)
+        await self.append(postedComment)
     }
 
-    /// 올라간 댓글을 목록 끝에 붙인다.
-    private func append(_ postedComment: ShouldIBuyComment) {
-        guard let comments = self.comments else { return }
+    /// 올라간 댓글을 목록 끝에 붙인다. 받아 둔 목록이 없으면 목록을 다시 받는다.
+    private func append(_ postedComment: ShouldIBuyComment) async {
+        guard let comments = self.comments else {
+            await self.reload()
+            return
+        }
 
         self.comments = comments.filter { $0.id != postedComment.id } + [postedComment]
     }
