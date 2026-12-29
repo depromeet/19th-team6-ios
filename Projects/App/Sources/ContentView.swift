@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var toasts: [ToastItem] = []
 
     @State private var composer: ShouldIBuyViewModel?
+    @State private var didPublishVote = false
 
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
@@ -66,8 +67,14 @@ struct ContentView: View {
                 self.floatingMenu
             }
         }
-        .fullScreenCover(item: self.$composer) { model in
-            ShouldIBuyCreateView(viewModel: model)
+        .fullScreenCover(item: self.$composer, onDismiss: {
+            guard self.didPublishVote else { return }
+            self.didPublishVote = false
+            self.showToast("살까말까를 올렸어요")
+        }) { model in
+            ShouldIBuyCreateView(viewModel: model) {
+                self.didPublishVote = true
+            }
         }
         .environment(\.showToast, self.showToast)
     }
