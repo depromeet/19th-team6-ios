@@ -33,12 +33,20 @@ final class ProductDraft {
     /// 주소를 붙여넣기 전에는 빈 문자열이다.
     var link = ""
 
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     /// 생략한 스킴을 채운다. 예를 들어 example.com은 https 주소가 된다.
     var url: URL? { Self.parseLink(self.link) }
 
     /// 미리보기와 등록에 같은 주소 검증을 적용한다.
     static func parseLink(_ value: String) -> URL? {
-        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.contains(where: \.isWhitespace) {
+            let range = NSRange(text.startIndex..., in: text)
+            guard let match = self.detector?.firstMatch(in: text, range: range),
+                  let linkRange = Range(match.range, in: text) else { return nil }
+            text = String(text[linkRange])
+        }
         guard !text.isEmpty, let url = URL(string: text.contains("://") ? text : "https://" + text),
               ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(), host.contains("."),
               !host.hasSuffix("."), url.user == nil, url.password == nil else {

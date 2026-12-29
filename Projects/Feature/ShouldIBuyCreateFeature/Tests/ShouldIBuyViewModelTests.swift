@@ -24,6 +24,10 @@ struct ShouldIBuyViewModelTests {
         product.updatePrice("1,000 원")
         product.updatePrice("1,000~2,000원")
         #expect(product.price == 1000)
+        let link = "https://link.coupang.com/a/abc"
+        #expect(ProductDraft.parseLink("헤드폰 \(link) 이거 어때")?.absoluteString == link)
+        #expect(ProductDraft.parseLink("example.com")?.scheme == "https")
+        #expect(ProductDraft.parseLink("ftp://example.com") == nil)
     }
 
     @Test func sharedGroupRequest() async {
