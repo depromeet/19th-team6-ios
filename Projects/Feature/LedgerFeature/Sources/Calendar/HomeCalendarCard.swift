@@ -14,6 +14,9 @@ struct HomeCalendarCard: View {
     /// 요일 줄에 쓰는 이름. 일요일부터.
     private static let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
 
+    /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
+    @State private var isExpanded = false
+
     /// 접힌 캘린더가 지금 보여 주는 주의 일요일. 스크롤이 멈추면 이 주로 선택 날짜를 옮긴다.
     @State private var scrolledWeekStart: Date?
 
@@ -22,9 +25,6 @@ struct HomeCalendarCard: View {
 
     /// 월 선택 바텀시트를 띄웠는지.
     @State private var isMonthPickerPresented = false
-
-    /// 월 선택 바텀시트의 내용 높이. 시트 높이를 내용에 맞추는 데 쓴다.
-    @State private var monthPickerHeight: CGFloat = 0
 
     /// 시스템 "동작 줄이기" 설정. 켜져 있으면 캘린더가 애니메이션 없이 펼쳐지고 접힌다.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,8 +43,8 @@ struct HomeCalendarCard: View {
                     }
                 }
 
-                if self.viewModel.isExpanded {
-                    ForEach(Array(self.viewModel.visibleWeeks.enumerated()), id: \.offset) { _, week in
+                if self.isExpanded {
+                    ForEach(Array(self.viewModel.weeksOfDisplayedMonth.enumerated()), id: \.offset) { _, week in
                         self.weekRow(week)
                     }
                 } else {
@@ -54,12 +54,12 @@ struct HomeCalendarCard: View {
 
             Button {
                 withAnimation(Motion.expand.animation(reduceMotion: self.reduceMotion)) {
-                    self.viewModel.toggleExpansion()
+                    self.isExpanded.toggle()
                 }
             } label: {
                 IconView(.chevronDown, size: .s20)
                     .foregroundStyle(.textIconTertiary)
-                    .rotationEffect(.degrees(self.viewModel.isExpanded ? Constant.Layout.expandedChevronRotation : 0))
+                    .rotationEffect(.degrees(self.isExpanded ? Layout.expandedChevronRotation : 0))
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
             }
@@ -81,67 +81,28 @@ struct HomeCalendarCard: View {
         }
     }
 
-    /// 연월과 주 이동 버튼. 펼친 상태에서는 주 이동 버튼을 숨긴다.
+    /// 연월. 누르면 월 선택 시트를 띄운다.
     private var header: some View {
-        HStack {
-            Button {
-                self.isMonthPickerPresented = true
-            } label: {
-                HStack(spacing: .s4) {
-                    Text("\(String(self.viewModel.displayedYear)). \(self.viewModel.displayedMonth)")
-                        .typography(.body1, weight: .semibold)
+        Button {
+            self.isMonthPickerPresented = true
+        } label: {
+            HStack(spacing: .s4) {
+                Text("\(String(self.viewModel.displayedYear)). \(self.viewModel.displayedMonth)")
+                    .typography(.body1, weight: .semibold)
 
-                    IconView(.chevronDown, size: .s20)
-                }
-                .foregroundStyle(.textIconPrimaryBk)
+                IconView(.chevronDown, size: .s20)
             }
-            .buttonStyle(.dsPlain)
-
-            Spacer()
-
-            if !self.viewModel.isExpanded {
-                HStack(spacing: .s16) {
-                    Button {
-                        self.scrollWeek(by: -1)
-                    } label: {
-                        IconView(.chevronLeft, size: .s24)
-                            .foregroundStyle(self.viewModel
-                                .canMoveToPreviousWeek ? .textIconPrimaryBk : .textIconTertiary)
-                    }
-                    .disabled(!self.viewModel.canMoveToPreviousWeek)
-
-                    Button {
-                        self.scrollWeek(by: 1)
-                    } label: {
-                        IconView(.chevronRight, size: .s24)
-                            .foregroundStyle(self.viewModel.canMoveToNextWeek ? .textIconPrimaryBk : .textIconTertiary)
-                    }
-                    .disabled(!self.viewModel.canMoveToNextWeek)
-                }
-                .buttonStyle(.dsPlain)
-            }
+            .foregroundStyle(.textIconPrimaryBk)
         }
+        .buttonStyle(.dsPlain)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 월 선택 바텀시트. 높이를 내용에 맞추고, 고른 달은 VM에 넘긴다.
+    /// 월 선택 바텀시트. 고른 달은 VM에 넘긴다.
     private var monthPicker: some View {
-        MonthPickerSheet(
-            selectedYear: self.viewModel.displayedYear,
-            selectedMonth: self.viewModel.displayedMonth,
-            currentYear: self.viewModel.currentYear,
-            currentMonth: self.viewModel.currentMonth
-        ) { year, month in
-            Task { await self.viewModel.selectMonth(year: year, month: month) }
+        DateWheelSheet(selectedDate: self.viewModel.selectedDate, showsDay: false) { date in
+            Task { await self.viewModel.selectMonth(containing: date) }
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { height in
-            self.monthPickerHeight = height
-        }
-        .presentationDetents([.height(self.monthPickerHeight)])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(Radius.r24.rawValue)
-        .presentationBackground(.bgWt)
     }
 
     /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.
@@ -152,19 +113,19 @@ struct HomeCalendarCard: View {
             LazyHStack(spacing: 0) {
                 ForEach(self.viewModel.pageableWeekStarts, id: \.self) { weekStart in
                     self.weekRow(MonthGrid.week(containing: weekStart))
-                        .frame(height: Constant.Layout.collapsedWeekHeight, alignment: .top)
-                        .padding(.vertical, Constant.Layout.selectionRingOverflow)
+                        .frame(height: Layout.collapsedWeekHeight, alignment: .top)
+                        .padding(.vertical, Layout.selectionRingOverflow)
                         .containerRelativeFrame(.horizontal)
                 }
             }
             .scrollTargetLayout()
         }
-        .padding(.vertical, -Constant.Layout.selectionRingOverflow)
+        .padding(.vertical, -Layout.selectionRingOverflow)
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: self.$scrolledWeekStart)
         .defaultScrollAnchor(.trailing)
-        // 손이나 버튼으로 넘긴 스크롤이 멈췄을 때만 옮긴다. 페이저가 처음 나타날 때의 멈춤은 무시한다.
+        // 손으로 넘긴 스크롤이 멈췄을 때만 옮긴다. 페이저가 처음 나타날 때의 멈춤은 무시한다.
         .onScrollPhaseChange { oldPhase, newPhase in
             self.isScrolling = newPhase != .idle
 
@@ -173,19 +134,6 @@ struct HomeCalendarCard: View {
             }
 
             Task { await self.viewModel.moveToWeek(startingOn: weekStart) }
-        }
-    }
-
-    /// 접힌 캘린더를 `weeks`주만큼 애니메이션으로 넘긴다. 넘길 수 있는 범위 밖이면 무시한다.
-    private func scrollWeek(by weeks: Int) {
-        let current = self.scrolledWeekStart ?? self.viewModel.selectedWeekStart
-        guard let target = Calendar.gregorian.date(byAdding: .day, value: weeks * 7, to: current),
-              self.viewModel.pageableWeekStarts.contains(target) else {
-            return
-        }
-
-        withAnimation(.easeOut(duration: Constant.Animation.pageDuration)) {
-            self.scrolledWeekStart = target
         }
     }
 
@@ -206,7 +154,7 @@ struct HomeCalendarCard: View {
                     }
                 } else {
                     Color.clear
-                        .frame(maxWidth: .infinity, maxHeight: Constant.Layout.blankCellHeight)
+                        .frame(maxWidth: .infinity, maxHeight: Layout.blankCellHeight)
                 }
             }
         }
@@ -226,21 +174,13 @@ struct HomeCalendarCard: View {
     }
 }
 
-// MARK: - Constant
+// MARK: - Layout
 
 /// 홈 캘린더 카드의 Figma 값.
-private enum Constant {
+private enum Layout {
 
-    enum Layout {
-
-        static let expandedChevronRotation: Double = 180
-        static let blankCellHeight: CGFloat = 1
-        static let collapsedWeekHeight: CGFloat = 66
-        static let selectionRingOverflow: CGFloat = 4
-    }
-
-    enum Animation {
-
-        static let pageDuration: Double = 0.25
-    }
+    static let expandedChevronRotation: Double = 180
+    static let blankCellHeight: CGFloat = 1
+    static let collapsedWeekHeight: CGFloat = 66
+    static let selectionRingOverflow: CGFloat = 4
 }

@@ -22,6 +22,7 @@ public struct LedgerHomeView: View {
                 HomeCalendarCard(viewModel: self.viewModel)
 
                 DailyTransactionsCard(
+                    date: self.viewModel.selectedDate,
                     loadState: self.viewModel.transactionsLoadState,
                     onRetry: { Task { await self.viewModel.loadIfNeeded() } }
                 )

@@ -3,33 +3,25 @@ import Foundation
 import FoundationExtension
 import TransactionDomain
 
-// MARK: - MockTransactionRepository
+// MARK: - MockTransactionDataSource
 
 /// 서버 없이 메모리에 내역을 들고 있는 구현. 추가·수정·삭제한 내용이 앱을 끄기 전까지 유지된다.
-/// 여러 화면에 같은 인스턴스를 넣어야 한 화면에서 바꾼 내용이 다른 화면에도 보인다.
-public actor MockTransactionRepository {
+/// 서버의 저장소를 흉내 내느라 내역을 들고 있다. 바뀐 내역을 화면에 알리지는 않는다.
+public actor MockTransactionDataSource {
 
     /// 지금 들고 있는 내역 전체.
     private var transactions: [Transaction]
 
     /// 샘플 내역을 들고 시작한다.
     public init() {
-        self.init(transactions: Self.sampleTransactions())
-    }
-
-    /// 처음 들고 있을 내역을 받아 만든다.
-    public init(transactions: [Transaction]) {
-        self.transactions = transactions
+        self.transactions = Self.sampleTransactions()
     }
 
     /// 지난달 1일부터 어제까지 날마다 지출 1~3건, 매달 1일에 월급이 있는 샘플 내역. `id`는 1부터 차례로 붙인다.
-    /// `categories`에서 이름으로 카테고리를 찾아 채운다.
-    private static func sampleTransactions(
-        categories: [TransactionCategory] = MockTransactionCategoryRepository.defaultCategories,
-        now: Date = Date()
-    ) -> [Transaction] {
+    private static func sampleTransactions() -> [Transaction] {
         let calendar = Calendar.gregorian
-        let today = calendar.startOfDay(for: now)
+        let today = calendar.startOfDay(for: Date())
+        let categories = MockTransactionCategoryRepository.defaultCategories
         let categoryByName = Dictionary(categories.map { ($0.name, $0) }) { first, _ in first }
 
         guard let thisMonth = calendar.dateInterval(of: .month, for: today),
@@ -104,27 +96,38 @@ public actor MockTransactionRepository {
     }
 }
 
-// MARK: - TransactionRepository
+// MARK: - TransactionDataSource
 
-extension MockTransactionRepository: TransactionRepository {
+extension MockTransactionDataSource: TransactionDataSource {
 
     public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        self.transactions.filter {
-            let components = Calendar.gregorian.dateComponents([.year, .month], from: $0.date)
-            return components.year == year && components.month == month
+        self.transactions.filter { YearMonth(containing: $0.date) == YearMonth(year: year, month: month) }
+    }
+
+    public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
+        // 서버처럼 저장할 때 `id`를 붙인다.
+        let firstID = (self.transactions.map(\.id).max() ?? 0) + 1
+        let added = transactions.enumerated().map { offset, transaction in
+            Transaction(
+                id: firstID + Int64(offset),
+                category: transaction.category,
+                amount: transaction.amount,
+                content: transaction.content,
+                date: transaction.date
+            )
         }
+        self.transactions += added
+
+        return added
     }
 
-    public func add(_ transaction: Transaction) async throws {
-        self.transactions.append(transaction)
-    }
-
-    public func update(_ transaction: Transaction) async throws {
+    public func update(_ transaction: Transaction) async throws -> Transaction {
         guard let index = self.transactions.firstIndex(where: { $0.id == transaction.id }) else {
-            return
+            return transaction
         }
 
         self.transactions[index] = transaction
+        return transaction
     }
 
     public func delete(id: Transaction.ID) async throws {

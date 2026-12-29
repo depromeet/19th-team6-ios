@@ -1,13 +1,20 @@
+import Combine
+
 // MARK: - TransactionRepository
 
 /// 내역을 읽고 쓰는 규약. 데이터가 어디서 오는지는 모르고, 구현은 TransactionDataProvider 모듈에 둔다.
+/// 내역을 추가, 수정, 삭제하면 그 달을 구독한 곳이 바뀐 내역을 받는다.
 public protocol TransactionRepository: Sendable {
 
-    /// `year`년 `month`월의 내역을 가져온다.
-    func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction]
+    /// `year`년 `month`월의 내역을 구독한다. 이미 받은 달이면 구독하자마자 받고, 안 받은 달이면 받아 온 뒤에 받는다.
+    func transactionsPublisher(year: Int, month: Int) -> AnyPublisher<[Transaction], Never>
 
-    /// 내역 한 건을 추가한다.
-    func add(_ transaction: Transaction) async throws
+    /// `year`년 `month`월을 아직 안 받았으면 받아 온다. 결과는 구독으로 받는다.
+    func loadIfNeeded(year: Int, month: Int) async throws
+
+    /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
+    /// - Parameter transactions: 저장할 내역. 저장하면서 붙은 `id`는 구독으로 받는 내역에 들어 있다.
+    func add(_ transactions: [TransactionSubmission]) async throws
 
     /// 같은 `id`의 내역을 새 값으로 바꾼다.
     func update(_ transaction: Transaction) async throws

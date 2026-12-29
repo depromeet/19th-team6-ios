@@ -1,3 +1,5 @@
+import Foundation
+
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -25,7 +27,9 @@ extension DIContainer {
     /// 내역, 카테고리, 목표는 서버에서 가져오고, 그룹, 살까말까, 사용자 프로필은 아직 서버에 연결하지 않아 메모리 샘플을 쓴다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
-        let transactionRepository = RemoteTransactionRepository(client: client)
+        let transactionRepository = PublishingTransactionRepository(
+            dataSource: RemoteTransactionDataSource(client: client)
+        )
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
@@ -46,9 +50,25 @@ extension DIContainer {
             FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
-        self.register((any FetchMonthlyTransactionsUseCase).self) { container in
-            FetchMonthlyTransactionsUseCaseImpl(
+        self.register((any ObserveMonthlyTransactionsUseCase).self) { container in
+            ObserveMonthlyTransactionsUseCaseImpl(
                 transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any LoadMonthlyTransactionsUseCase).self) { container in
+            LoadMonthlyTransactionsUseCaseImpl(
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any AddTransactionsUseCase).self) { container in
+            AddTransactionsUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
+        }
+
+        self.register((any FetchTransactionCategoriesUseCase).self) { container in
+            FetchTransactionCategoriesUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
             )
         }
 
@@ -74,7 +94,8 @@ extension DIContainer {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
                 fetchDailyAchievementsUseCase: container.resolve((any FetchDailyAchievementsUseCase).self),
-                fetchMonthlyTransactionsUseCase: container.resolve((any FetchMonthlyTransactionsUseCase).self)
+                observeMonthlyTransactionsUseCase: container.resolve((any ObserveMonthlyTransactionsUseCase).self),
+                loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self)
             )
         }
 
@@ -86,5 +107,19 @@ extension DIContainer {
                 voteUseCase: container.resolve((any VoteUseCase).self)
             )
         }
+    }
+}
+
+// MARK: - 띄울 때 값을 받는 화면
+
+extension DIContainer {
+
+    /// 내역추가 화면의 상태를 만든다. 띄우는 순간에 정해지는 `recordDate`가 필요해 등록해 두지 않고 부를 때마다 만든다.
+    func makeAddTransactionViewModel(recordDate: Date) -> AddTransactionViewModel {
+        AddTransactionViewModel(
+            recordDate: recordDate,
+            addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+        )
     }
 }

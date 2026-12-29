@@ -21,7 +21,7 @@ struct TransactionResponse: Decodable, Sendable {
     let id: Int64
 
     /// 지출인지 수입인지.
-    let type: TransactionTypeResponse
+    let type: TransactionTypeDTO
 
     /// 내역이 가리키는 카테고리 ID.
     let categoryId: Int64
@@ -42,18 +42,6 @@ struct TransactionResponse: Decodable, Sendable {
     let date: String
 }
 
-// MARK: - TransactionTypeResponse
-
-/// 서버가 내역의 종류를 나타내는 값.
-enum TransactionTypeResponse: String, Decodable, Sendable {
-
-    /// 지출.
-    case expense = "EXPENSE"
-
-    /// 수입.
-    case income = "INCOME"
-}
-
 // MARK: - 도메인 변환
 
 extension TransactionResponse {
@@ -72,16 +60,5 @@ extension TransactionResponse {
             content: self.content,
             date: ServerDate.date(from: self.date)
         )
-    }
-}
-
-extension TransactionTypeResponse {
-
-    /// 도메인의 내역 종류로 바꾼다.
-    func toDomain() -> TransactionType {
-        switch self {
-        case .expense: .expense
-        case .income: .income
-        }
     }
 }

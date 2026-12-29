@@ -107,15 +107,16 @@ feat/#3-something-happened
 ### 이름
 
 - ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
-- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `fetchMonthlyTransactionsUseCase.execute(year:month:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
+- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `loadMonthlyTransactionsUseCase.execute(year:month:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
 - 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
 - 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
+- 새로 만드는 값의 타입은 이렇게 이름 짓는다. 화면에서 입력 중인 값은 `…Draft`(Feature), 저장해 달라고 넘기는 값은 `…Submission`(Domain), 서버로 보내는 바디는 `…Request`(DataProvider)다.
 - 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.
 
 ### Domain
 
 - UseCase는 프로토콜과 `struct XxxUseCaseImpl`로 나누고, 메서드는 `execute`로 둔다. 프로토콜은 `Sendable`을 채택한다.
-- Repository 프로토콜에는 서버가 해 주는 동작(`vote`, `changeVote`, `cancelVote`)만 둔다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
+- Repository 프로토콜에는 데이터를 읽고 바꾸는 동작만 둔다. 서버가 해 주는 동작(`vote`, `changeVote`, `cancelVote`)과, Combine을 쓰면 구독과 불러오기(`transactionsPublisher`, `loadIfNeeded`)다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
 - 도메인에 화면 정책을 넣지 않는다. 좌우 위치, 화면 문구, 입력 제한(글자 수, 최대 금액)은 화면이 정하고, 도메인은 `buy`, `doNotBuy`처럼 뜻만 담는다. 도메인은 DesignSystem을 import하지 않는다.
 - 모델에는 그 모델이 알아야 하는 것만 둔다. 다른 기능이 쓰려고 붙이는 정보는 그 기능 쪽에 둔다.
 - 다른 엔티티는 이름이 아니라 ID로 가리키고, ID 타입은 `ShouldIBuyPost.ID`처럼 그 모델의 것을 쓴다.
@@ -124,12 +125,30 @@ feat/#3-something-happened
 - 글마다 달라지는 부분(선택지 개수 등)은 데이터로 표현하고, 모든 글에 공통인 규칙은 한 곳에서 처리한다.
 - 같은 개념을 여러 타입으로 나누지 않는다. 기존 모델의 일부나 스냅샷이면 그 모델을 쓰고, 서버 API가 나뉘는 게 확인되면 그때 나눈다.
 
+### DataProvider
+
+Combine은 한 화면에서 바꾼 값이 다른 화면에도 바로 보여야 할 때만 쓴다. 조회만 하는 값(예: 카테고리)은 쓰지 않는다.
+
+| | Combine을 안 쓸 때 | Combine을 쓸 때 |
+| --- | --- | --- |
+| Repository 구현 | `Remote…Repository`, `Mock…Repository` | `Publishing…Repository` 하나 |
+| 가져오고 저장하기 | 위의 구현이 같이 한다 | `Remote…DataSource`, `Mock…DataSource` |
+
+Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository`, `TransactionDataSource`.
+
+- `Publishing…Repository`가 받은 값을 들고 있다가, 바뀌면 내보낸다. 언제 무엇을 내보낼지는 여기에만 쓴다. Remote와 Mock에 쓰면 둘이 다르게 동작할 수 있다.
+- `…DataSource`는 가져오고 저장한 결과를 돌려주기만 한다. 프로토콜도 DataProvider 모듈에 둬서, UseCase가 내보내기를 건너뛰고 부를 수 없게 한다.
+- 아직 안 받은 값은 내보내지 않는다. 빈 배열을 내보내면 화면이 "내역 없음"으로 안다.
+- 실패하면 내보내지 않고 에러를 던진다.
+- App이 하나만 만들어 여러 화면에 같이 넣는다.
+- UseCase는 구독하는 `Observe…UseCase`와 받아 오게 하는 `Load…UseCase`로 나눈다. ViewModel은 구독으로 받은 값을 화면에 보여 준다.
+
 ### ViewModel
 
 - `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
 - init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
 - 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
-- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchTransactionsIfNeeded(inMonthOf:)`.
+- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchTransactionsIfNeeded(in:)`.
 - 검색어처럼 조건이 바뀌어 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다.
 - 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
 - 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
