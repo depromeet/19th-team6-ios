@@ -12,8 +12,8 @@ import ShouldIBuyFeature
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
-    var currentSummaryIndex = 0
+    /// 현재 보고 있는 살까말까 카드의 ID. 카드를 넘기거나 보던 글이 목록에서 빠지면 캐러셀이 바꾼다. 카드가 없으면 `nil`이다.
+    var currentSummaryID: ShouldIBuy.ID?
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
     private(set) var summaries: [ShouldIBuySummary]?

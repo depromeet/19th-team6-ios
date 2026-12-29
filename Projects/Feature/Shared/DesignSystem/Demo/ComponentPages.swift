@@ -276,7 +276,7 @@ struct CardCarouselPage: View {
                         Text("\(count)개")
                             .typography(.body3, weight: .semibold)
                             .padding(.horizontal, .s20)
-                        CardCarouselSample(count: count)
+                        CardCarouselSample(numbers: Array(0 ..< count))
                     }
                 }
             }
@@ -288,23 +288,32 @@ struct CardCarouselPage: View {
 
 // MARK: - CardCarouselSample
 
-/// 넘겨 보는 캐러셀 하나와 지금 인덱스.
+/// 넘겨 보는 캐러셀 하나와 지금 카드. 순서를 바꾸거나 첫 카드를 빼도 보던 카드에 머무는지 본다.
 private struct CardCarouselSample: View {
 
-    /// 카드 수.
-    let count: Int
+    /// 카드 번호(0부터).
+    @State var numbers: [Int]
 
-    /// 지금 카드의 인덱스.
-    @State private var index = 0
+    /// 지금 카드의 번호. 카드가 없으면 `nil`이다.
+    @State private var selection: Int?
 
     var body: some View {
         VStack(spacing: .s12) {
-            CardCarousel(Array(0 ..< self.count), index: self.$index) { number in
+            CardCarousel(self.numbers, id: \.self, selection: self.$selection) { number in
                 SampleCarouselCard(number: number)
             }
 
-            Button("index \(self.index) / 첫 카드로") {
-                self.index = 0
+            HStack(spacing: .s16) {
+                Button("카드 \((self.selection ?? 0) + 1) / 첫 카드로") {
+                    self.selection = self.numbers.first
+                }
+                Button("순서 뒤집기") {
+                    self.numbers.reverse()
+                }
+                Button("첫 카드 빼기") {
+                    self.numbers.removeFirst()
+                }
+                .disabled(self.numbers.count < 2)
             }
             .buttonStyle(.dsText(.medium))
         }

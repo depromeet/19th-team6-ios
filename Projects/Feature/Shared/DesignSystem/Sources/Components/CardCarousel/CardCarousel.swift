@@ -4,12 +4,13 @@ import SwiftUI
 
 /// Figma `vote_carousel`. 가운데 카드만 또렷하게 두고, 양옆 카드는 흐리게 보여 주며 좌우로 넘기는 캐러셀.
 ///
-/// `cards`와 지금 카드의 `index`만 넘기면 된다. 너비에 따라 또렷한 카드 수, 끝과 처음의 연결, 페이지 점은 캐러셀이 정한다.
-/// `index`는 항상 `cards` 안의 인덱스다. 또렷한 카드가 두 장이면 그중 왼쪽 카드를 가리킨다.
+/// `cards`와 지금 카드의 ID를 담을 `selection`을 넘기면 된다. 너비에 따라 또렷한 카드 수, 끝과 처음의 연결, 페이지 점은 캐러셀이 정한다.
+/// `selection`이 `nil`이면 첫 카드에서 시작한다. 또렷한 카드가 두 장이면 그중 왼쪽 카드를 가리킨다.
 /// 사용자가 넘기면 캐러셀이 바꾸고, 바깥에서 바꾸면 그 카드로 이동한다.
+/// 카드의 순서나 수가 바뀌어도 보던 카드에 머문다. 보던 카드가 빠지면 그 자리에 온 카드를 보여 준다.
 ///
 /// ```swift
-/// CardCarousel(posts, index: $index) { post in
+/// CardCarousel(posts, id: \.id, selection: $selectedID) { post in
 ///     PostCard(post: post)
 /// }
 /// ```
@@ -19,13 +20,16 @@ import SwiftUI
 /// - 카드 높이는 `content`가 정한다. 카드마다 높이를 같게 맞춘다.
 /// - 양옆 카드가 화면 끝까지 보이도록 가로 여백 없이 놓는다.
 /// - 옆 카드 안의 버튼은 눌리지 않는다. 옆 카드를 누르면 그쪽으로 넘어간다.
-public struct CardCarousel<Card, Content: View>: View {
+public struct CardCarousel<Card, ID: Hashable, Content: View>: View {
 
     /// 넘겨 볼 카드의 데이터.
     private let cards: [Card]
 
-    /// 지금 카드의 인덱스.
-    @Binding private var index: Int
+    /// 카드의 ID를 꺼내는 경로.
+    private let id: KeyPath<Card, ID>
+
+    /// 지금 카드의 ID. 카드가 없으면 `nil`이다.
+    @Binding private var selection: ID?
 
     /// 카드 하나의 속 내용.
     private let content: (Card) -> Content
@@ -39,10 +43,16 @@ public struct CardCarousel<Card, Content: View>: View {
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 카드 데이터, 지금 카드의 인덱스, 카드 속 내용으로 캐러셀을 만든다.
-    public init(_ cards: [Card], index: Binding<Int>, @ViewBuilder content: @escaping (Card) -> Content) {
+    /// 카드 데이터, 카드의 ID, 지금 카드의 ID, 카드 속 내용으로 캐러셀을 만든다.
+    public init(
+        _ cards: [Card],
+        id: KeyPath<Card, ID>,
+        selection: Binding<ID?>,
+        @ViewBuilder content: @escaping (Card) -> Content
+    ) {
         self.cards = cards
-        self._index = index
+        self.id = id
+        self._selection = selection
         self.content = content
     }
 
@@ -62,17 +72,22 @@ public struct CardCarousel<Card, Content: View>: View {
         .onChange(of: self.slot) { _, slot in
             guard let slot, !self.cards.isEmpty else { return }
 
-            self.index = slot % self.cards.count
+            self.selection = self.ids[slot % self.cards.count]
         }
-        .onChange(of: self.index) { old, new in
+        .onChange(of: self.selection) { _, selection in
             // 바깥에서 바꾼 값일 때만 스크롤한다.
-            guard let slot, self.cards.indices.contains(new), slot % self.cards.count != new else { return }
+            guard let selection,
+                  self.ids.indices.contains(self.index),
+                  self.ids[self.index] != selection,
+                  let newIndex = self.ids.firstIndex(of: selection)
+            else {
+                return
+            }
 
-            self.move(by: new - old)
+            self.move(by: newIndex - self.index)
         }
-        .onChange(of: self.cards.count, initial: true) {
-            self.index = min(max(self.index, 0), max(self.cards.count - 1, 0))
-            self.slot = self.firstLap * self.cards.count + self.index
+        .onChange(of: self.ids, initial: true) { old, new in
+            self.restorePosition(from: old, to: new)
         }
     }
 
@@ -256,6 +271,18 @@ private extension CardCarousel {
         return self.cards.count > 1 && self.width >= pairWidth ? 2 : 1
     }
 
+    /// 카드의 ID. `cards`와 순서가 같다.
+    var ids: [ID] {
+        self.cards.map { $0[keyPath: self.id] }
+    }
+
+    /// 지금 카드의 인덱스. 자리를 정하기 전이면 0이다.
+    var index: Int {
+        guard let slot, !self.cards.isEmpty else { return 0 }
+
+        return slot % self.cards.count
+    }
+
     /// 넘길 카드가 있는지. 모든 카드가 이미 또렷하면 `false`다.
     var canMove: Bool {
         self.cards.count > self.focusCount
@@ -286,6 +313,21 @@ private extension CardCarousel {
     /// 처음 보여 줄 묶음의 순번. 양쪽으로 똑같이 넘길 수 있게 가운데에서 시작한다.
     var firstLap: Int {
         self.lapCount / 2
+    }
+
+    /// 카드 목록이 바뀐 뒤 보던 카드의 자리로 옮긴다. 보던 카드가 빠졌으면 같은 인덱스의 카드, 그것도 없으면 마지막 카드로 옮긴다.
+    /// 예: B를 보다가 `[A, B, C]` → `[B, C]`면 B에 머물고, `[A, C]`면 C로 옮긴다.
+    func restorePosition(from old: [ID], to new: [ID]) {
+        guard !new.isEmpty else {
+            self.slot = nil
+            self.selection = nil
+            return
+        }
+
+        let oldIndex = self.slot.map { $0 % max(old.count, 1) } ?? 0
+        let newIndex = self.selection.flatMap(new.firstIndex) ?? min(oldIndex, new.count - 1)
+        self.slot = self.firstLap * new.count + newIndex
+        self.selection = new[newIndex]
     }
 
     /// 카드를 `count`장 넘긴다. 그쪽에 카드가 없으면 그대로 둔다.
@@ -366,10 +408,10 @@ private enum Constant {
 }
 
 #Preview {
-    @Previewable @State var index = 0
+    @Previewable @State var selection: Color?
     let colors: [Color] = [.brand100, .bgSecondary, .brand200, .brand50]
 
-    CardCarousel(colors, index: $index) { color in
+    CardCarousel(colors, id: \.self, selection: $selection) { color in
         color.frame(height: 374)
     }
 }
