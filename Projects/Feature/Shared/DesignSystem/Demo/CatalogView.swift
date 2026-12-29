@@ -75,6 +75,9 @@ enum CatalogItem: String, CaseIterable {
     /// 토스트.
     case toast
 
+    /// 불러오는 동안의 자리 표시.
+    case skeleton
+
     /// 카드 캐러셀.
     case cardCarousel
 
@@ -96,6 +99,7 @@ enum CatalogItem: String, CaseIterable {
         .vote,
         .tooltip,
         .toast,
+        .skeleton,
         .cardCarousel,
         .alert,
         .sheet
@@ -130,6 +134,8 @@ enum CatalogItem: String, CaseIterable {
             "말풍선"
         case .toast:
             "토스트"
+        case .skeleton:
+            "스켈레톤"
         case .cardCarousel:
             "카드 캐러셀"
         case .alert:
@@ -161,6 +167,7 @@ extension CatalogItem {
         case .vote: VotePage()
         case .tooltip: TooltipPage()
         case .toast: ToastPage()
+        case .skeleton: SkeletonPage()
         case .cardCarousel: CardCarouselPage()
         case .alert: AlertPage()
         case .sheet: SheetPage()
