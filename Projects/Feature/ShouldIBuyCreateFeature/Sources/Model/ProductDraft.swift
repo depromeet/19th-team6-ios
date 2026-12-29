@@ -30,6 +30,7 @@ final class ProductDraft {
 
     /// 선택한 순서대로 저장한 JPEG 사진이다.
     private(set) var photos: [Data] = []
+    var isLoadingPhotos = false
     /// 상품명은 질문과 별도로 입력한다.
     var name = ""
     /// 아직 입력하지 않았으면 nil이다.
@@ -97,7 +98,7 @@ extension ProductDraft {
     /// 선택 입력은 비워 둘 수 있지만 잘못된 주소를 생략하고 등록하지는 않는다.
     func makeProduct() -> VoteSubmission.Product? {
         let url = self.url
-        guard let price = self.price, self.link.isEmpty || url != nil else { return nil }
+        guard !self.isLoadingPhotos, let price = self.price, self.link.isEmpty || url != nil else { return nil }
 
         let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return VoteSubmission.Product(

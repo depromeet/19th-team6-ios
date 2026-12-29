@@ -20,6 +20,33 @@ struct ShouldIBuyViewModelTests {
         )
     }
 
+    @Test func comparisonRequiresBothPhotoLoadsToFinish() async {
+        let model = self.makeModel(Actions(), comparison: true)
+        guard case let .comparison(a, b) = model.draft.products else {
+            Issue.record("비교 상품이 필요합니다")
+            return
+        }
+        model.updateTitle("질문")
+        model.updateContent("본문")
+        model.selectDeadline(.oneDay)
+        await model.loadIfNeeded()
+        let audience = VoteAudience(community: true)
+        #expect(audience.toggling(groupID: 1).community)
+        model.selectVisibility(audience)
+        #expect(model.visibilityTitle == "커뮤니티")
+        for product in [a, b] {
+            product.updatePrice("1,000원")
+            product.addPhotos([Data([1])])
+            product.isLoadingPhotos = true
+        }
+        a.isLoadingPhotos = false
+        #expect(!model.canPublish)
+        #expect(await model.publish() == false)
+        #expect(model.draft.visibility == audience)
+        b.isLoadingPhotos = false
+        #expect(model.canPublish)
+    }
+
     @Test func pastedProductDetails() {
         let product = ProductDraft()
         product.updatePrice("1,000 원")
