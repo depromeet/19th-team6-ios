@@ -250,11 +250,11 @@ private enum Layout {
         @MainActor
         func comparison(filled: Bool = false, names: Bool = false) -> ShouldIBuyCreateView {
             let model = ShouldIBuyViewModel(
+                comparison: true,
                 fetchMyGroupsUseCase: self,
                 createShouldIBuyUseCase: self,
                 fetchPreviewUseCase: self
             )
-            model.startComparison()
             if filled, case let .comparison(a, b) = model.draft.products {
                 model.updateTitle("어떤 헤드폰을 살까요?")
                 model.updateContent("지금 쓰는 게 아직 멀쩡해 고민이에요.")

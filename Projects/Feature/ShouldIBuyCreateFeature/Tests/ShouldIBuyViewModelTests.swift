@@ -11,8 +11,9 @@ import ShouldIBuyDomain
 @MainActor
 struct ShouldIBuyViewModelTests {
 
-    private func makeModel(_ actions: Actions) -> ShouldIBuyViewModel {
+    private func makeModel(_ actions: Actions, comparison: Bool = false) -> ShouldIBuyViewModel {
         ShouldIBuyViewModel(
+            comparison: comparison,
             fetchMyGroupsUseCase: actions,
             createShouldIBuyUseCase: actions,
             fetchPreviewUseCase: actions

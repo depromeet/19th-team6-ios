@@ -53,10 +53,10 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
     /// 새 작성 상태를 만들고 등록 저장소는 유지한다.
     private func startWriting(comparison: Bool = false) {
         self.composer = ShouldIBuyViewModel(
+            comparison: comparison,
             fetchMyGroupsUseCase: FetchMyGroupsUseCaseImpl(repository: self.groups),
             createShouldIBuyUseCase: CreateShouldIBuyUseCaseImpl(repository: self.repository),
             fetchPreviewUseCase: FetchProductPreviewUseCaseImpl(repository: LinkPresentationPreviewRepository())
         )
-        if comparison { self.composer?.startComparison() }
     }
 }
