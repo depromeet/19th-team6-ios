@@ -56,7 +56,7 @@ struct ShouldIBuyPostSection: View {
                 Text(author.nickname)
                     .typography(.body3, weight: .semibold)
                     .foregroundStyle(.textIconPrimaryBk)
-                Text(self.viewModel.remainingTimeText ?? " ")
+                Text(self.viewModel.remainingTimeText(of: self.summary.shouldIBuy.vote) ?? " ")
                     .typography(.caption1, weight: .medium)
                     .foregroundStyle(.textIconSecondary)
             }

@@ -168,9 +168,9 @@ extension ShouldIBuyPostViewModel {
         }
     }
 
-    /// 마감까지 남은 시간. 마감했거나 글을 받기 전이면 `nil`이다.
-    var remainingTimeText: String? {
-        guard let vote = self.loadState.value?.shouldIBuy.vote, !vote.isClosed(at: Date()) else { return nil }
+    /// 투표 마감까지 남은 시간. 마감했으면 `nil`이다.
+    func remainingTimeText(of vote: Vote) -> String? {
+        guard !vote.isClosed(at: Date()) else { return nil }
 
         return RemainingTimeFormat.text(until: vote.closesAt)
     }

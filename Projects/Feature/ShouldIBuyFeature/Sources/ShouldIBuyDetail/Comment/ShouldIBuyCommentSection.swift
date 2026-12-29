@@ -43,7 +43,7 @@ struct ShouldIBuyCommentSection: View {
     private var list: some View {
         switch self.viewModel.loadState {
         case .loading:
-            self.loadingView
+            ShouldIBuyCommentSkeleton()
         case let .loaded(comments):
             if comments.isEmpty {
                 self.emptyState
@@ -80,15 +80,6 @@ struct ShouldIBuyCommentSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Layout.emptyVerticalPadding)
-    }
-
-    /// 댓글을 처음 불러오는 동안 보이는 스피너.
-    private var loadingView: some View {
-        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
-        ProgressView()
-            .accessibilityLabel("로딩 중")
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, .s32)
     }
 
     /// 댓글을 불러오지 못했을 때 보이는 문구와 새로고침 버튼.

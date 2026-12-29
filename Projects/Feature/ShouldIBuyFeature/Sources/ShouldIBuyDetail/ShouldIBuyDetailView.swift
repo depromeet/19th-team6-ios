@@ -72,12 +72,14 @@ public struct ShouldIBuyDetailView: View {
 
     // MARK: 로딩과 실패
 
-    /// 글을 처음 불러오는 동안 보이는 스피너.
+    /// 글을 처음 불러오는 동안 보이는 회색 글 자리. 댓글 영역은 글을 받은 뒤에 보인다.
     private var loadingView: some View {
         // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
-        ProgressView()
-            .accessibilityLabel("로딩 중")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ScrollView {
+            ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: .placeholder)
+                .skeleton()
+        }
+        .scrollDisabled(true)
     }
 
     /// 글을 받지 못했을 때 보이는 문구와 새로고침 버튼. 댓글은 다시 받지 않는다.
