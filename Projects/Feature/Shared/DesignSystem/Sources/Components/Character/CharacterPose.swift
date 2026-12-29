@@ -7,6 +7,9 @@ public enum CharacterPose: String, CaseIterable, Sendable {
 
     /// 갸웃하며 궁금해하는 포즈.
     case wonder = "character_wonder"
+
+    /// 기다리거나 답을 구하는 포즈. Figma의 Thinking이다.
+    case thinking = "character_thinking"
 }
 
 // MARK: - Image + CharacterPose
