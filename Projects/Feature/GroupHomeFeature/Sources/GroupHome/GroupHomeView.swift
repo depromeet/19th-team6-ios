@@ -107,12 +107,23 @@ public struct GroupHomeView: View {
         }
     }
 
-    /// 목록을 처음 불러오는 동안 보이는 스피너.
+    /// 목록을 처음 불러오는 동안 보이는 배너와 회색 카드.
     private var loadingView: some View {
         // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
-        ProgressView()
+        self.scrollLayout {
+            CardCarousel(
+                Array(repeating: .placeholder, count: Layout.skeletonCardCount),
+                id: \.shouldIBuy.id,
+                selection: .constant(nil)
+            ) { summary in
+                ShouldIBuyCardView(summary: summary) { _ in }
+                    .skeleton()
+            }
+            .padding(.top, .s24)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("로딩 중")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     /// 목록을 받지 못했을 때 보이는 문구와 새로고침 버튼.
@@ -131,12 +142,19 @@ public struct GroupHomeView: View {
     private func scrollContent(_ summaries: [ShouldIBuySummary]) -> some View {
         let tab = self.viewModel.selectedTab
 
-        return ScrollView {
+        return self.scrollLayout {
+            self.cardDeck(summaries.filter(tab.contains), tab: tab)
+        }
+    }
+
+    /// 배너 아래에 카드를 놓고 함께 스크롤하는 틀. 불러오는 동안에도 같은 자리에 놓이게 같이 쓴다.
+    private func scrollLayout(@ViewBuilder cards: () -> some View) -> some View {
+        ScrollView {
             VStack(spacing: 0) {
                 Button(action: self.onCreate) { WritePostBannerView() }.buttonStyle(.plain)
                     .padding(.horizontal, .s16)
                     .padding(.vertical, .s12)
-                self.cardDeck(summaries.filter(tab.contains), tab: tab)
+                cards()
             }
             .padding(.bottom, .s24)
         }
@@ -187,8 +205,10 @@ public struct GroupHomeView: View {
 
 // MARK: - Layout
 
-/// 그룹 홈 화면의 Figma 값.
+/// 그룹 홈 화면의 Figma 값과 불러오는 동안 보일 카드 수.
 private enum Layout {
 
     static let pageControlSpacing: CGFloat = 57
+
+    static let skeletonCardCount = 3
 }
