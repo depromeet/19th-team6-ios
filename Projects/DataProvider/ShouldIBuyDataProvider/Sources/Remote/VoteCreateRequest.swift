@@ -19,11 +19,11 @@ struct VoteCreateRequest: Encodable {
     let duration: String
     let products: [Product]
 
-    init(_ submission: VoteSubmission, upload: ([Data]) async throws -> [URL]) async throws {
-        self.groupIds = try submission.audience.ids.map {
-            guard $0 > 0 else { throw VoteCreationError.membershipChanged }
-            return $0
-        }.sorted()
+    let community: Bool
+
+    init(_ submission: VoteSubmission, products: [Product]) {
+        self.groupIds = submission.audience.ids.sorted()
+        self.community = submission.audience.community
         self.title = submission.title
         self.content = submission.content
         self.duration = switch submission.duration {
@@ -33,21 +33,9 @@ struct VoteCreateRequest: Encodable {
         case .halfDay: "H12"
         case .sixHours: "H6"
         }
-        let items: [VoteSubmission.Product]
-        switch submission.products {
-        case let .single(item):
-            self.type = "BUY_OR_NOT"
-            items = [item]
-        case let .comparison(a, b):
-            self.type = "CHOICE"
-            items = [a, b]
-        }
-
-        var products: [Product] = []
-        for item in items {
-            try Task.checkCancellation()
-            let urls = item.photos.isEmpty ? [] : try await upload(item.photos)
-            products.append(Product(name: item.name, price: item.price, linkUrl: item.link, imageUrls: urls))
+        self.type = switch submission.products {
+        case .single: "BUY_OR_NOT"
+        case .comparison: "CHOICE"
         }
         self.products = products
     }
