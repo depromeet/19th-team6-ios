@@ -29,9 +29,7 @@ extension RemoteTransactionDataSource: TransactionDataSource {
         return try response.transactions.map { try $0.toDomain() }
     }
 
-    public func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws -> [Transaction] {
+    public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
         let request = TransactionBulkRequest(transactions: transactions.map {
             TransactionRequest(category: $0.category, amount: $0.amount, content: $0.content, date: $0.date)
         })
@@ -40,7 +38,7 @@ extension RemoteTransactionDataSource: TransactionDataSource {
         return try response.map { try $0.toDomain() }
     }
 
-    public func update(_ transaction: Transaction) async throws {
+    public func update(_ transaction: Transaction) async throws -> Transaction {
         let request = TransactionRequest(
             category: transaction.category,
             amount: transaction.amount,
@@ -48,7 +46,9 @@ extension RemoteTransactionDataSource: TransactionDataSource {
             date: transaction.date
         )
         let endpoint = TransactionAPI.updateTransaction(id: transaction.id, request)
-        let _: TransactionResponse = try await self.client.send(endpoint)
+        let response: TransactionResponse = try await self.client.send(endpoint)
+
+        return try response.toDomain()
     }
 
     public func delete(id: Transaction.ID) async throws {

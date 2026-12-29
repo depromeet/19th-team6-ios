@@ -149,7 +149,12 @@ extension AddTransactionViewModel {
 
         let transactions = self.addedDrafts.compactMap { draft in
             draft.category.map {
-                (category: $0, amount: draft.amount, content: draft.trimmedContent, date: self.recordDate)
+                TransactionSubmission(
+                    category: $0,
+                    amount: draft.amount,
+                    content: draft.trimmedContent,
+                    date: self.recordDate
+                )
             }
         }
 

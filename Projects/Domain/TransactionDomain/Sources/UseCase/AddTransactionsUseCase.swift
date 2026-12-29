@@ -1,5 +1,3 @@
-import Foundation
-
 // MARK: - AddTransactionsUseCase
 
 /// 내역 여러 건을 한 번에 추가한다.
@@ -7,9 +5,7 @@ public protocol AddTransactionsUseCase: Sendable {
 
     /// `transactions`를 모두 저장한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
     /// 추가한 내역은 `ObserveMonthlyTransactionsUseCase`로 구독한 곳이 받는다.
-    func execute(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws
+    func execute(_ transactions: [TransactionSubmission]) async throws
 }
 
 // MARK: - AddTransactionsUseCaseImpl
@@ -30,9 +26,7 @@ public struct AddTransactionsUseCaseImpl {
 
 extension AddTransactionsUseCaseImpl: AddTransactionsUseCase {
 
-    public func execute(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws {
+    public func execute(_ transactions: [TransactionSubmission]) async throws {
         try await self.transactionRepository.add(transactions)
     }
 }

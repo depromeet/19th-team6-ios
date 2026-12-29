@@ -104,9 +104,7 @@ extension MockTransactionDataSource: TransactionDataSource {
         self.transactions.filter { YearMonth(containing: $0.date) == month }
     }
 
-    public func add(
-        _ transactions: [(category: TransactionCategory, amount: Int, content: String, date: Date)]
-    ) async throws -> [Transaction] {
+    public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
         // 서버처럼 저장할 때 `id`를 붙인다.
         let firstID = (self.transactions.map(\.id).max() ?? 0) + 1
         let added = transactions.enumerated().map { offset, transaction in
@@ -123,12 +121,13 @@ extension MockTransactionDataSource: TransactionDataSource {
         return added
     }
 
-    public func update(_ transaction: Transaction) async throws {
+    public func update(_ transaction: Transaction) async throws -> Transaction {
         guard let index = self.transactions.firstIndex(where: { $0.id == transaction.id }) else {
-            return
+            return transaction
         }
 
         self.transactions[index] = transaction
+        return transaction
     }
 
     public func delete(id: Transaction.ID) async throws {
