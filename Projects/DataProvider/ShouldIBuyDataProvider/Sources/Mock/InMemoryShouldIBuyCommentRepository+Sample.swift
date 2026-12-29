@@ -17,8 +17,8 @@ private extension InMemoryShouldIBuyCommentRepository {
 
     /// 글 0(A/B)의 댓글. 여러 모양의 대댓글이 있다.
     static var choiceComments: [ShouldIBuyComment] {
-        let optionA = Vote.Choice.product(InMemoryShouldIBuyRepository.sampleProductID(postID: 0, index: 0))
-        let optionB = Vote.Choice.product(InMemoryShouldIBuyRepository.sampleProductID(postID: 0, index: 1))
+        let optionA = Vote.Choice.product(MockShouldIBuyDataSource.sampleProductID(postID: 0, index: 0))
+        let optionB = Vote.Choice.product(MockShouldIBuyDataSource.sampleProductID(postID: 0, index: 1))
         return [
             comment(0, 0, 2, "A가 디자인은 훨씬 예쁘데", 60, optionA, replies: [
                 comment(0, 1, 0, "B가 배터리는 두 배래", 50, nil)
@@ -75,11 +75,11 @@ private extension InMemoryShouldIBuyCommentRepository {
     ) -> ShouldIBuyComment {
         let author = SampleMember.all[member]
         let shouldIBuyID = ShouldIBuy.ID(postID)
-        let post = InMemoryShouldIBuyRepository.sampleSummaries.first { $0.shouldIBuy.id == shouldIBuyID }
+        let post = MockShouldIBuyDataSource.sampleSummaries.first { $0.shouldIBuy.id == shouldIBuyID }
         let content = ShouldIBuyComment.Content(
             author: author.profile,
             isPostAuthor: author.profile.id == post?.shouldIBuy.author.id,
-            authorGroups: author.groups(in: InMemoryShouldIBuyRepository.sampleSharedGroups[shouldIBuyID] ?? []),
+            authorGroups: author.groups(in: MockShouldIBuyDataSource.sampleSharedGroups[shouldIBuyID] ?? []),
             authorVotedChoice: votedChoice,
             text: text,
             imageURLs: (0 ..< photoCount).compactMap {

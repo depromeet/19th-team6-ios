@@ -3,9 +3,9 @@ import Foundation
 import GroupDomain
 import ShouldIBuyDomain
 
-// MARK: - InMemoryShouldIBuyRepository.sampleSummaries
+// MARK: - MockShouldIBuyDataSource.sampleSummaries
 
-public extension InMemoryShouldIBuyRepository {
+public extension MockShouldIBuyDataSource {
 
     /// 샘플 살까말까 아홉 개. 내 글이 둘(ID 0, 8), 남의 글이 일곱이다.
     static let sampleSummaries: [ShouldIBuySummary] = [
@@ -129,7 +129,7 @@ public extension InMemoryShouldIBuyRepository {
 
 // MARK: - 샘플 값
 
-extension InMemoryShouldIBuyRepository {
+extension MockShouldIBuyDataSource {
 
     /// 샘플 글마다 올린 그룹 중 내가 볼 수 있는 그룹. 그룹 ID는 그룹 저장소의 샘플과 맞춘다.
     static let sampleSharedGroups: [ShouldIBuy.ID: [GroupSummary]] = [
@@ -146,7 +146,7 @@ extension InMemoryShouldIBuyRepository {
 
 // MARK: - Private
 
-private extension InMemoryShouldIBuyRepository {
+private extension MockShouldIBuyDataSource {
 
     /// 내가 올린 샘플 글의 ID.
     static let myPostIDs: Set<ShouldIBuy.ID> = [0, 8]
