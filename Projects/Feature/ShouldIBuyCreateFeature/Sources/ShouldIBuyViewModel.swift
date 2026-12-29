@@ -101,9 +101,9 @@ extension ShouldIBuyViewModel {
     var visibilityTitle: String {
         if case .loading = self.groupState { return "그룹을 불러오는 중이에요" }
         if self.groupState.isFailed { return "다시 불러오기" }
-        let selected = self.selectedGroups
+        let selected = self.selectedGroups.map(\.name) + (self.draft.visibility.community ? ["커뮤니티"] : [])
         guard let first = selected.first else { return "범위를 선택해주세요" }
-        return selected.count > 1 ? "\(first.name) 외 \(selected.count - 1)개" : first.name
+        return selected.count > 1 ? "\(first) 외 \(selected.count - 1)개" : first
     }
 }
 
