@@ -55,7 +55,6 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
             id: self.makeID(),
             isMine: true,
             createdAt: Date(),
-            visibility: visibility,
             body: .visible(.init(
                 author: self.me.profile,
                 isPostAuthor: summary.isMine,
@@ -98,7 +97,6 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
                 id: comment.id,
                 isMine: comment.isMine,
                 createdAt: comment.createdAt,
-                visibility: comment.visibility,
                 body: comment.body,
                 replies: comment.replies.filter { $0.id != id }
             )
