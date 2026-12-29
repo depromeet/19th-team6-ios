@@ -26,11 +26,11 @@ enum DemoScenario: CaseIterable, Hashable {
     var summaries: [ShouldIBuySummary] {
         switch self {
         case .eight:
-            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(8))
+            Array(MockShouldIBuyDataSource.sampleSummaries.prefix(8))
         case .many:
-            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(3))
+            Array(MockShouldIBuyDataSource.sampleSummaries.prefix(3))
         case .single:
-            Array(InMemoryShouldIBuyRepository.sampleSummaries.prefix(1))
+            Array(MockShouldIBuyDataSource.sampleSummaries.prefix(1))
         case .empty:
             []
         }
@@ -49,8 +49,9 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
     @MainActor
     func makeViewModel() -> GroupHomeViewModel {
-        let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
-        let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
+        let shouldIBuyDataSource = MockShouldIBuyDataSource(summaries: self.summaries)
+        let shouldIBuyRepository = PublishingShouldIBuyRepository(dataSource: shouldIBuyDataSource)
+        let commentRepository = InMemoryShouldIBuyCommentRepository(shouldIBuyDataSource: shouldIBuyDataSource)
 
         return GroupHomeViewModel(
             observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),

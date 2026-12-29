@@ -16,15 +16,15 @@ public actor InMemoryShouldIBuyCommentRepository {
     /// 댓글을 올리는 나.
     private let me: SampleMember
 
-    /// 댓글 수와 내 투표를 맞추는 살까말까 저장소.
-    private let summaryRepository: InMemoryShouldIBuyRepository
+    /// 댓글 수와 내 투표를 맞추는 살까말까 Mock.
+    private let shouldIBuyDataSource: MockShouldIBuyDataSource
 
-    /// 살까말까 저장소를 받고 샘플 댓글을 들고 시작한다.
-    public init(summaryRepository: InMemoryShouldIBuyRepository) {
+    /// 살까말까 Mock을 받고 샘플 댓글을 들고 시작한다.
+    public init(shouldIBuyDataSource: MockShouldIBuyDataSource) {
         self.comments = Self.sampleComments
         self.nextID = (Self.sampleComments.values.flatMap(\.flattened).map(\.id).max() ?? 0) + 1
         self.me = .me
-        self.summaryRepository = summaryRepository
+        self.shouldIBuyDataSource = shouldIBuyDataSource
     }
 
     /// 새 댓글의 ID를 만든다.
@@ -49,8 +49,8 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         text: String,
         visibility: ShouldIBuyComment.Visibility
     ) async throws -> ShouldIBuyComment {
-        let summary = try await self.summaryRepository.summary(id: shouldIBuyID)
-        let sharedGroups = await self.summaryRepository.sharedGroups(id: shouldIBuyID)
+        let summary = try await self.shouldIBuyDataSource.summary(id: shouldIBuyID)
+        let sharedGroups = await self.shouldIBuyDataSource.sharedGroups(id: shouldIBuyID)
         let comment = ShouldIBuyComment(
             id: self.makeID(),
             isMine: true,
@@ -66,7 +66,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
             replies: []
         )
         self.comments[shouldIBuyID, default: []].append(comment)
-        try await self.summaryRepository.changeCommentCount(id: shouldIBuyID, by: 1)
+        try await self.shouldIBuyDataSource.changeCommentCount(id: shouldIBuyID, by: 1)
 
         return comment
     }
@@ -84,7 +84,7 @@ extension InMemoryShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
 
         let remainingComments = self.removing(id: id, from: comments)
         self.comments[shouldIBuyID] = remainingComments
-        try await self.summaryRepository.changeCommentCount(
+        try await self.shouldIBuyDataSource.changeCommentCount(
             id: shouldIBuyID,
             by: remainingComments.flattened.count - comments.flattened.count
         )

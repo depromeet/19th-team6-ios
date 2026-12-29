@@ -32,7 +32,9 @@ extension DIContainer {
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyRepository = RemoteShouldIBuyRepository(client: client)
+        let shouldIBuyRepository = PublishingShouldIBuyRepository(
+            dataSource: RemoteShouldIBuyDataSource(client: client)
+        )
         let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
