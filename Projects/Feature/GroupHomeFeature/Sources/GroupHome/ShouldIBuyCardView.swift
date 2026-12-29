@@ -22,7 +22,11 @@ struct ShouldIBuyCardView: View {
                     .padding(.horizontal, .s16)
             } else {
                 // 넘긴 위치는 ViewModel과 묶여 있어, 탭을 바꿨다 돌아와도 유지된다.
-                CardCarousel(summaries, index: self.$viewModel.currentSummaryIndex) { summary in
+                CardCarousel(
+                    summaries,
+                    id: \.shouldIBuy.id,
+                    selection: self.$viewModel.currentSummaryID
+                ) { summary in
                     self.card(summary)
                 }
             }
