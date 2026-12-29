@@ -1,5 +1,7 @@
 import Foundation
 
+import GroupDataProvider
+import GroupDomain
 import GroupHomeFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
@@ -52,10 +54,17 @@ enum DemoScenario: CaseIterable, Hashable {
         let shouldIBuyRepository = InMemoryShouldIBuyRepository(summaries: self.summaries)
         let commentRepository = InMemoryShouldIBuyCommentRepository(summaryRepository: shouldIBuyRepository)
 
+        let groups = InMemoryGroupRepository()
         return GroupHomeViewModel(
             observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             loadVotingSummariesUseCase: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
+            makeCreateChatViewModel: {
+                CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: groups))
+            },
+            makeJoinChatViewModel: {
+                JoinChatViewModel(joinGroupUseCase: JoinGroupUseCaseImpl(repository: groups))
+            },
             makeShouldIBuyDetailViewModel: { id in
                 ShouldIBuyDetailViewModel(
                     id: id,

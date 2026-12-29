@@ -8,8 +8,7 @@ struct ProductInputView: View {
 
     /// 다른 상품의 편집 상태와 섞이지 않는 입력값이다.
     @Bindable var product: ProductDraft
-    /// 사진 변환 중에는 상위 화면에서 등록을 막는다.
-    @Binding var loading: Bool
+    let label: String?
     /// 선택한 상품의 링크를 편집할 때만 생성한다.
     let makeEditor: () -> ProductLinkViewModel
     /// 취소하면 임시 주소를 폐기한다.
@@ -25,9 +24,10 @@ struct ProductInputView: View {
                 photos: self.product.photos,
                 onAdd: self.product.addPhotos,
                 onRemove: self.product.removePhoto,
-                isLoading: self.$loading
+                isLoading: self.$product.isLoadingPhotos,
+                label: self.label
             )
-            TextField("", text: Binding(get: { self.product.name }, set: { self.product.name = String($0.prefix(30)) }))
+            TextField("", text: Binding(get: { self.product.name }, set: { self.product.updateName($0) }))
                 .typography(.body3, weight: .medium)
                 .accessibilityLabel("상품명 (선택)")
                 .background(alignment: .leading) {

@@ -2,6 +2,7 @@ import PhotosUI
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 
 // MARK: - PhotoPickerView
 
@@ -16,6 +17,7 @@ struct PhotoPickerView: View {
     let onRemove: (Int) -> Void
     /// 사진을 가져오는 동안 등록을 막는다.
     @Binding var isLoading: Bool
+    let label: String?
     /// 사진첩에서 방금 고른 항목이다.
     @State private var selection: [PhotosPickerItem] = []
     /// 일부 사진을 읽지 못하면 안내한다.
@@ -82,7 +84,7 @@ struct PhotoPickerView: View {
         .scrollIndicators(.hidden)
         .disabled(self.isLoading)
         .fullScreenCover(item: self.$preview) { page in
-            AttachmentViewer(photos: self.photos, index: page.index)
+            AttachmentViewer(photos: self.photos, label: self.label, index: page.index)
         }
         .task(id: self.selection) {
             guard !self.selection.isEmpty else {
@@ -93,7 +95,8 @@ struct PhotoPickerView: View {
             var result: [Data] = []
             for item in self.selection {
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let photo = await Self.resize(data) { result.append(photo) }
+                   let photo = await PhotoThumbnail
+                    .jpeg(from: data, maximumPixelSize: 1600, quality: 0.85) { result.append(photo) }
             }
             guard !Task.isCancelled else {
                 return
@@ -103,20 +106,6 @@ struct PhotoPickerView: View {
             self.selection = []
         }
         .alert("일부 사진을 불러오지 못했어요", isPresented: self.$failed) { Button("확인") {} }
-    }
-
-    /// 원본을 전부 디코딩하지 않고 회전 방향을 반영한 축소본을 만든다.
-    private nonisolated static func resize(_ data: Data) async -> Data? {
-        await Task.detached(priority: .userInitiated) {
-            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                            kCGImageSourceCreateThumbnailWithTransform: true,
-                                            kCGImageSourceThumbnailMaxPixelSize: 1600]
-            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-                return nil
-            }
-            return UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
-        }.value
     }
 }
 
@@ -137,7 +126,7 @@ private struct AttachmentViewer: View {
 
     /// 작성 중인 사진 순서를 유지한다.
     let photos: [Data]
-    /// 상단 글자와 하단 점이 같은 페이지를 가리킨다.
+    let label: String?
     @State var index: Int
     /// 입력 상태를 유지한 채 작성 화면으로 복귀한다.
     @Environment(\.dismiss) private var dismiss
@@ -154,10 +143,10 @@ private struct AttachmentViewer: View {
         .accessibilityAction(.escape) { self.dismiss() }
     }
 
-    /// 사진 순서를 A부터 표시한다.
+    /// 비교 투표에서는 사진을 넘겨도 상품 표시를 유지한다.
     private var header: some View {
         ZStack(alignment: .leading) {
-            Text(String("ABC".dropFirst(self.index).prefix(1)))
+            Text(self.label ?? "")
                 .typography(.body2, weight: .semibold)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)

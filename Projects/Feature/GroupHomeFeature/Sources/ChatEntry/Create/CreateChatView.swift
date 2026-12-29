@@ -60,7 +60,6 @@ struct CreateChatView: View {
                 prompt: Text("예) 우리의 절약방").foregroundColor(.textIconTertiary)
             )
             .typography(.body3)
-            .onChange(of: self.viewModel.name) { self.viewModel.limitName() }
             .tint(Color.brand500)
             .focused(self.$focused)
             Text("\(self.viewModel.name.count)/\(ChatEntryPolicy.nameLimit)")

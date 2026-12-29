@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 
 // MARK: - VoteContentSection
 
@@ -31,7 +32,9 @@ struct VoteContentSection: View {
                     if self.editingContent != value { self.editingContent = value }
                 }
                 .onChange(of: self.editingContent) { _, value in
-                    let limited = VoteCreatePolicy.limitedContent(value)
+                    let limited = TextInputLimit.apply(
+                        value, previous: self.content, limit: VoteCreatePolicy.contentLimit
+                    )
                     if value != limited { self.editingContent = limited }
                     if self.content != limited { self.content = limited }
                 }

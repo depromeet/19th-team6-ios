@@ -11,6 +11,7 @@ public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
     private let viewModel: ShouldIBuyViewModel
+    private let onPublished: () -> Void
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -19,16 +20,13 @@ public struct ShouldIBuyCreateView: View {
     @State private var showingDeadline = false
     /// 공개 범위 선택 시트를 표시한다.
     @State private var showingVisibility = false
-    /// 사진이 준비될 때까지 등록을 막는다.
-    @State private var loadingFirst = false
-    /// 상품 B의 사진 변환은 A와 독립적으로 끝난다.
-    @State private var loadingSecond = false
     /// 시트를 열기 전에 키보드를 닫는다.
     @FocusState private var editing: Bool
 
     /// 앱에서 주입한 작성 상태를 받는다.
-    public init(viewModel: ShouldIBuyViewModel) {
+    public init(viewModel: ShouldIBuyViewModel, onPublished: @escaping () -> Void = {}) {
         self.viewModel = viewModel
+        self.onPublished = onPublished
     }
 
     /// 상단 제목과 등록 버튼을 고정하고 영수증만 스크롤한다.
@@ -52,9 +50,12 @@ public struct ShouldIBuyCreateView: View {
             }.scrollDismissesKeyboard(.interactively)
             Button(self.viewModel.isPublishing ? "올리는 중…" : "투표 올리기") {
                 Task {
-                    if await self.viewModel.publish() { self.dismiss() }
+                    if await self.viewModel.publish() {
+                        self.onPublished()
+                        self.dismiss()
+                    }
                 }
-            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish || self.loadingFirst || self.loadingSecond)
+            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish)
                 .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
         .disabled(self.viewModel.isPublishing)
@@ -111,12 +112,12 @@ public struct ShouldIBuyCreateView: View {
             )
             switch self.viewModel.draft.products {
             case let .single(product):
-                self.productSection(product, loading: self.$loadingFirst)
+                self.productSection(product, label: nil)
             case let .comparison(a, b):
-                self.productSection(a, loading: self.$loadingFirst)
+                self.productSection(a, label: "A")
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("상품 A")
-                self.productSection(b, loading: self.$loadingSecond)
+                self.productSection(b, label: "B")
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("상품 B")
             }
@@ -134,8 +135,8 @@ public struct ShouldIBuyCreateView: View {
     }
 
     /// 각 상품이 자신의 링크 시트와 사진 선택 상태를 갖는다.
-    private func productSection(_ product: ProductDraft, loading: Binding<Bool>) -> some View {
-        ProductInputView(product: product, loading: loading) {
+    private func productSection(_ product: ProductDraft, label: String?) -> some View {
+        ProductInputView(product: product, label: label) {
             self.editing = false
             return self.viewModel.makeLinkEditor(product)
         }
@@ -251,11 +252,11 @@ private enum Layout {
         @MainActor
         func comparison(filled: Bool = false, names: Bool = false) -> ShouldIBuyCreateView {
             let model = ShouldIBuyViewModel(
+                comparison: true,
                 fetchMyGroupsUseCase: self,
                 createShouldIBuyUseCase: self,
                 fetchPreviewUseCase: self
             )
-            model.startComparison()
             if filled, case let .comparison(a, b) = model.draft.products {
                 model.updateTitle("어떤 헤드폰을 살까요?")
                 model.updateContent("지금 쓰는 게 아직 멀쩡해 고민이에요.")
@@ -264,8 +265,8 @@ private enum Layout {
                 a.updatePrice("159000")
                 b.updatePrice("189000")
                 if names {
-                    a.name = "스튜디오 무선 헤드폰 블랙"
-                    b.name = "에어 무선 헤드폰 화이트"
+                    a.updateName("스튜디오 무선 헤드폰 블랙")
+                    b.updateName("에어 무선 헤드폰 화이트")
                 }
             }
             return ShouldIBuyCreateView(viewModel: model)

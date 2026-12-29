@@ -1,5 +1,7 @@
 import Foundation
 
+import Network
+
 /// 상품 하나 또는 그룹 사진 한 묶음을 선택 순서대로 업로드한다.
 public struct PresignedImageUploader: Sendable {
 

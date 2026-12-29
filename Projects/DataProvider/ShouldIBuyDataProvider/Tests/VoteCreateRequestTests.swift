@@ -17,7 +17,7 @@ struct VoteCreateRequestTests {
         ))
         var attempts = 0
         do {
-            _ = try await VoteCreateRequest(submission) { _ in
+            _ = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
                 attempts += 1
                 throw URLError(.cannotConnectToHost)
             }
@@ -33,7 +33,7 @@ struct VoteCreateRequestTests {
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                                      audience: VoteAudience(ids: [-1]), duration: .week))
         do {
-            _ = try await VoteCreateRequest(submission) { _ in
+            _ = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
                 Issue.record("그룹 검증 전에 업로드 시작")
                 return []
             }
@@ -45,7 +45,7 @@ struct VoteCreateRequestTests {
         let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                                      audience: VoteAudience(ids: [12, 3]), duration: .oneDay))
-        let request = try await VoteCreateRequest(submission) { _ in
+        let request = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
             Issue.record("사진이 없으면 업로드하지 않아야 한다")
             return []
         }
@@ -56,12 +56,23 @@ struct VoteCreateRequestTests {
         #expect(request.products.first?.imageUrls == [])
     }
 
+    @Test func communityOnly() throws {
+        let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
+        let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
+                                                     audience: VoteAudience(community: true), duration: .oneDay))
+        let request = VoteCreateRequest(submission, products: [
+            .init(name: nil, price: item.price, linkUrl: nil, imageUrls: [])
+        ])
+        #expect(request.community)
+        #expect(request.groupIds.isEmpty)
+    }
+
     @Test func comparisonPreservesOrder() async throws {
         let a = try #require(VoteSubmission.Product(photos: [Data([1]), Data([2])], name: "A", price: 1, link: nil))
         let b = try #require(VoteSubmission.Product(photos: [Data([3])], name: "B", price: 2, link: nil))
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .comparison(a: a, b: b),
                                                      audience: VoteAudience(ids: [1]), duration: .threeDays))
-        let request = try await VoteCreateRequest(submission) { photos in
+        let request = try await RemoteShouldIBuyRepository.makeRequest(submission) { photos in
             try photos.map { data in try #require(URL(string: "https://example.com/" + String(data[0]))) }
         }
         #expect(request.type == "CHOICE")
@@ -71,9 +82,9 @@ struct VoteCreateRequestTests {
     }
 
     @Test func rejectsInvalidProductsAndAudience() throws {
-        #expect(VoteSubmission.Product(photos: [], name: nil, price: 100_000_000, link: nil) == nil)
-        #expect(VoteSubmission
-            .Product(photos: Array(repeating: Data([1]), count: 4), name: nil, price: 1, link: nil) == nil)
+        #expect(VoteSubmission.Product(photos: [], name: nil, price: 0, link: nil) == nil)
+        let url = try #require(URL(string: "HTTPS://example.com"))
+        #expect(VoteSubmission.Product(photos: [], name: nil, price: 1, link: url) != nil)
         let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
         #expect(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                audience: VoteAudience(), duration: .week) == nil)

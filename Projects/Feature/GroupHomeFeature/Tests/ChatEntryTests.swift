@@ -21,7 +21,9 @@ struct ChatEntryTests {
         model.edit(name: "  ")
         #expect(!model.canCreate)
         model.edit(name: String(repeating: "👨‍👩‍👧", count: 21))
-        model.limitName()
+        let original = model.name
+        model.edit(name: "앞" + original)
+        #expect(model.name == original)
         #expect(model.name.count == 20)
         #expect(model.canCreate)
     }
@@ -141,7 +143,7 @@ private struct FailingJoin {}
 extension FailingJoin: JoinGroupUseCase {
 
     /// 코드와 관계없이 네트워크 오류를 던진다.
-    func execute(inviteCode: String) async throws -> GroupSummary? {
+    func execute(inviteCode: String) async throws -> GroupSummary {
         throw URLError(.notConnectedToInternet)
     }
 }
@@ -160,7 +162,7 @@ private actor CountingJoin {
 extension CountingJoin: JoinGroupUseCase {
 
     /// 다른 작업이 실행될 기회를 주고 유효한 그룹을 돌려준다.
-    func execute(inviteCode: String) async throws -> GroupSummary? {
+    func execute(inviteCode: String) async throws -> GroupSummary {
         self.count += 1
         await Task.yield()
         return GroupSummary(id: GroupSummary.ID(1), name: "중복 확인", thumbnailURL: nil)
@@ -192,7 +194,7 @@ private struct AlreadyJoined {}
 extension AlreadyJoined: JoinGroupUseCase {
 
     /// 중복 가입을 알린다.
-    func execute(inviteCode: String) async throws -> GroupSummary? {
+    func execute(inviteCode: String) async throws -> GroupSummary {
         throw GroupJoinError.alreadyJoined
     }
 }
@@ -215,7 +217,7 @@ extension ChatEntryTests {
 
 private struct FailedUpload: CreateGroupUseCase {
 
-    func execute(draft: GroupDraft) async throws -> GroupSummary {
+    func execute(submission: GroupSubmission) async throws -> GroupSummary {
         throw GroupCreationError.photoUploadFailed
     }
 }

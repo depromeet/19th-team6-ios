@@ -4,7 +4,7 @@
 public protocol CreateGroupUseCase: Sendable {
 
     /// 입력한 정보로 그룹을 만든다.
-    func execute(draft: GroupDraft) async throws -> GroupSummary
+    func execute(submission: GroupSubmission) async throws -> GroupSummary
 }
 
 // MARK: - CreateGroupUseCaseImpl
@@ -26,7 +26,7 @@ public struct CreateGroupUseCaseImpl {
 extension CreateGroupUseCaseImpl: CreateGroupUseCase {
 
     /// 입력한 정보로 그룹을 만든다.
-    public func execute(draft: GroupDraft) async throws -> GroupSummary {
-        try await self.repository.create(draft: draft)
+    public func execute(submission: GroupSubmission) async throws -> GroupSummary {
+        try await self.repository.create(submission: submission)
     }
 }

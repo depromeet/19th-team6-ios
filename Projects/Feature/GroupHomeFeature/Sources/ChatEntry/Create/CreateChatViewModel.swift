@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+import FeatureUtils
 import GroupDomain
 
 // MARK: - CreateChatViewModel
@@ -8,7 +9,7 @@ import GroupDomain
 /// 새 그룹을 만들 때 입력한 이름과 사진을 관리한다.
 @MainActor
 @Observable
-final class CreateChatViewModel {
+public final class CreateChatViewModel {
 
     /// 그룹 생성에 필요한 동작을 주입받는다.
     @ObservationIgnored private let createGroupUseCase: any CreateGroupUseCase
@@ -32,7 +33,7 @@ final class CreateChatViewModel {
     @ObservationIgnored private var photoRevision = 0
 
     /// 새 화면을 열 때마다 빈 입력으로 시작한다.
-    init(createGroupUseCase: any CreateGroupUseCase) {
+    public init(createGroupUseCase: any CreateGroupUseCase) {
         self.createGroupUseCase = createGroupUseCase
     }
 }
@@ -41,16 +42,8 @@ final class CreateChatViewModel {
 
 extension CreateChatViewModel {
 
-    /// 편집 중인 원문을 받아 입력창이 변경을 관찰할 수 있게 한다.
     func edit(name: String) {
-        self.name = name
-    }
-
-    /// 붙여넣기도 입력창에 반영한다. 예를 들어 21자가 들어오면 처음 20자만 남긴다.
-    func limitName() {
-        if self.name.count > ChatEntryPolicy.nameLimit {
-            self.name = String(self.name.prefix(ChatEntryPolicy.nameLimit))
-        }
+        self.name = TextInputLimit.apply(name, previous: self.name, limit: ChatEntryPolicy.nameLimit)
     }
 }
 
@@ -66,7 +59,7 @@ extension CreateChatViewModel {
         self.photoFailed = false
         let data = try? await load()
         let thumbnail: Data? = if let data, !Task.isCancelled, revision == photoRevision {
-            await GroupPhoto.thumbnail(from: data)
+            await PhotoThumbnail.jpeg(from: data, maximumPixelSize: 512)
         } else {
             nil
         }
@@ -107,18 +100,18 @@ extension CreateChatViewModel {
 
     /// 이름이 유효하고 사진 편집이 끝나야 생성할 수 있다.
     var canCreate: Bool {
-        self.request.canSubmit && !self.loadingPhoto && self.draft != nil
+        self.request.canSubmit && !self.loadingPhoto && self.submission != nil
     }
 
-    private var draft: GroupDraft? { GroupDraft(name: self.name, photo: self.photo) }
+    private var submission: GroupSubmission? { GroupSubmission(name: self.name, photo: self.photo) }
 
     /// 이름과 선택한 사진으로 그룹을 한 번만 만든다.
     func create() async {
-        guard self.canCreate, let draft else { return }
+        guard self.canCreate, let submission else { return }
 
         self.request = .submitting
         do {
-            self.request = try await .succeeded(self.createGroupUseCase.execute(draft: draft))
+            self.request = try await .succeeded(self.createGroupUseCase.execute(submission: submission))
         } catch GroupCreationError.photoUploadFailed {
             self.request = .failed(.photo)
         } catch is CancellationError {

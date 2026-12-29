@@ -7,7 +7,7 @@ import GroupDomain
 /// 초대코드 입력과 입장 결과만 관리한다.
 @MainActor
 @Observable
-final class JoinChatViewModel {
+public final class JoinChatViewModel {
 
     /// 초대코드로 가입하는 동작을 주입받는다.
     @ObservationIgnored private let joinGroupUseCase: any JoinGroupUseCase
@@ -31,7 +31,7 @@ final class JoinChatViewModel {
     private(set) var request = ChatEntryRequest.ready
 
     /// 새 입장 화면은 이전 시도의 오류를 이어받지 않는다.
-    init(joinGroupUseCase: any JoinGroupUseCase) {
+    public init(joinGroupUseCase: any JoinGroupUseCase) {
         self.joinGroupUseCase = joinGroupUseCase
     }
 }
@@ -62,17 +62,13 @@ extension JoinChatViewModel {
 
         self.request = .submitting
         do {
-            guard let group = try await self.joinGroupUseCase.execute(inviteCode: code) else {
-                self.codeError = .invalid
-                self.request = .ready
-                return
-            }
-
+            let group = try await self.joinGroupUseCase.execute(inviteCode: self.code)
             self.request = .succeeded(group)
+        } catch GroupJoinError.invalidCode {
+            self.codeError = .invalid
+            self.request = .ready
         } catch GroupJoinError.alreadyJoined {
             self.codeError = .alreadyJoined
-            self.request = .ready
-        } catch is CancellationError {
             self.request = .ready
         } catch {
             self.request = .failed(.join)

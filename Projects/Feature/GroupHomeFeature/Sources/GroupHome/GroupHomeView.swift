@@ -17,13 +17,9 @@ public struct GroupHomeView: View {
     /// 작성 버튼을 누르면 상위 화면에 알린다.
     private let onCreate: () -> Void
 
-    /// 앱에서 연결한 채팅방 선택 시트를 연다. 독립 데모에서는 생략한다.
-    private let openChatEntry: (() -> Void)?
+    @State private var showingChatEntry = false
 
-    /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel, openChatEntry: (() -> Void)? = nil,
-                onCreate: @escaping () -> Void = {}) {
-        self.openChatEntry = openChatEntry
+    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
         self.viewModel = viewModel
         self.onCreate = onCreate
     }
@@ -40,6 +36,11 @@ public struct GroupHomeView: View {
                     }
                 }
         }
+        .chatEntry(
+            isPresented: self.$showingChatEntry,
+            makeCreate: self.viewModel.makeCreateChatViewModel,
+            makeJoin: self.viewModel.makeJoinChatViewModel
+        )
     }
 
     /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
@@ -62,18 +63,16 @@ public struct GroupHomeView: View {
                     Text("그룹")
                         .typography(.title3, weight: .semibold)
                     Spacer()
-                    if let openChatEntry {
-                        Button(action: openChatEntry) {
-                            Image("chat_entry_add", bundle: .module)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
-                                .accessibilityHidden(true)
-                                .padding(.s8)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("채팅방 만들기 또는 들어가기")
+                    Button { self.showingChatEntry = true } label: {
+                        Image("chat_entry_add", bundle: .module)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: Space.s24.rawValue, height: Space.s24.rawValue)
+                            .accessibilityHidden(true)
+                            .padding(.s8)
+                            .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("채팅방 만들기 또는 들어가기")
                 }
                 .foregroundStyle(.textIconPrimaryBk)
                 .padding(.horizontal, .s16)

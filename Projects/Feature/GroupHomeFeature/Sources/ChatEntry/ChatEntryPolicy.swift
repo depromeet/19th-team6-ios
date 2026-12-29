@@ -4,7 +4,7 @@ import GroupDomain
 enum ChatEntryPolicy {
 
     /// 그룹 이름에 허용하는 최대 글자 수다.
-    static let nameLimit = GroupDraft.nameLimit
+    static let nameLimit = GroupSubmission.nameLimit
 
     /// 초대코드에서 구분자를 제외한 글자 수다.
     static let codeLength = 8
