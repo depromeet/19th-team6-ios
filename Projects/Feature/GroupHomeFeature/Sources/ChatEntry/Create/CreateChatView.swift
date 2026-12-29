@@ -11,6 +11,8 @@ struct CreateChatView: View {
     /// 입력 정책과 생성 요청을 담당한다.
     let viewModel: CreateChatViewModel
 
+    @State private var showingPhotoOptions = false
+
     /// 시스템 사진 선택기의 표시 여부다.
     @State private var showingPicker = false
 
@@ -86,7 +88,7 @@ struct CreateChatView: View {
 
     /// 사진을 교체하거나 기본 캐릭터로 되돌릴 수 있다.
     private var avatar: some View {
-        Button { self.showingPicker = true } label: {
+        Button { self.showingPhotoOptions = true } label: {
             self.thumbnail
                 .frame(width: Layout.diameter, height: Layout.diameter)
                 .background(Color.brand50)
@@ -95,13 +97,14 @@ struct CreateChatView: View {
                 .overlay(alignment: .bottomTrailing) { self.camera }
         }
         .accessibilityLabel("채팅방 사진 선택")
-        .contextMenu {
-            if self.viewModel.photo != nil {
-                Button("기본 이미지 적용") {
-                    self.selection = nil
-                    self.viewModel.restoreDefaultPhoto()
-                }
+        .confirmationDialog("채팅방 사진", isPresented: self.$showingPhotoOptions) {
+            Button("앨범에서 고르기") { self.showingPicker = true }
+            Button("기본 이미지로 바꾸기") {
+                self.selection = nil
+                self.viewModel.restoreDefaultPhoto()
             }
+            .disabled(self.viewModel.photo == nil && !self.viewModel.loadingPhoto)
+            Button("취소", role: .cancel) {}
         }
         .photosPicker(isPresented: self.$showingPicker, selection: self.$selection, matching: .images)
         .task(id: self.selection) { await self.loadPhoto() }
