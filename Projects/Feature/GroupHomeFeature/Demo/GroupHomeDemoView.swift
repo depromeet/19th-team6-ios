@@ -61,8 +61,9 @@ struct GroupHomeDemoView: View {
             },
             makeJoin: {
                 JoinChatViewModel(joinGroupUseCase: JoinGroupUseCaseImpl(repository: self.repository))
-            }
-        ) { self.group = $0 }
+            },
+            onSuccess: { self.group = $0 }
+        )
     }
 }
 

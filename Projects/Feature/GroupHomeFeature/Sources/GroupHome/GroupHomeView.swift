@@ -39,7 +39,8 @@ public struct GroupHomeView: View {
         .chatEntry(
             isPresented: self.$showingChatEntry,
             makeCreate: self.viewModel.makeCreateChatViewModel,
-            makeJoin: self.viewModel.makeJoinChatViewModel
+            makeJoin: self.viewModel.makeJoinChatViewModel,
+            onJoin: { Task { await self.viewModel.reloadAfterJoining() } }
         )
     }
 
