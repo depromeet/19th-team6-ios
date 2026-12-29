@@ -20,6 +20,12 @@ enum DemoScenario: Hashable {
     /// 아직 댓글이 없는 내 단품 투표. 빈 댓글 안내가 보인다.
     case withoutComments
 
+    /// 글 불러오기가 끝나지 않음.
+    case postLoading
+
+    /// 댓글 불러오기만 끝나지 않음.
+    case commentsLoading
+
     /// 메뉴에 보여 줄 이름.
     var title: String {
         switch self {
@@ -33,6 +39,10 @@ enum DemoScenario: Hashable {
             "A/B · 링크 · 이미지 없음"
         case .withoutComments:
             "단품 · 내 글 · 댓글 없음"
+        case .postLoading:
+            "글 로딩 중"
+        case .commentsLoading:
+            "댓글 로딩 중"
         }
     }
 
@@ -41,7 +51,7 @@ enum DemoScenario: Hashable {
         switch self {
         case .choice:
             0
-        case .single:
+        case .single, .postLoading, .commentsLoading:
             3
         case .votedSingle:
             1

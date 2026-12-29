@@ -42,10 +42,16 @@ private struct ShouldIBuyDemoDetailPage: View {
         let pendingVoteStore = PendingVoteStore()
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             id: scenario.shouldIBuyID,
-            observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: repository, pendingVotes: pendingVoteStore),
-            loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: repository),
+            observeSummaryUseCase: scenario == .postLoading
+                ? EndlessLoadingUseCase()
+                : ObserveSummaryUseCaseImpl(repository: repository, pendingVotes: pendingVoteStore),
+            loadSummaryUseCase: scenario == .postLoading
+                ? EndlessLoadingUseCase()
+                : LoadSummaryUseCaseImpl(repository: repository),
             voteUseCase: VoteUseCaseImpl(repository: repository, pendingVotes: pendingVoteStore),
-            fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),
+            fetchCommentsUseCase: scenario == .commentsLoading
+                ? EndlessLoadingUseCase()
+                : FetchCommentsUseCaseImpl(repository: commentRepository),
             postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository),
             deleteCommentUseCase: DeleteCommentUseCaseImpl(repository: commentRepository),
             closeVoteUseCase: CloseVoteUseCaseImpl(repository: repository),

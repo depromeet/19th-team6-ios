@@ -22,6 +22,9 @@ struct GroupHomeDemoView: View {
     /// 지금 띄운 데이터 구성.
     @State private var scenario: DemoScenario?
 
+    /// 지금 띄운 상세 로딩 구성.
+    @State private var detailLoading: DetailLoadingScenario?
+
     /// 뷰 본문.
     var body: some View {
         NavigationStack {
@@ -32,14 +35,24 @@ struct GroupHomeDemoView: View {
                 }
 
                 Section("살까말까") {
-                    ForEach(DemoScenario.allCases) { scenario in
+                    ForEach(DemoScenario.allCases.filter { $0 != .loading }) { scenario in
                         Button(scenario.title) {
                             self.scenario = scenario
                         }
-                        .foregroundStyle(.primary)
+                    }
+                }
+                Section("스켈레톤") {
+                    Button("그룹 홈") {
+                        self.scenario = .loading
+                    }
+                    ForEach(DetailLoadingScenario.allCases) { scenario in
+                        Button(scenario.title) {
+                            self.detailLoading = scenario
+                        }
                     }
                 }
             }
+            .foregroundStyle(.primary)
             .navigationTitle("그룹 홈")
         }
         .fullScreenCover(item: self.$scenario) { scenario in
@@ -53,6 +66,9 @@ struct GroupHomeDemoView: View {
                     .frame(width: 44, height: 44)
                     .padding(.leading, 8)
                 }
+        }
+        .fullScreenCover(item: self.$detailLoading) { scenario in
+            DetailLoadingPage(scenario: scenario)
         }
         .chatEntry(
             isPresented: self.$showingChatEntry,
