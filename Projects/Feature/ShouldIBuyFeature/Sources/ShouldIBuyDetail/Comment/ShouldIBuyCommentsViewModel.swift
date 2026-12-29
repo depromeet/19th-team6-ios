@@ -16,7 +16,7 @@ final class ShouldIBuyCommentsViewModel {
     private(set) var comments: [ShouldIBuyComment]?
 
     /// 입력창에 쓰고 있는 댓글.
-    var commentText = ""
+    private(set) var commentText = ""
 
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
@@ -69,6 +69,15 @@ extension ShouldIBuyCommentsViewModel {
     /// 댓글을 올릴 수 있는지. 입력창이 비어 있으면 `false`다.
     var canSendComment: Bool {
         !self.commentText.isEmpty
+    }
+
+    /// 쓰고 있는 댓글을 `text`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 글을 둔다.
+    func updateCommentText(_ text: String) {
+        guard text.count <= ShouldIBuyPolicy.maximumCommentLength else {
+            return
+        }
+
+        self.commentText = text
     }
 
     /// 공개 범위를 전체 ↔ 멤버로 바꾼다.

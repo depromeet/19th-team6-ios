@@ -11,6 +11,9 @@ struct ShouldIBuyCloseVoteSheet: View {
     /// 고르고 있는 결정과 한마디. 시트를 열 때마다 비어 있는 상태로 만든다.
     @State private var draft: ShouldIBuyCloseVoteDraft
 
+    /// 한마디 칸에 보이는 글자. 입력할 때마다 받아들인 한마디로 다시 쓴다.
+    @State private var messageText = ""
+
     /// 마감하기를 눌렀을 때 고른 결정을 넘길 곳.
     let onConfirm: (Vote.Decision) -> Void
 
@@ -39,13 +42,17 @@ struct ShouldIBuyCloseVoteSheet: View {
                     }
                 }
             }
-            TextField("멤버들에게 한마디 남기기 (선택)", text: self.$draft.message, axis: .vertical)
+            TextField("멤버들에게 한마디 남기기 (선택)", text: self.$messageText, axis: .vertical)
                 .typography(.body3, weight: .medium)
                 .foregroundStyle(.textIconPrimaryBk)
                 .padding(.s16)
                 .background {
                     RoundedRectangle(cornerRadius: .r8)
                         .strokeBorder(Color.borderDefault, lineWidth: Layout.borderWidth)
+                }
+                .onChange(of: self.messageText) { _, text in
+                    self.draft.updateMessage(text)
+                    self.messageText = self.draft.message
                 }
             Button("마감하기") {
                 guard let decision = self.draft.decision else { return }
