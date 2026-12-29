@@ -1,7 +1,7 @@
 import Foundation
 
 /// 새 그룹에 지정한 정보다. 생성 전에는 그룹 ID가 없다.
-public struct GroupDraft: Sendable {
+public struct GroupSubmission: Sendable {
 
     public static let nameLimit = 20
 

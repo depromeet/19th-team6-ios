@@ -1,10 +1,10 @@
 // MARK: - JoinGroupUseCase
 
-/// 초대코드로 그룹에 들어간다. 없는 코드면 nil이다.
+/// 초대코드로 그룹에 들어간다.
 public protocol JoinGroupUseCase: Sendable {
 
-    /// 초대코드로 그룹에 들어간다. 없는 코드면 nil이다.
-    func execute(inviteCode: String) async throws -> GroupSummary?
+    /// 초대코드로 그룹에 들어간다.
+    func execute(inviteCode: String) async throws -> GroupSummary
 }
 
 // MARK: - JoinGroupUseCaseImpl
@@ -25,8 +25,8 @@ public struct JoinGroupUseCaseImpl {
 
 extension JoinGroupUseCaseImpl: JoinGroupUseCase {
 
-    /// 초대코드로 그룹에 들어간다. 없는 코드면 nil이다.
-    public func execute(inviteCode: String) async throws -> GroupSummary? {
+    /// 초대코드로 그룹에 들어간다.
+    public func execute(inviteCode: String) async throws -> GroupSummary {
         try await self.repository.join(inviteCode: inviteCode)
     }
 }

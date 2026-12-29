@@ -44,28 +44,28 @@ extension InMemoryGroupRepository: GroupRepository, GroupEntryRepository {
     }
 
     /// 사진을 선택한 경우만 임시 파일을 만들고 그룹을 추가한다.
-    public func create(draft: GroupDraft) async throws -> GroupSummary {
+    public func create(submission: GroupSubmission) async throws -> GroupSummary {
         var number = self.groups.count + 1
         while self.groups.contains(where: { $0.id == GroupSummary.ID(number) }) {
             number += 1
         }
         let id = GroupSummary.ID(number)
-        let thumbnailURL = try draft.photo.map { data in
+        let thumbnailURL = try submission.photo.map { data in
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 .appendingPathExtension("jpg")
             try data.write(to: url, options: .atomic)
             self.photos.append(url)
             return url
         }
-        let group = GroupSummary(id: id, name: draft.name, thumbnailURL: thumbnailURL)
+        let group = GroupSummary(id: id, name: submission.name, thumbnailURL: thumbnailURL)
         self.groups.append(group)
         return group
     }
 
     /// 샘플 코드로 여러 번 입장해도 같은 그룹을 한 번만 추가한다.
-    public func join(inviteCode: String) async throws -> GroupSummary? {
+    public func join(inviteCode: String) async throws -> GroupSummary {
         guard inviteCode == Self.sampleInviteCode else {
-            return nil
+            throw GroupJoinError.invalidCode
         }
 
         let group = GroupSummary(id: GroupSummary.ID(-1), name: "초대코드로 들어간 방", thumbnailURL: nil)

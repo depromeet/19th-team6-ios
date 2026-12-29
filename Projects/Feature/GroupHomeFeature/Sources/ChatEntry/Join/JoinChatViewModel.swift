@@ -53,13 +53,11 @@ extension JoinChatViewModel {
 
         self.request = .submitting
         do {
-            guard let group = try await joinGroupUseCase.execute(inviteCode: code) else {
-                self.invalidCode = true
-                self.request = .ready
-                return
-            }
-
+            let group = try await self.joinGroupUseCase.execute(inviteCode: self.code)
             self.request = .succeeded(group)
+        } catch GroupJoinError.invalidCode {
+            self.invalidCode = true
+            self.request = .ready
         } catch {
             self.request = .failed(.join)
         }

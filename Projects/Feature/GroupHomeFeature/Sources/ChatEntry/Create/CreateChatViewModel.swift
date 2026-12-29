@@ -107,18 +107,18 @@ extension CreateChatViewModel {
 
     /// 이름이 유효하고 사진 편집이 끝나야 생성할 수 있다.
     var canCreate: Bool {
-        self.request.canSubmit && !self.loadingPhoto && self.draft != nil
+        self.request.canSubmit && !self.loadingPhoto && self.submission != nil
     }
 
-    private var draft: GroupDraft? { GroupDraft(name: self.name, photo: self.photo) }
+    private var submission: GroupSubmission? { GroupSubmission(name: self.name, photo: self.photo) }
 
     /// 이름과 선택한 사진으로 그룹을 한 번만 만든다.
     func create() async {
-        guard self.canCreate, let draft else { return }
+        guard self.canCreate, let submission else { return }
 
         self.request = .submitting
         do {
-            self.request = try await .succeeded(self.createGroupUseCase.execute(draft: draft))
+            self.request = try await .succeeded(self.createGroupUseCase.execute(submission: submission))
         } catch {
             self.request = .failed(.create)
         }

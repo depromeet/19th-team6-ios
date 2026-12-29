@@ -140,7 +140,7 @@ private struct FailingJoin {}
 extension FailingJoin: JoinGroupUseCase {
 
     /// 코드와 관계없이 네트워크 오류를 던진다.
-    func execute(inviteCode: String) async throws -> GroupSummary? {
+    func execute(inviteCode: String) async throws -> GroupSummary {
         throw URLError(.notConnectedToInternet)
     }
 }
@@ -159,7 +159,7 @@ private actor CountingJoin {
 extension CountingJoin: JoinGroupUseCase {
 
     /// 다른 작업이 실행될 기회를 주고 유효한 그룹을 돌려준다.
-    func execute(inviteCode: String) async throws -> GroupSummary? {
+    func execute(inviteCode: String) async throws -> GroupSummary {
         self.count += 1
         await Task.yield()
         return GroupSummary(id: GroupSummary.ID(1), name: "중복 확인", thumbnailURL: nil)
