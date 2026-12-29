@@ -28,11 +28,18 @@ public final class ShouldIBuyViewModel: Identifiable {
     @ObservationIgnored private let fetchPreviewUseCase: any FetchProductPreviewUseCase
 
     /// 앱과 데모에서 같은 방식으로 작성 상태를 만든다.
-    public init(fetchMyGroupsUseCase: any FetchMyGroupsUseCase, createShouldIBuyUseCase: any CreateShouldIBuyUseCase,
-                fetchPreviewUseCase: any FetchProductPreviewUseCase) {
+    public init(
+        comparison: Bool,
+        fetchMyGroupsUseCase: any FetchMyGroupsUseCase,
+        createShouldIBuyUseCase: any CreateShouldIBuyUseCase,
+        fetchPreviewUseCase: any FetchProductPreviewUseCase
+    ) {
         self.fetchPreviewUseCase = fetchPreviewUseCase
         self.fetchMyGroupsUseCase = fetchMyGroupsUseCase
         self.createShouldIBuyUseCase = createShouldIBuyUseCase
+        if comparison {
+            self.draft.products = .comparison(a: ProductDraft(), b: ProductDraft())
+        }
     }
 }
 
@@ -71,12 +78,8 @@ extension ShouldIBuyViewModel {
     func updateTitle(_ value: String) { self.draft.title = String(value.prefix(30)) }
 
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
-    func updateContent(_ value: String) { self.draft.content = VoteCreatePolicy.limitedContent(value) }
-
-    /// 새 작성 화면에서 마감시간을 비워 두고 두 상품을 준비한다.
-    public func startComparison() {
-        guard !self.draft.hasDraft else { return }
-        self.draft.products = .comparison(a: ProductDraft(), b: ProductDraft())
+    func updateContent(_ value: String) {
+        self.draft.content = VoteCreatePolicy.limitedContent(value, previous: self.draft.content)
     }
 
     /// 편집 중인 상품의 확정된 주소로 시트를 연다.
@@ -101,9 +104,9 @@ extension ShouldIBuyViewModel {
     var visibilityTitle: String {
         if case .loading = self.groupState { return "그룹을 불러오는 중이에요" }
         if self.groupState.isFailed { return "다시 불러오기" }
-        let selected = self.selectedGroups
+        let selected = self.selectedGroups.map(\.name) + (self.draft.visibility.community ? ["커뮤니티"] : [])
         guard let first = selected.first else { return "범위를 선택해주세요" }
-        return selected.count > 1 ? "\(first.name) 외 \(selected.count - 1)개" : first.name
+        return selected.count > 1 ? "\(first) 외 \(selected.count - 1)개" : first
     }
 }
 

@@ -27,7 +27,7 @@ struct ContentView: View {
     let groupHomeViewModel: GroupHomeViewModel
 
     /// 새 글마다 별도 작성 상태를 만든다.
-    let makeComposer: () -> ShouldIBuyViewModel
+    let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     var body: some View {
         TabView(selection: self.$selectedTab) {
@@ -40,7 +40,7 @@ struct ContentView: View {
             Tab(value: AppTab.group) {
                 self.tabContent {
                     GroupHomeView(viewModel: self.groupHomeViewModel) {
-                        self.composer = self.makeComposer()
+                        self.composer = self.makeComposer(false)
                     }
                 }
             } label: {
@@ -97,12 +97,10 @@ struct ContentView: View {
                 VStack(spacing: .s8) {
                     self.menuGroup {
                         self.menuRow("살까말까 물어보기", icon: .fabSalkka) {
-                            self.composer = self.makeComposer()
+                            self.composer = self.makeComposer(false)
                         }
                         self.menuRow("뭐살까 물어보기", icon: .fabShopping) {
-                            let composer = self.makeComposer()
-                            composer.startComparison()
-                            self.composer = composer
+                            self.composer = self.makeComposer(true)
                         }
                     }
                     self.menuGroup {
@@ -241,6 +239,6 @@ private struct MyPlaceholderView: View {
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeComposer: { container.resolve(ShouldIBuyViewModel.self) }
+        makeComposer: container.makeComposer(comparison:)
     )
 }

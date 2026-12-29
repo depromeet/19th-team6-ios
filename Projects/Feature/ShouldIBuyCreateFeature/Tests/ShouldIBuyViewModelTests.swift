@@ -11,12 +11,61 @@ import ShouldIBuyDomain
 @MainActor
 struct ShouldIBuyViewModelTests {
 
-    private func makeModel(_ actions: Actions) -> ShouldIBuyViewModel {
+    private func makeModel(_ actions: Actions, comparison: Bool = false) -> ShouldIBuyViewModel {
         ShouldIBuyViewModel(
+            comparison: comparison,
             fetchMyGroupsUseCase: actions,
             createShouldIBuyUseCase: actions,
             fetchPreviewUseCase: actions
         )
+    }
+
+    @Test func comparisonRequiresBothPhotoLoadsToFinish() async {
+        let model = self.makeModel(Actions(), comparison: true)
+        guard case let .comparison(a, b) = model.draft.products else {
+            Issue.record("비교 상품이 필요합니다")
+            return
+        }
+        model.updateTitle("질문")
+        model.updateContent("본문")
+        model.selectDeadline(.oneDay)
+        await model.loadIfNeeded()
+        let audience = VoteAudience(community: true)
+        #expect(audience.toggling(groupID: 1).community)
+        model.selectVisibility(audience)
+        #expect(model.visibilityTitle == "커뮤니티")
+        for product in [a, b] {
+            product.updatePrice("1,000원")
+            product.addPhotos([Data([1])])
+            product.isLoadingPhotos = true
+        }
+        a.isLoadingPhotos = false
+        #expect(!model.canPublish)
+        #expect(await model.publish() == false)
+        #expect(model.draft.visibility == audience)
+        b.isLoadingPhotos = false
+        #expect(model.canPublish)
+    }
+
+    @Test func pastedProductDetails() {
+        let product = ProductDraft()
+        product.updatePrice("1,000 원")
+        product.updatePrice("1,000~2,000원")
+        #expect(product.price == 1000)
+        let link = "https://link.coupang.com/a/abc"
+        #expect(ProductDraft.parseLink("헤드폰 \(link) 이거 어때")?.absoluteString == link)
+        #expect(ProductDraft.parseLink("example.com")?.scheme == "https")
+        #expect(ProductDraft.parseLink("ftp://example.com") == nil)
+    }
+
+    @Test func insertionPreservesEndOfContent() {
+        let model = self.makeModel(Actions())
+        let start = String(repeating: "가", count: 198)
+        model.updateContent(start + "끝")
+        model.updateContent(start + "👍🏻추가끝")
+        #expect(model.draft.content == start + "👍🏻끝")
+        model.updateContent("앞" + model.draft.content)
+        #expect(model.draft.content == start + "👍🏻끝")
     }
 
     @Test func sharedGroupRequest() async {

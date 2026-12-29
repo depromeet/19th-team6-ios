@@ -98,11 +98,6 @@ extension DIContainer {
             )
         }
 
-        self.register(ShouldIBuyViewModel.self) { container in
-            ShouldIBuyViewModel(fetchMyGroupsUseCase: container.resolve((any FetchMyGroupsUseCase).self),
-                                createShouldIBuyUseCase: container.resolve((any CreateShouldIBuyUseCase).self),
-                                fetchPreviewUseCase: container.resolve((any FetchProductPreviewUseCase).self))
-        }
         self.register(GroupHomeViewModel.self) { container in
             GroupHomeViewModel(
                 observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
@@ -118,5 +113,17 @@ extension DIContainer {
                 }
             )
         }
+    }
+}
+
+extension DIContainer {
+
+    func makeComposer(comparison: Bool) -> ShouldIBuyViewModel {
+        ShouldIBuyViewModel(
+            comparison: comparison,
+            fetchMyGroupsUseCase: self.resolve((any FetchMyGroupsUseCase).self),
+            createShouldIBuyUseCase: self.resolve((any CreateShouldIBuyUseCase).self),
+            fetchPreviewUseCase: self.resolve((any FetchProductPreviewUseCase).self)
+        )
     }
 }

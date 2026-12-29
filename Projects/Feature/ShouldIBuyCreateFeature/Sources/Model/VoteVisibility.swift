@@ -9,6 +9,6 @@ extension VoteAudience {
         if !ids.insert(groupID).inserted {
             ids.remove(groupID)
         }
-        return Self(ids: ids)
+        return Self(ids: ids, community: self.community)
     }
 }

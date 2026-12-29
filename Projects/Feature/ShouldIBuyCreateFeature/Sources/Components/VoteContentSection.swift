@@ -31,7 +31,7 @@ struct VoteContentSection: View {
                     if self.editingContent != value { self.editingContent = value }
                 }
                 .onChange(of: self.editingContent) { _, value in
-                    let limited = VoteCreatePolicy.limitedContent(value)
+                    let limited = VoteCreatePolicy.limitedContent(value, previous: self.content)
                     if value != limited { self.editingContent = limited }
                     if self.content != limited { self.content = limited }
                 }
