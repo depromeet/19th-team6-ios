@@ -68,6 +68,23 @@ struct ShouldIBuyViewModelTests {
         #expect(model.draft.content == start + "👍🏻끝")
     }
 
+    @Test func inputLimitsPreservePreviousValues() {
+        let model = self.makeModel(Actions())
+        let product = ProductDraft()
+        let original = String(repeating: "가", count: 29) + "끝"
+        model.updateTitle(original)
+        model.updateTitle("앞" + original)
+        product.updateName(original)
+        product.updateName("앞" + original)
+        #expect(model.draft.title == original)
+        #expect(product.name == original)
+        product.updatePrice("99999999")
+        product.updatePrice("100000000")
+        #expect(product.price == 99_999_999)
+        product.addPhotos(Array(repeating: Data([1]), count: 4))
+        #expect(product.photos.count == 3)
+    }
+
     @Test func sharedGroupRequest() async {
         let actions = Actions()
         let model = self.makeModel(actions)

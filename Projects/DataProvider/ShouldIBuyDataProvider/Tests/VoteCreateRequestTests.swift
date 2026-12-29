@@ -82,9 +82,9 @@ struct VoteCreateRequestTests {
     }
 
     @Test func rejectsInvalidProductsAndAudience() throws {
-        #expect(VoteSubmission.Product(photos: [], name: nil, price: 100_000_000, link: nil) == nil)
-        #expect(VoteSubmission
-            .Product(photos: Array(repeating: Data([1]), count: 4), name: nil, price: 1, link: nil) == nil)
+        #expect(VoteSubmission.Product(photos: [], name: nil, price: 0, link: nil) == nil)
+        let url = try #require(URL(string: "HTTPS://example.com"))
+        #expect(VoteSubmission.Product(photos: [], name: nil, price: 1, link: url) != nil)
         let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
         #expect(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                audience: VoteAudience(), duration: .week) == nil)

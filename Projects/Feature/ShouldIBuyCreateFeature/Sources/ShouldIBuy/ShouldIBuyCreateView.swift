@@ -260,8 +260,8 @@ private enum Layout {
                 a.updatePrice("159000")
                 b.updatePrice("189000")
                 if names {
-                    a.name = "스튜디오 무선 헤드폰 블랙"
-                    b.name = "에어 무선 헤드폰 화이트"
+                    a.updateName("스튜디오 무선 헤드폰 블랙")
+                    b.updateName("에어 무선 헤드폰 화이트")
                 }
             }
             return ShouldIBuyCreateView(viewModel: model)
