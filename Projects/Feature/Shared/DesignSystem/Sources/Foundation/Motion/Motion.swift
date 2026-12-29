@@ -92,6 +92,9 @@ extension Motion {
 
     /// 토스트가 사라지는 데 걸리는 시간. `toastOut`의 길이와 같다.
     static let toastOutDuration: Duration = .milliseconds(250)
+
+    /// 자리 표시 위로 빛이 한 번 지나가는 시간(초). Figma에 없는 값이다.
+    static let shimmerDuration: TimeInterval = 1.5
 }
 
 // MARK: - MotionModifier
