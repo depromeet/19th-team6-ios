@@ -73,6 +73,8 @@ extension ShouldIBuySummaryResponse {
 /// 글에 올라온 상품. 쓰는 필드만 읽는다.
 struct ShouldIBuyProductResponse: Decodable, Sendable {
 
+    let name: String?
+
     /// 상품 ID.
     let id: Int64
 
@@ -161,6 +163,6 @@ private extension ShouldIBuyProductResponse {
 
     /// 투표에 올라온 상품으로 바꾼다.
     func toDomain() -> Vote.Product {
-        Vote.Product(id: self.id, price: self.price, imageURLs: self.imageUrls, link: self.linkUrl)
+        Vote.Product(id: self.id, name: self.name, price: self.price, imageURLs: self.imageUrls, link: self.linkUrl)
     }
 }

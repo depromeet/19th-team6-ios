@@ -195,7 +195,7 @@ extension InMemoryShouldIBuyRepository: VoteCreationRepository {
     /// 데모에서는 사진을 업로드하지 않고 등록 결과를 기존 구독에 전달한다.
     public func create(_ submission: VoteSubmission) async throws {
         func product(_ input: VoteSubmission.Product, id: Int64) -> Vote.Product {
-            Vote.Product(id: id, price: input.price, imageURLs: [], link: input.link)
+            Vote.Product(id: id, name: input.name, price: input.price, imageURLs: [], link: input.link)
         }
 
         let kind: Vote.Kind = switch submission.products {
