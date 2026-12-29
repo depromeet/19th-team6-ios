@@ -106,12 +106,12 @@ public struct ShouldIBuyCreateView: View {
             )
             switch self.viewModel.draft.products {
             case let .single(product):
-                self.productSection(product)
+                self.productSection(product, label: nil)
             case let .comparison(a, b):
-                self.productSection(a)
+                self.productSection(a, label: "A")
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("상품 A")
-                self.productSection(b)
+                self.productSection(b, label: "B")
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("상품 B")
             }
@@ -129,8 +129,8 @@ public struct ShouldIBuyCreateView: View {
     }
 
     /// 각 상품이 자신의 링크 시트와 사진 선택 상태를 갖는다.
-    private func productSection(_ product: ProductDraft) -> some View {
-        ProductInputView(product: product) {
+    private func productSection(_ product: ProductDraft, label: String?) -> some View {
+        ProductInputView(product: product, label: label) {
             self.editing = false
             return self.viewModel.makeLinkEditor(product)
         }

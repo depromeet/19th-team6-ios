@@ -8,6 +8,7 @@ struct ProductInputView: View {
 
     /// 다른 상품의 편집 상태와 섞이지 않는 입력값이다.
     @Bindable var product: ProductDraft
+    let label: String?
     /// 선택한 상품의 링크를 편집할 때만 생성한다.
     let makeEditor: () -> ProductLinkViewModel
     /// 취소하면 임시 주소를 폐기한다.
@@ -23,7 +24,8 @@ struct ProductInputView: View {
                 photos: self.product.photos,
                 onAdd: self.product.addPhotos,
                 onRemove: self.product.removePhoto,
-                isLoading: self.$product.isLoadingPhotos
+                isLoading: self.$product.isLoadingPhotos,
+                label: self.label
             )
             TextField("", text: self.$product.name)
                 .typography(.body3, weight: .medium)
