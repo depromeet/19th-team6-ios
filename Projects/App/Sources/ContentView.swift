@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var toasts: [ToastItem] = []
 
     @State private var composer: ShouldIBuyViewModel?
+    @State private var didPublishVote = false
 
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
@@ -37,7 +38,7 @@ struct ContentView: View {
     let groupHomeViewModel: GroupHomeViewModel
 
     /// 새 글마다 별도 작성 상태를 만든다.
-    let makeComposer: () -> ShouldIBuyViewModel
+    let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     var body: some View {
         TabView(selection: self.$selectedTab) {
@@ -50,7 +51,7 @@ struct ContentView: View {
             Tab(value: AppTab.group) {
                 self.tabContent {
                     GroupHomeView(viewModel: self.groupHomeViewModel, openChatEntry: { self.showingChatEntry = true }) {
-                        self.composer = self.makeComposer()
+                        self.composer = self.makeComposer(false)
                     }
                 }
             } label: {
@@ -76,8 +77,14 @@ struct ContentView: View {
                 self.floatingMenu
             }
         }
-        .fullScreenCover(item: self.$composer) { model in
-            ShouldIBuyCreateView(viewModel: model)
+        .fullScreenCover(item: self.$composer, onDismiss: {
+            guard self.didPublishVote else { return }
+            self.didPublishVote = false
+            self.showToast("살까말까를 올렸어요")
+        }) { model in
+            ShouldIBuyCreateView(viewModel: model) {
+                self.didPublishVote = true
+            }
         }
         .chatEntry(
             isPresented: self.$showingChatEntry,
@@ -114,12 +121,10 @@ struct ContentView: View {
                 VStack(spacing: .s8) {
                     self.menuGroup {
                         self.menuRow("살까말까 물어보기", icon: .fabSalkka) {
-                            self.composer = self.makeComposer()
+                            self.composer = self.makeComposer(false)
                         }
                         self.menuRow("뭐살까 물어보기", icon: .fabShopping) {
-                            let composer = self.makeComposer()
-                            composer.startComparison()
-                            self.composer = composer
+                            self.composer = self.makeComposer(true)
                         }
                     }
                     self.menuGroup {
@@ -260,6 +265,6 @@ private struct MyPlaceholderView: View {
         createGroupUseCase: container.resolve((any CreateGroupUseCase).self),
         joinGroupUseCase: container.resolve((any JoinGroupUseCase).self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeComposer: { container.resolve(ShouldIBuyViewModel.self) }
+        makeComposer: container.makeComposer(comparison:)
     )
 }

@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 
+import DataProviderUtils
 import Network
 import ShouldIBuyDomain
 
@@ -108,9 +109,29 @@ extension RemoteShouldIBuyRepository: ShouldIBuyRepository {
 
 extension RemoteShouldIBuyRepository: VoteCreationRepository {
 
+    static func makeRequest(
+        _ submission: VoteSubmission,
+        upload: ([Data]) async throws -> [URL]
+    ) async throws -> VoteCreateRequest {
+        guard submission.audience.ids.allSatisfy({ $0 > 0 }) else {
+            throw VoteCreationError.membershipChanged
+        }
+        let items: [VoteSubmission.Product] = switch submission.products {
+        case let .single(item): [item]
+        case let .comparison(a, b): [a, b]
+        }
+        var products: [VoteCreateRequest.Product] = []
+        for item in items {
+            try Task.checkCancellation()
+            let urls = item.photos.isEmpty ? [] : try await upload(item.photos)
+            products.append(.init(name: item.name, price: item.price, linkUrl: item.link, imageUrls: urls))
+        }
+        return VoteCreateRequest(submission, products: products)
+    }
+
     public func create(_ submission: VoteSubmission) async throws {
         let uploader = PresignedImageUploader(client: self.client)
-        let request = try await VoteCreateRequest(submission) { photos in
+        let request = try await Self.makeRequest(submission) { photos in
             try await uploader.upload(photos, purpose: .vote)
         }
         try Task.checkCancellation()
@@ -131,9 +152,10 @@ extension RemoteShouldIBuyRepository: VoteCreationRepository {
             throw VoteCreationError.confirmationUnavailable
         }
 
+        guard let summaries = self.subject.value else { return }
         let id = summary.shouldIBuy.id
         self.pendingIDs.insert(id)
-        let rest = (self.subject.value ?? []).filter { $0.shouldIBuy.id != id }
+        let rest = summaries.filter { $0.shouldIBuy.id != id }
         self.subject.send([summary] + rest)
     }
 

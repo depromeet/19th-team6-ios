@@ -16,6 +16,7 @@ struct PhotoPickerView: View {
     let onRemove: (Int) -> Void
     /// 사진을 가져오는 동안 등록을 막는다.
     @Binding var isLoading: Bool
+    let label: String?
     /// 사진첩에서 방금 고른 항목이다.
     @State private var selection: [PhotosPickerItem] = []
     /// 일부 사진을 읽지 못하면 안내한다.
@@ -82,7 +83,7 @@ struct PhotoPickerView: View {
         .scrollIndicators(.hidden)
         .disabled(self.isLoading)
         .fullScreenCover(item: self.$preview) { page in
-            AttachmentViewer(photos: self.photos, index: page.index)
+            AttachmentViewer(photos: self.photos, label: self.label, index: page.index)
         }
         .task(id: self.selection) {
             guard !self.selection.isEmpty else {
@@ -137,7 +138,7 @@ private struct AttachmentViewer: View {
 
     /// 작성 중인 사진 순서를 유지한다.
     let photos: [Data]
-    /// 상단 글자와 하단 점이 같은 페이지를 가리킨다.
+    let label: String?
     @State var index: Int
     /// 입력 상태를 유지한 채 작성 화면으로 복귀한다.
     @Environment(\.dismiss) private var dismiss
@@ -154,10 +155,10 @@ private struct AttachmentViewer: View {
         .accessibilityAction(.escape) { self.dismiss() }
     }
 
-    /// 사진 순서를 A부터 표시한다.
+    /// 비교 투표에서는 사진을 넘겨도 상품 표시를 유지한다.
     private var header: some View {
         ZStack(alignment: .leading) {
-            Text(String("ABC".dropFirst(self.index).prefix(1)))
+            Text(self.label ?? "")
                 .typography(.body2, weight: .semibold)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)

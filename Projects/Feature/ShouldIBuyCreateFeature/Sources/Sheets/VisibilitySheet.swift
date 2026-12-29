@@ -6,7 +6,7 @@ import ShouldIBuyDomain
 
 // MARK: - VisibilitySheet
 
-/// 공개할 그룹을 고른다.
+/// 투표 공개 범위를 고른다.
 struct VisibilitySheet: View {
 
     /// 사용자가 가입한 그룹이다.
@@ -50,9 +50,9 @@ struct VisibilitySheet: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.viewportHeight = $0 }
                     .scrollBounceBehavior(.basedOnSize)
                     .layoutPriority(-1)
-                } else {
-                    Text("투표를 올리려면 먼저 그룹에 참여해주세요.")
                 }
+                Toggle("커뮤니티에도 올리기", isOn: self.$selection.community)
+                    .tint(.brand500)
             }
             .layoutPriority(-1)
             Button("선택하기") {
