@@ -45,7 +45,7 @@ public struct DSSheetHeader: View {
 
 // MARK: - DSFittedSheetModifier
 
-/// 시트 높이를 내용 높이에 맞추고 흰 배경과 둥근 모서리를 입힌다.
+/// 시트 높이를 내용 높이에 맞추고 흰 배경과 둥근 모서리를 입힌다. 내용이 남은 자리보다 크면 스크롤된다.
 private struct DSFittedSheetModifier: ViewModifier {
 
     /// 위쪽 손잡이를 보일지.
@@ -55,17 +55,19 @@ private struct DSFittedSheetModifier: ViewModifier {
     @State private var contentHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
-            } action: { height in
-                self.contentHeight = height
-            }
-            .presentationDetents(self.contentHeight > 0 ? [.height(self.contentHeight)] : [.medium])
-            .presentationBackground(Color.bgWt)
-            .presentationCornerRadius(Radius.r24.rawValue)
-            .presentationDragIndicator(self.showsDragIndicator ? .visible : .hidden)
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    self.contentHeight = height
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents(self.contentHeight > 0 ? [.height(self.contentHeight)] : [.medium])
+        .presentationBackground(Color.bgWt)
+        .presentationCornerRadius(Radius.r24.rawValue)
+        .presentationDragIndicator(self.showsDragIndicator ? .visible : .hidden)
     }
 }
 
@@ -74,6 +76,7 @@ private struct DSFittedSheetModifier: ViewModifier {
 public extension View {
 
     /// `.sheet` 안쪽 내용에 붙여 시트 높이를 내용에 맞추고 흰 배경과 둥근 모서리를 입힌다.
+    /// 키보드가 올라와 내용이 다 들어가지 않으면 스크롤된다.
     ///
     /// ```swift
     /// .sheet(isPresented: $isPresented) {
