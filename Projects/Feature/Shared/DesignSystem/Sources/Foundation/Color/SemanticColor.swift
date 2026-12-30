@@ -7,7 +7,7 @@ public extension ShapeStyle where Self == Color {
 
     // MARK: - text_icon
 
-    /// `text_icon/primary_bk` #121212. 기본 글자·아이콘.
+    /// `text_icon/primary_bk` #171717. 기본 글자·아이콘.
     static var textIconPrimaryBk: Color { Primitive.gray900 }
 
     /// `text_icon/primary_wt` #FFFFFF. 진한 배경 위 글자·아이콘.
@@ -19,11 +19,11 @@ public extension ShapeStyle where Self == Color {
     /// `text_icon/tertiary` #AAAAAA. 비활성·안내 글자, 화살표 아이콘.
     static var textIconTertiary: Color { Primitive.gray400 }
 
-    /// `text_icon/danger` #C5313D. 위험·반대 글자·아이콘.
+    /// `text_icon/danger` #D91F2B. 위험·반대 글자·아이콘.
     static var textIconDanger: Color { Primitive.statusRed500 }
 
-    /// `text_icon/warning` #E8BD45. 주의 글자.
-    static var textIconWarning: Color { Primitive.statusYellow500 }
+    /// `text_icon/warning` #BE8D01. 주의 글자.
+    static var textIconWarning: Color { Primitive.statusYellow600 }
 
     // MARK: - bg
 
@@ -42,16 +42,16 @@ public extension ShapeStyle where Self == Color {
     /// `bg/disabled` #CCCCCC. 비활성 배경, 꺼진 스위치 트랙.
     static var bgDisabled: Color { Primitive.gray300 }
 
-    /// `bg/bk` #121212. 진한 배경.
+    /// `bg/bk` #171717. 진한 배경.
     static var bgBk: Color { Primitive.gray900 }
 
-    /// `bg/danger_subtle` #FBF0F1. 옅은 위험 배경.
+    /// `bg/danger_subtle` #FEF5F4. 옅은 위험 배경.
     static var bgDangerSubtle: Color { Primitive.statusRed50 }
 
-    /// `bg/danger` #C5313D. 삭제처럼 되돌릴 수 없는 동작의 배경, 안 샀어요 표시.
+    /// `bg/danger` #D91F2B. 삭제처럼 되돌릴 수 없는 동작의 배경, 안 샀어요 표시.
     static var bgDanger: Color { Primitive.statusRed500 }
 
-    /// `bg/warning` #E8BD45. 주의 배경.
+    /// `bg/warning` #FFBF1A. 주의 배경.
     static var bgWarning: Color { Primitive.statusYellow500 }
 
     // MARK: - border
@@ -70,24 +70,24 @@ public extension ShapeStyle where Self == Color {
 
     // MARK: - brand
 
-    /// `brand/50` #F2F9F6.
+    /// `brand/50` #F3FAF3.
     static var brand50: Color { Primitive.brand50 }
 
-    /// `brand/100` #E7F9F0.
+    /// `brand/100` #E4F5E3.
     static var brand100: Color { Primitive.brand100 }
 
-    /// `brand/200` #CFF1E1.
+    /// `brand/200` #C4ECC3.
     static var brand200: Color { Primitive.brand200 }
 
-    /// `brand/500` #4DA984. 주요 동작.
+    /// `brand/500` #2FBC3C. 주요 동작.
     static var brand500: Color { Primitive.brand500 }
 
-    /// `brand/600` #389176. 주요 동작 눌림, 활성 글자.
+    /// `brand/600` #0B8C20. 주요 동작 눌림, 활성 글자.
     static var brand600: Color { Primitive.brand600 }
 
-    /// `brand/700` #267968. 진한 강조.
+    /// `brand/700` #037016. 진한 강조.
     static var brand700: Color { Primitive.brand700 }
 
-    /// `brand/800` #18625A.
+    /// `brand/800` #02550E.
     static var brand800: Color { Primitive.brand800 }
 }

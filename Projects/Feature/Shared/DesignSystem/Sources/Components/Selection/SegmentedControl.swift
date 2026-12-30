@@ -25,7 +25,7 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         /// 흰 선택 표시 + 검은 글자.
         case neutral
 
-        /// 브랜드 색 선택 표시 + 흰 글자. 글자가 짧아도 칸이 좁아지지 않게 최소 폭을 둔다.
+        /// 검은 선택 표시 + 흰 글자. Figma 이름은 Brand지만 브랜드 색이 아니다. 글자가 짧아도 칸이 좁아지지 않게 최소 폭을 둔다.
         case brand
     }
 
@@ -128,7 +128,7 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
     private var thumb: some View {
         if let frame = segmentFrames[selection] {
             Capsule()
-                .fill(self.style == .brand ? Color.brand600 : Color.bgWt)
+                .fill(self.style == .brand ? Color.bgBk : Color.bgWt)
                 .shadow(color: .black.opacity(self.style == .brand ? 0 : 0.08), radius: 2, y: 1)
                 .frame(width: frame.width, height: frame.height)
                 .offset(x: frame.minX, y: frame.minY)

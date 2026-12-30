@@ -97,7 +97,7 @@ public struct GlassAddButton: View {
             in: .circle,
             tint: self.tint,
             isInteractive: true,
-            fallbackBackground: self.tint ?? .brand500
+            fallbackBackground: self.tint ?? .brand600
         )
     }
 }

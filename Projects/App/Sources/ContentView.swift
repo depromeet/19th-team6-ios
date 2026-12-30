@@ -158,7 +158,7 @@ struct ContentView: View {
                     .scaleEffect(self.isMenuOpen ? 1.21 : 1)
                     .foregroundStyle(self.isMenuOpen ? Color.brand500 : Color.textIconPrimaryWt)
                     .frame(width: GlassAddButton.diameter, height: GlassAddButton.diameter)
-                    .background(self.isMenuOpen ? Color.brand100 : Color.brand500, in: Circle())
+                    .background(self.isMenuOpen ? Color.brand100 : Color.brand600, in: Circle())
                     .contentShape(Circle())
                     .shadow(color: .black.opacity(0.08), radius: 2, y: 4)
             }
