@@ -18,6 +18,9 @@ public actor PublishingShouldIBuyRepository {
     /// 살까말까를 가져오고 저장하는 곳. 서버일 수도, Mock일 수도 있다.
     private let dataSource: any ShouldIBuyDataSource
 
+    /// 글마다 투표나 취소가 성공한 횟수. 조회를 시작할 때와 도착했을 때를 비교해, 그 사이 투표가 있었는지 안다.
+    private var voteCounts: [ShouldIBuy.ID: Int] = [:]
+
     /// 목록을 받지 않은 채로 시작한다.
     public init(dataSource: any ShouldIBuyDataSource) {
         self.dataSource = dataSource
@@ -33,6 +36,27 @@ public actor PublishingShouldIBuyRepository {
 
         summaries[index] = summary
         self.summaries.send(summaries)
+    }
+
+    /// 투표나 취소가 성공한 글을 반영하고, 투표 횟수를 올린다.
+    private func replaceVoted(_ summary: ShouldIBuySummary) {
+        self.voteCounts[summary.shouldIBuy.id, default: 0] += 1
+        self.replace(summary)
+    }
+
+    /// 조회하는 사이에 투표가 있었으면, 받은 글에서 내 투표만 들고 있던 것으로 바꿔 돌려준다. 없었으면 받은 글 그대로다.
+    /// 투표 전에 처리된 조회 응답이 늦게 도착해, 방금 한 투표를 옛 값으로 덮지 않게 한다.
+    private func keepingMyChoice(
+        in received: ShouldIBuySummary,
+        since startCounts: [ShouldIBuy.ID: Int]
+    ) -> ShouldIBuySummary {
+        let id = received.shouldIBuy.id
+        let hasVoted = self.voteCounts[id] != startCounts[id]
+        guard hasVoted, let held = self.summaries.value?.first(where: { $0.shouldIBuy.id == id }) else {
+            return received
+        }
+
+        return received.changingMyChoice(to: held.myChoice)
     }
 }
 
@@ -52,8 +76,10 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     public func loadSummaries() async throws {
+        let startCounts = self.voteCounts
         let summaries = try await self.dataSource.fetchSummaries()
-        self.summaries.send(Self.merge(summaries, current: self.summaries.value ?? [], pending: &self.pendingIDs))
+        let received = summaries.map { self.keepingMyChoice(in: $0, since: startCounts) }
+        self.summaries.send(Self.merge(received, current: self.summaries.value ?? [], pending: &self.pendingIDs))
     }
 
     /// 마감한 글도 내보낸다. 받아 둔 목록에 없는 글이면 내보내지 않는다.
@@ -66,15 +92,17 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        try await self.replace(self.dataSource.fetchSummary(id: id))
+        let startCounts = self.voteCounts
+        let summary = try await self.dataSource.fetchSummary(id: id)
+        self.replace(self.keepingMyChoice(in: summary, since: startCounts))
     }
 
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
-        try await self.replace(self.dataSource.vote(id: id, choice: choice))
+        try await self.replaceVoted(self.dataSource.vote(id: id, choice: choice))
     }
 
     public func cancelVote(id: ShouldIBuy.ID) async throws {
-        try await self.replace(self.dataSource.cancelVote(id: id))
+        try await self.replaceVoted(self.dataSource.cancelVote(id: id))
     }
 
     public func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws {
