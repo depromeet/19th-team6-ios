@@ -30,8 +30,9 @@ struct HomeCalendarCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: .s16) {
+        VStack(spacing: .s8) {
             self.header
+                .padding(.bottom, .s4)
 
             VStack(spacing: .s8) {
                 HStack(spacing: 0) {
@@ -57,10 +58,11 @@ struct HomeCalendarCard: View {
                     self.isExpanded.toggle()
                 }
             } label: {
-                IconView(.chevronDown, size: .s20)
+                IconView(.chevronFlatDown, size: .s24)
                     .foregroundStyle(.textIconTertiary)
                     .rotationEffect(.degrees(self.isExpanded ? Layout.expandedChevronRotation : 0))
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, .s4)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.dsPlain)
@@ -73,9 +75,12 @@ struct HomeCalendarCard: View {
             }
         }
         .padding(.horizontal, .s16)
-        .padding(.top, .s20)
-        .padding(.bottom, .s12)
-        .background(RoundedRectangle(cornerRadius: .r20).fill(.bgWt))
+        .padding(.top, .s16)
+        .background {
+            RoundedRectangle(cornerRadius: .r20)
+                .fill(.bgWt)
+                .shadow(color: .black.opacity(0.04), radius: 8, y: 4)
+        }
         .sheet(isPresented: self.$isMonthPickerPresented) {
             self.monthPicker
         }
@@ -88,9 +93,9 @@ struct HomeCalendarCard: View {
         } label: {
             HStack(spacing: .s4) {
                 Text("\(String(self.viewModel.displayedMonth.year)). \(self.viewModel.displayedMonth.month)")
-                    .typography(.body1, weight: .semibold)
+                    .typography(.body3, weight: .semibold)
 
-                IconView(.chevronDown, size: .s20)
+                IconView(.chevronDown, size: .s18)
             }
             .foregroundStyle(.textIconPrimaryBk)
         }
@@ -121,7 +126,7 @@ struct HomeCalendarCard: View {
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: self.$scrolledWeekStart)
-        .defaultScrollAnchor(.trailing)
+        .defaultScrollAnchor(.trailing, for: .initialOffset)
         // 손으로 넘긴 스크롤이 멈췄을 때만 옮긴다. 페이저가 처음 나타날 때의 멈춤은 무시한다.
         .onScrollPhaseChange { oldPhase, newPhase in
             self.isScrolling = newPhase != .idle
