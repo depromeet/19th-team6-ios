@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - VoteCreatePolicy
@@ -14,15 +15,6 @@ enum VoteCreatePolicy {
     static let linkLimit = 500
     static let photoLimit = 3
     static let contentLimit = 200
-
-    /// 변경되지 않은 앞뒤 문자를 보존하고 새로 입력한 부분만 줄인다.
-    static func limited(_ value: String, previous: String, limit: Int) -> String {
-        guard value.count > limit else { return value }
-        let prefixCount = zip(previous, value).prefix { $0 == $1 }.count
-        let tail = previous.dropFirst(prefixCount).reversed()
-        let suffixCount = zip(tail, value.reversed()).prefix { $0 == $1 }.count
-        return String(value.prefix(limit - suffixCount)) + value.suffix(suffixCount)
-    }
 }
 
 // MARK: - ProductDraft
@@ -76,7 +68,7 @@ extension ProductDraft {
     }
 
     func updateName(_ value: String) {
-        self.name = VoteCreatePolicy.limited(value, previous: self.name, limit: VoteCreatePolicy.productNameLimit)
+        self.name = TextInputLimit.apply(value, previous: self.name, limit: VoteCreatePolicy.productNameLimit)
     }
 
     /// 숫자를 모두 지우면 미입력 상태로 돌아간다.

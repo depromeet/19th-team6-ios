@@ -32,6 +32,7 @@ extension DIContainer {
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = RemoteGroupRepository(client: client)
+        let entryRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = PublishingShouldIBuyRepository(
             dataSource: RemoteShouldIBuyDataSource(client: client)
         )
@@ -42,6 +43,7 @@ extension DIContainer {
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
+        self.register((any GroupEntryRepository).self) { _ in entryRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
@@ -49,6 +51,14 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
+        self.register((any CreateGroupUseCase).self) { container in
+            CreateGroupUseCaseImpl(repository: container.resolve((any GroupEntryRepository).self))
+        }
+
+        self.register((any JoinGroupUseCase).self) { container in
+            JoinGroupUseCaseImpl(repository: container.resolve((any GroupEntryRepository).self))
+        }
+
         self.register((any FetchMyGroupsUseCase).self) { container in
             FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
         }
@@ -147,6 +157,12 @@ extension DIContainer {
                 observeVotingSummariesUseCase: container.resolve((any ObserveVotingSummariesUseCase).self),
                 loadVotingSummariesUseCase: container.resolve((any LoadVotingSummariesUseCase).self),
                 voteUseCase: container.resolve((any VoteUseCase).self),
+                makeCreateChatViewModel: {
+                    CreateChatViewModel(createGroupUseCase: container.resolve((any CreateGroupUseCase).self))
+                },
+                makeJoinChatViewModel: {
+                    JoinChatViewModel(joinGroupUseCase: container.resolve((any JoinGroupUseCase).self))
+                },
                 makeShouldIBuyDetailViewModel: { id in
                     ShouldIBuyDetailViewModel(
                         id: id,

@@ -76,7 +76,7 @@ extension ShouldIBuyViewModel {
 
     /// 제목 입력을 반영한다.
     func updateTitle(_ value: String) {
-        self.draft.title = VoteCreatePolicy.limited(
+        self.draft.title = TextInputLimit.apply(
             value,
             previous: self.draft.title,
             limit: VoteCreatePolicy.titleLimit
@@ -85,7 +85,7 @@ extension ShouldIBuyViewModel {
 
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
     func updateContent(_ value: String) {
-        self.draft.content = VoteCreatePolicy.limited(
+        self.draft.content = TextInputLimit.apply(
             value, previous: self.draft.content, limit: VoteCreatePolicy.contentLimit
         )
     }

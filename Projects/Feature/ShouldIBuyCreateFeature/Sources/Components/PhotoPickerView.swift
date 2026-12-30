@@ -2,6 +2,7 @@ import PhotosUI
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 
 // MARK: - PhotoPickerView
 
@@ -94,7 +95,8 @@ struct PhotoPickerView: View {
             var result: [Data] = []
             for item in self.selection {
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let photo = await Self.resize(data) { result.append(photo) }
+                   let photo = await PhotoThumbnail
+                    .jpeg(from: data, maximumPixelSize: 1600, quality: 0.85) { result.append(photo) }
             }
             guard !Task.isCancelled else {
                 return
@@ -104,20 +106,6 @@ struct PhotoPickerView: View {
             self.selection = []
         }
         .alert("일부 사진을 불러오지 못했어요", isPresented: self.$failed) { Button("확인") {} }
-    }
-
-    /// 원본을 전부 디코딩하지 않고 회전 방향을 반영한 축소본을 만든다.
-    private nonisolated static func resize(_ data: Data) async -> Data? {
-        await Task.detached(priority: .userInitiated) {
-            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                            kCGImageSourceCreateThumbnailWithTransform: true,
-                                            kCGImageSourceThumbnailMaxPixelSize: 1600]
-            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-                return nil
-            }
-            return UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
-        }.value
     }
 }
 

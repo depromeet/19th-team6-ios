@@ -10,6 +10,7 @@ import ShouldIBuyFeature
 /// 그룹 홈 화면. 투표 중인 살까말까를 그룹 글과 내 고민으로 나눠 보여 준다.
 public struct GroupHomeView: View {
 
+    @State private var showingChatEntry = false
     @Environment(\.showToast) private var showToast
     private let onCreate: () -> Void
 
@@ -47,6 +48,11 @@ public struct GroupHomeView: View {
                 }
             }
         }
+        .chatEntry(
+            isPresented: self.$showingChatEntry,
+            makeCreate: self.viewModel.makeCreateChatViewModel,
+            makeJoin: self.viewModel.makeJoinChatViewModel
+        )
     }
 
     /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
@@ -64,7 +70,7 @@ public struct GroupHomeView: View {
     /// 위에 고정된 영역. 맨 위 줄과 그룹 / 내 고민 탭이다.
     private var topBar: some View {
         VStack(spacing: 0) {
-            GroupHomeHeaderView()
+            GroupHomeHeaderView { self.showingChatEntry = true }
             FilterTabs(selection: self.selectedTab, options: ShouldIBuyTab.allCases, title: self.tabTitle)
         }
         .background(.bgWt)

@@ -51,6 +51,9 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let voteUseCase: any VoteUseCase
 
+    let makeCreateChatViewModel: @MainActor () -> CreateChatViewModel
+    let makeJoinChatViewModel: @MainActor () -> JoinChatViewModel
+
     /// 식별자로 상세 ViewModel을 만드는 클로저.
     private let makeShouldIBuyDetailViewModel: @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel
 
@@ -59,11 +62,15 @@ public final class GroupHomeViewModel {
         observeVotingSummariesUseCase: any ObserveVotingSummariesUseCase,
         loadVotingSummariesUseCase: any LoadVotingSummariesUseCase,
         voteUseCase: any VoteUseCase,
+        makeCreateChatViewModel: @escaping @MainActor () -> CreateChatViewModel,
+        makeJoinChatViewModel: @escaping @MainActor () -> JoinChatViewModel,
         makeShouldIBuyDetailViewModel: @escaping @MainActor (ShouldIBuy.ID) -> ShouldIBuyDetailViewModel
     ) {
         self.observeVotingSummariesUseCase = observeVotingSummariesUseCase
         self.loadVotingSummariesUseCase = loadVotingSummariesUseCase
         self.voteUseCase = voteUseCase
+        self.makeCreateChatViewModel = makeCreateChatViewModel
+        self.makeJoinChatViewModel = makeJoinChatViewModel
         self.makeShouldIBuyDetailViewModel = makeShouldIBuyDetailViewModel
         self.bind()
     }

@@ -4,10 +4,11 @@ import DesignSystem
 
 // MARK: - GroupHomeHeaderView
 
-/// 그룹 홈 맨 위 줄. "살까말까 / 채팅" 글자 탭과 채팅방 추가, 알림 아이콘이 있다. 지금은 모양만 있고 눌리지 않는다.
+/// 그룹 홈 맨 위 줄. "살까말까 / 채팅" 글자 탭과 채팅방 추가, 알림 아이콘이 있다.
 struct GroupHomeHeaderView: View {
 
-    // TODO: 채팅 화면이 생기면 글자 탭으로 화면을 바꾸고, 채팅방 추가와 알림을 버튼으로 바꾼다.
+    let onAddChat: () -> Void
+
     /// 뷰 본문.
     var body: some View {
         HStack(spacing: 0) {
@@ -20,7 +21,10 @@ struct GroupHomeHeaderView: View {
             }
             .typography(.body1, weight: .semibold)
             Spacer(minLength: Space.s12.rawValue)
-            self.icon(.chatPlusFill)
+            Button(action: self.onAddChat) {
+                self.icon(.chatPlusFill).contentShape(Rectangle())
+            }
+            .accessibilityLabel("채팅방 만들기 또는 들어가기")
             self.icon(.bellFill)
                 .overlay(alignment: .topLeading) {
                     self.alarmDot
@@ -67,5 +71,5 @@ private enum Layout {
 }
 
 #Preview {
-    GroupHomeHeaderView()
+    GroupHomeHeaderView {}
 }
