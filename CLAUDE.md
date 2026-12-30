@@ -184,6 +184,11 @@ Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository
 - 새 뷰나 함수를 만들기 전에 DesignSystem과 FeatureUtils에 같은 것이 있는지 본다. 예: `AmountFormat`, `DashedDivider`, `ReceiptShape`.
 - 다른 기능에서도 쓸 만한 뷰는 지금 한 곳에서만 써도 공용 모듈에 둔다. 예: `RemoteImageView`, `PageControl`.
 - DesignSystem 컴포넌트는 기능의 정책을 모른다. 사/사지마를 보일지 A/B를 보일지는 기능 쪽에서 정해서 넘긴다.
+- 피그마 Design System 페이지에 있다고 무조건 DesignSystem 모듈에 넣지 않는다. 그 페이지는 공용 부품만이 아니라 앱의 모든 컴포넌트를 모은 목록이다.
+  - 모양과 값은 어느 모듈에 두든 피그마 컴포넌트를 그대로 따른다.
+  - 둘 곳은 "그 기능을 몰라도 설명되는 부품인가"로 정한다. 그렇다면 DesignSystem, 아니면 그 기능의 Feature에 둔다.
+  - 헷갈리면 기능의 규칙이 바뀔 때 그 코드도 고쳐야 하는지 본다. 고쳐야 하면 Feature다.
+  - 예: 문구와 색만 받는 말풍선(`speech_tooltip`)은 DesignSystem, 목표 달성/초과를 상태로 갖는 날짜 칸(`date_state`)은 LedgerFeature에 둔다.
 - 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다. 작은 아이콘은 누르기 어려워 `IconButton`이 자리는 24로 두고 눌리는 영역만 넓힌다.
 
 ## 뷰 상수
