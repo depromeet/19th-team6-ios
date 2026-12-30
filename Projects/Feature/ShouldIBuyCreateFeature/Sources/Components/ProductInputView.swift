@@ -14,7 +14,6 @@ struct ProductInputView: View {
     /// 취소하면 임시 주소를 폐기한다.
     @State private var editor: ProductLinkViewModel?
 
-    @State private var nameText = ""
     @State private var priceText = ""
 
     /// 금액 행 전체를 눌러 키패드를 연다.
@@ -30,22 +29,17 @@ struct ProductInputView: View {
                 isLoading: self.$product.isLoadingPhotos,
                 label: self.label
             )
-            TextField("", text: self.$nameText)
-                .onChange(of: self.product.name, initial: true) { _, value in
-                    self.nameText = value
+            LimitedVoteTextField(style: .productName, value: self.product.name) { value in
+                self.product.updateName(value)
+                return self.product.name
+            }
+            .frame(height: 24)
+            .background(alignment: .leading) {
+                if self.product.name.isEmpty {
+                    self.placeholder("상품명을 입력해주세요", scale: .body3).allowsHitTesting(false)
                 }
-                .onChange(of: self.nameText) { _, value in
-                    self.product.updateName(value)
-                    if self.product.name != value { self.nameText = self.product.name }
-                }
-                .typography(.body3, weight: .medium)
-                .accessibilityLabel("상품명 (선택)")
-                .background(alignment: .leading) {
-                    if self.product.name.isEmpty {
-                        self.placeholder("상품명을 입력해주세요", scale: .body3).allowsHitTesting(false)
-                    }
-                }
-                .padding(.bottom, .s12).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
+            }
+            .padding(.bottom, .s12).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
             HStack(spacing: 0) {
                 TextField(
                     "0",
