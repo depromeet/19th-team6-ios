@@ -18,6 +18,9 @@ struct ContentView: View {
     /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
 
+    /// 내역추가 화면을 열 때 넘기는 기록할 날짜. 열지 않았으면 `nil`이다.
+    @State private var addTransactionDate: Date?
+
     @State private var composer: ShouldIBuyViewModel?
     @State private var didPublishVote = false
 
@@ -27,44 +30,57 @@ struct ContentView: View {
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
 
+    /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
+    let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
+
     /// 새 글마다 별도 작성 상태를 만든다.
     let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     var body: some View {
-        TabView(selection: self.$selectedTab) {
-            Tab(value: AppTab.ledger) {
-                self.tabContent { LedgerHomeView(viewModel: self.ledgerHomeViewModel) }
-            } label: {
-                self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
-            }
-
-            Tab(value: AppTab.group) {
-                self.tabContent {
-                    GroupHomeView(viewModel: self.groupHomeViewModel) {
-                        self.composer = self.makeComposer(false)
-                    }
+        NavigationStack {
+            TabView(selection: self.$selectedTab) {
+                Tab(value: AppTab.ledger) {
+                    self.tabContent { LedgerHomeView(viewModel: self.ledgerHomeViewModel) }
+                } label: {
+                    self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
                 }
-            } label: {
-                self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
-            }
 
-            Tab(value: AppTab.community) {
-                self.tabContent { CommunityPlaceholderView() }
-            } label: {
-                self.tabLabel("커뮤니티", icon: .chat)
-            }
+                Tab(value: AppTab.group) {
+                    self.tabContent {
+                        GroupHomeView(viewModel: self.groupHomeViewModel) {
+                            self.composer = self.makeComposer(false)
+                        }
+                    }
+                } label: {
+                    self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
+                }
 
-            Tab(value: AppTab.my) {
-                self.tabContent { MyPlaceholderView() }
-            } label: {
-                self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
+                Tab(value: AppTab.community) {
+                    self.tabContent { CommunityPlaceholderView() }
+                } label: {
+                    self.tabLabel("커뮤니티", icon: .chat)
+                }
+
+                Tab(value: AppTab.my) {
+                    self.tabContent { MyPlaceholderView() }
+                } label: {
+                    self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
+                }
             }
-        }
-        .tint(.textIconPrimaryBk)
-        .accessibilityHidden(self.isMenuOpen)
-        .overlay {
-            if self.showsFloatingMenu {
-                self.floatingMenu
+            .tint(.textIconPrimaryBk)
+            .accessibilityHidden(self.isMenuOpen)
+            .overlay {
+                if self.showsFloatingMenu {
+                    self.floatingMenu
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: self.$addTransactionDate) { date in
+                AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
+                    // 기록한 내역이 바로 보이도록 가계부 홈을 그 날짜로 옮긴다.
+                    Task { await self.ledgerHomeViewModel.selectDate(recordDate) }
+                }
+                .toastStack(self.$toasts)
             }
         }
         .fullScreenCover(item: self.$composer, onDismiss: {
@@ -111,7 +127,9 @@ struct ContentView: View {
                         }
                     }
                     self.menuGroup {
-                        self.menuRow("지출 기록하기", icon: .fabReceipt)
+                        self.menuRow("지출 기록하기", icon: .fabReceipt) {
+                            self.startAddingTransaction()
+                        }
                     }
                 }
                 .frame(width: 188)
@@ -175,6 +193,11 @@ struct ContentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.dsPlain)
+    }
+
+    /// 내역추가 화면을 연다. 가계부 탭에서는 보고 있던 날짜로, 다른 탭에서는 오늘로 시작한다.
+    private func startAddingTransaction() {
+        self.addTransactionDate = self.selectedTab == .ledger ? self.ledgerHomeViewModel.selectedDate : Date()
     }
 
     /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.
@@ -246,6 +269,7 @@ private struct MyPlaceholderView: View {
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
+        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
         makeComposer: container.makeComposer(comparison:)
     )
 }

@@ -4,7 +4,7 @@ import Foundation
 
 /// 지출 또는 수입 한 건. 금액은 항상 양수로 들고, 지출인지 수입인지는 `category`의 종류가 정한다.
 /// 고칠 땐 값을 하나씩 바꾸지 않고 새 값으로 통째로 바꾼다.
-public struct Transaction: Identifiable, Sendable {
+public struct Transaction: Identifiable, Equatable, Sendable {
 
     /// 내역을 구분하는 값. 서버가 내역을 저장할 때 발급한다.
     public let id: Int64

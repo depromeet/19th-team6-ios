@@ -87,6 +87,15 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 정보.
     case info = "ui_info"
 
+    /// 정보 (채움).
+    case infoFill = "ui_info_fill"
+
+    /// 나누기 기호.
+    case divide = "ui_divide"
+
+    /// 등호.
+    case equal = "ui_equal"
+
     /// 잠금.
     case lock = "ui_lock"
 
@@ -134,6 +143,18 @@ public enum Icon: String, CaseIterable, Sendable {
 
     /// 카메라 (채움).
     case cameraFill = "ui_camera_fill"
+
+    /// 좋아요 (채움).
+    case likeFill = "ui_like_fill"
+
+    /// 싫어요 (채움).
+    case dislikeFill = "ui_dislike_fill"
+
+    /// 채팅방 만들기 (채움).
+    case chatPlusFill = "ui_chat_plus_fill"
+
+    /// 알림 (채움).
+    case bellFill = "ui_bell_fill"
 
     /// 신고 (색 고정).
     case report = "color_report"

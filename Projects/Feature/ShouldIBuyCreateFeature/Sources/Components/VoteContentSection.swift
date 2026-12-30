@@ -12,14 +12,28 @@ struct VoteContentSection: View {
     /// 글자 수를 세는 본문이다.
     @Binding var content: String
 
+    @State private var editingTitle = ""
+
     /// 입력창의 원문을 따로 관찰해 한도에 도달한 뒤에도 초과 문자를 제거한다.
     @State private var editingContent = ""
 
     /// 본문이 길면 입력 영역 안에서 스크롤한다.
     var body: some View {
         VStack(alignment: .leading, spacing: .s20) {
-            TextField("제목을 입력해주세요", text: self.$title, prompt: Text("제목을 입력해주세요").foregroundColor(.textIconTertiary))
-                .typography(.body2, weight: .semibold)
+            TextField(
+                "제목을 입력해주세요",
+                text: self.$editingTitle,
+                prompt: Text("제목을 입력해주세요").foregroundColor(.textIconTertiary)
+            )
+            .onChange(of: self.title, initial: true) { _, value in
+                self.editingTitle = value
+            }
+            .onChange(of: self.editingTitle) { _, value in
+                let limited = VoteCreatePolicy.limited(value, previous: self.title, limit: VoteCreatePolicy.titleLimit)
+                if value != limited { self.editingTitle = limited }
+                if self.title != limited { self.title = limited }
+            }
+            .typography(.body2, weight: .semibold)
             VStack(alignment: .trailing, spacing: .s16) {
                 TextField(
                     "고민되는 내용을 입력해주세요",

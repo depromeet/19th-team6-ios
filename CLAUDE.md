@@ -23,7 +23,23 @@
 - 도메인은 개념별로 나누고, 쓰는 쪽이 필요 없는 걸 끌고 오지 않게 한다. 도메인끼리는 한 방향으로만 안다.
 - 기능마다 데모 앱으로 따로 띄울 수 있게 한다. 데모는 Mock 구현과 샘플 데이터를 쓴다.
 - 어디에 둘지 헷갈리면: 화면 디자인이 통째로 바뀌어도 그대로인 코드는 Domain, 같이 바뀌는 코드는 Feature.
-- 코드를 읽거나 리뷰할 때는 아래 계층부터: 의존 설정 → Domain → DataProvider → ViewModel → View → App 조립.
+
+## 구조를 보는 법
+
+여기서는 구조를 본다. 맞게 동작하는지는 이것과 따로 확인한다. 설계할 때, 코드를 다 짠 뒤, 리뷰할 때 모두 이 순서로 본다.
+
+1. 바뀐 타입을 하나도 빼지 않고 적는다. 아래 계층부터 본다: 의존 설정 → Domain → DataProvider → ViewModel → View → App 조립.
+2. 타입과 메서드마다 세 가지를 적는다.
+   - **무엇을 알고 있나.** 들고 있는 값, 만들거나 부르는 다른 타입, import하는 모듈이 모두 아는 것이다.
+   - **이름대로 하고 있나.** 이름만 보고 떠오르는 일과 실제로 하는 일을 나란히 적는다. 둘이 다르면 이름이나 역할 중 하나가 틀린 거다. 예: `refreshSummaries()`는 다시 받아 온다는 이름인데 첫 목록도 이걸로 받았다. 그래서 `loadSummaries()`로 바꿨다. `ShouldIBuyPollProducts`는 상품 묶음처럼 들리는데 실제로는 투표 종류였다. 지금은 `Vote.Kind`다.
+   - **다른 데서도 쓸 수 있나.** 다른 화면에서 쓴다고 치고 부르는 코드를 한 줄 적어 본다. 그 줄이 어색하면 이상한 거다.
+3. 다 적은 다음에 판단한다. 이상하면 보통 셋 중 하나다.
+   - **몰라도 되는 걸 안다.** `Transaction`이 어느 그룹에 공유됐는지 알거나, DesignSystem이 사지마는 빨간색이라는 걸 아는 경우다. 알아야 하는 쪽으로 옮긴다. 한 곳에만 필요한 걸 공용이 아는 것도 같다. 리소스 접근 코드는 DesignSystem에서만 끄면 되는데, 공용 템플릿에서 꺼서 모든 모듈이 꺼졌다. 공용은 기본값을 두고, 필요한 쪽만 다른 값을 넘긴다.
+   - **같은 걸 둘이 안다.** 같은 값이 두 군데 있거나, 한 값을 정하면 다른 값도 정해지는 경우다. 읽어서는 잘 안 보이니, 타입이 들고 있는 값을 둘씩 짝지어 실제 값을 넣어 본다. 만들 수는 있는데 실제로는 없는 조합이 나오면, 그 조합을 만들 수 없게 합친다. 예: 불러오는 중인지, 실패했는지, 받은 값을 따로 두지 않고 `LoadState` 하나에 담는다.
+   - **없어도 되는 게 있다.** 이미 있는 모델의 일부만 담거나, 모델 둘을 묶기만 한 타입이 그렇다. 있는 모델로 되면 지운다. 예: 내역에 카테고리를 붙여 보여 주려고 `CategorizedTransaction`을 따로 뒀는데, 서버가 내역에 카테고리를 담아 줘서 `Transaction`이 `category`를 직접 들게 하고 지웠다. 담는 값이 실제로 다르면 나눈다. `TransactionSubmission`은 저장하기 전이라 `id`가 없어서 `Transaction`과 따로 둔다.
+4. 이대로 두면 나중에 구조를 다시 짜야 하는 것을 맨 위에 쓴다. 여러 개가 같은 원인에서 나왔으면 원인 하나로 말한다. 나머지도 버리지 말고 아래에 한 줄씩 적는다.
+
+"서버가 이렇게 줘서"는 이유가 안 된다. DataProvider에서 바꿔 담고, 그래도 이상하면 서버에 바꿀 수 있는지 물어본다.
 
 # 데이터 방침 (서버에 연결하지 않은 기능)
 
@@ -107,29 +123,50 @@ feat/#3-something-happened
 ### 이름
 
 - ViewModel 메서드는 View가 아니라 ViewModel이 하는 일로 짓는다. `load()`, `selectTab(_:)`, `publish()`처럼 쓰고, `viewDidLoad()`나 `uploadButtonTapped()`처럼 짓지 않는다. 언제 부를지는 View가 정한다.
-- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `fetchMonthlyTransactionsUseCase.execute(year:month:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
+- 주입받는 UseCase 변수에는 `UseCase` 접미사를 붙인다. 예: `loadMonthlyTransactionsUseCase.execute(in:)`. 부르는 곳에서 UseCase를 쓴다는 게 바로 보이게 하기 위해서다.
 - 타입 안 프로퍼티에 타입 이름을 반복하지 않는다. `poll.pollTitle`이 아니라 `poll.title`로 쓴다.
 - 이름이 담은 값을 정확히 가리키게 한다. 득표 수만 담으면 `VoteTally`, 내 선택까지 담으면 `VoteStatus`로 짓는다. 작성 중인 글과 올라간 글처럼 단계가 다르면 `Draft`, `Post`로 나눈다.
+- 새로 만드는 값의 타입은 이렇게 이름 짓는다. 화면에서 입력 중인 값은 `…Draft`(Feature), 저장해 달라고 넘기는 값은 `…Submission`(Domain), 서버로 보내는 바디는 `…Request`(DataProvider)다.
 - 무엇을 담는지 알 수 없는 `String` 인자에는 인자 레이블을 붙인다.
 
 ### Domain
 
 - UseCase는 프로토콜과 `struct XxxUseCaseImpl`로 나누고, 메서드는 `execute`로 둔다. 프로토콜은 `Sendable`을 채택한다.
-- Repository 프로토콜에는 서버가 해 주는 동작(`vote`, `cancelVote`)만 둔다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
-- 도메인에 화면 정책을 넣지 않는다. 좌우 위치, 화면 문구, 입력 제한(글자 수, 최대 금액)은 화면이 정하고, 도메인은 `buy`, `doNotBuy`처럼 뜻만 담는다. 도메인은 DesignSystem을 import하지 않는다.
-- 모델에는 그 모델이 알아야 하는 것만 둔다. 다른 기능이 쓰려고 붙이는 정보는 그 기능 쪽에 둔다.
-- 다른 엔티티는 이름이 아니라 ID로 가리키고, ID 타입은 `ShouldIBuyPost.ID`처럼 그 모델의 것을 쓴다.
+- Repository 프로토콜에는 데이터를 읽고 바꾸는 동작만 둔다. 서버가 해 주는 동작(`vote`, `cancelVote`)과, Combine을 쓰면 구독과 불러오기(`transactionsPublisher`, `loadIfNeeded`)다. 어떤 상황에 무엇을 부를지는 UseCase가 `switch`로 정한다.
+- 도메인에 화면 정책을 넣지 않는다. 좌우 위치, 화면 문구, 입력 제한(글자 수, 최대 금액)은 화면이 정하고, 도메인은 `buy`, `notBuy`처럼 뜻만 담는다. 도메인은 DesignSystem을 import하지 않는다.
+- 어느 화면에서 와도 안 되는 값(음수 가격, 열 수 없는 링크)은 UseCase가 막는다. 글자 수처럼 화면을 위한 제한과 다르다.
+- 다른 모델의 값을 화면에 같이 보여 주면 통째로 담고, 가리키기만 하면 ID만 쓴다. 이름으로 가리키지 않고, ID 타입은 `ShouldIBuy.ID`처럼 그 모델의 것을 쓴다. 보여 줄 값인데 ID만 담으면, 서버가 준 값을 버리고 API를 한 번 더 불러야 한다. 예를 들어 댓글에서
+  - 작성자는 통째로 담는다(`author: UserProfile`). 댓글마다 닉네임과 사진이 보인다.
+  - 작성자가 투표한 상품은 ID만 쓴다(`Vote.Choice.product(Product.ID)`). 어느 상품인지만 알면 된다.
+  - 통째로 담은 값은 불러온 시점의 값이다. 최신 값이 필요하면 다시 조회한다.
+- 화면 문구를 구분하는 값으로 쓰지 않는다. `"A"` 같은 라벨 대신 enum이나 ID를 쓴다. 문구를 바꾸면 다른 것을 가리키게 된다.
 - 값을 바꾸는 길은 하나로 둔다. `public var` 대신 `private(set)`과 메서드를 쓰거나, 전부 `let`으로 두고 새 값으로 통째로 바꾼다.
-- 개수와 순서를 배열 인덱스로 약속하지 않는다. `items[0]`이 A라는 약속 대신 `.single(product)`, `.comparison(a:b:)`처럼 enum 연관값에 담는다.
-- 글마다 달라지는 부분(선택지 개수 등)은 데이터로 표현하고, 모든 글에 공통인 규칙은 한 곳에서 처리한다.
-- 같은 개념을 여러 타입으로 나누지 않는다. 기존 모델의 일부나 스냅샷이면 그 모델을 쓰고, 서버 API가 나뉘는 게 확인되면 그때 나눈다.
+- 글마다 달라지는 부분은 데이터로 표현하고, 모든 글에 공통인 규칙은 한 곳에서 처리한다. 예: 선택지는 `.choice([Product])`에 담고, `products[0]`이 A라고 약속하지 않고 개수만큼 그린다.
+
+### DataProvider
+
+Combine은 한 화면에서 바꾼 값이 다른 화면에도 바로 보여야 할 때만 쓴다. 조회만 하는 값(예: 카테고리)은 쓰지 않는다.
+
+| | Combine을 안 쓸 때 | Combine을 쓸 때 |
+| --- | --- | --- |
+| Repository 구현 | `Remote…Repository`, `Mock…Repository` | `Publishing…Repository` 하나 |
+| 가져오고 저장하기 | 위의 구현이 같이 한다 | `Remote…DataSource`, `Mock…DataSource` |
+
+Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository`, `TransactionDataSource`.
+
+- `Publishing…Repository`가 받은 값을 들고 있다가, 바뀌면 내보낸다. 언제 무엇을 내보낼지는 여기에만 쓴다. Remote와 Mock에 쓰면 둘이 다르게 동작할 수 있다.
+- `…DataSource`는 가져오고 저장한 결과를 돌려주기만 한다. 프로토콜도 DataProvider 모듈에 둬서, UseCase가 내보내기를 건너뛰고 부를 수 없게 한다.
+- 아직 안 받은 값은 내보내지 않는다. 빈 배열을 내보내면 화면이 "내역 없음"으로 안다.
+- 실패하면 내보내지 않고 에러를 던진다.
+- App이 하나만 만들어 여러 화면에 같이 넣는다.
+- UseCase는 구독하는 `Observe…UseCase`와 받아 오게 하는 `Load…UseCase`로 나눈다. ViewModel은 구독으로 받은 값을 화면에 보여 준다.
 
 ### ViewModel
 
 - `@MainActor @Observable public final class`로 만든다. 화면이 읽는 상태는 `private(set) var`, 주입받은 의존성은 `@ObservationIgnored private let`으로 둔다.
 - init에서 요청을 보내지 않는다. View의 `.task`에서 `loadIfNeeded()`를 부르고, 중복 조회는 ViewModel이 막는다.
 - 서로 기다릴 필요 없는 조회는 `async let`으로 동시에 보낸다.
-- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchTransactionsIfNeeded(inMonthOf:)`.
+- 이미 받았거나 받는 중인 데이터는 다시 조회하지 않는다. 예: `LedgerHomeViewModel.fetchTransactionsIfNeeded(in:)`.
 - 검색어처럼 조건이 바뀌어 응답이 겹칠 수 있는 조회는 요청 번호를 매겨 늦게 도착한 이전 응답을 버린다.
 - 서로 다른 데이터의 조회를 `try` 하나로 묶지 않는다. 하나가 실패해도 나머지는 보여야 한다. 지금 처리하지 않을 거면 TODO를 남긴다.
 - 사용자가 누른 동작은 화면에 먼저 반영하고, 실패하면 보관해 둔 이전 값으로 되돌린다.
@@ -145,7 +182,7 @@ feat/#3-something-happened
 - DesignSystem 컴포넌트를 추가하면 `#Preview`와 DS 데모 앱 페이지도 같이 만든다. 데모 페이지는 커밋을 따로 나눈다.
 - 여러 곳에서 쓸 뷰는 ViewModel을 받지 않고 필요한 값만 받는다. 예: 상품 전체 대신 `Binding<Data?>`.
 - 새 뷰나 함수를 만들기 전에 DesignSystem과 FeatureUtils에 같은 것이 있는지 본다. 예: `AmountFormat`, `DashedDivider`, `ReceiptShape`.
-- 두 기능 이상에서 쓸 뷰는 공용 모듈로 옮긴다.
+- 다른 기능에서도 쓸 만한 뷰는 지금 한 곳에서만 써도 공용 모듈에 둔다. 예: `RemoteImageView`, `PageControl`.
 - DesignSystem 컴포넌트는 기능의 정책을 모른다. 사/사지마를 보일지 A/B를 보일지는 기능 쪽에서 정해서 넘긴다.
 - 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다. 작은 아이콘은 누르기 어려워 `IconButton`이 자리는 24로 두고 눌리는 영역만 넓힌다.
 
