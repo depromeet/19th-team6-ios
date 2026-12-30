@@ -13,8 +13,7 @@ import ShouldIBuyFeature
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 현재 보고 있는 살까말까 카드의 인덱스. 카드를 넘기거나 목록이 줄어 범위를 벗어나면 캐러셀이 바꾼다.
-    var currentSummaryIndex = 0
+    var currentSummaryIDs: [ShouldIBuyTab: ShouldIBuy.ID] = [:]
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
     private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
@@ -23,7 +22,7 @@ public final class GroupHomeViewModel {
     private(set) var selectedTab = ShouldIBuyTab.group
 
     var summaries: [ShouldIBuySummary]? {
-        self.loadState.value?.filter(self.selectedTab.contains)
+        self.loadState.value
     }
 
     func summaryCount(in tab: ShouldIBuyTab) -> Int? {
@@ -31,7 +30,6 @@ public final class GroupHomeViewModel {
     }
 
     func selectTab(_ tab: ShouldIBuyTab) {
-        self.currentSummaryIndex = 0
         self.selectedTab = tab
     }
 
@@ -83,10 +81,6 @@ public final class GroupHomeViewModel {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
                 guard let self else { return }
-                if self.summaries?.first?.shouldIBuy.id != summaries.first(where: self.selectedTab.contains)?.shouldIBuy
-                    .id {
-                    self.currentSummaryIndex = 0
-                }
                 self.loadState.receive(summaries)
             }
             .store(in: &self.cancellables)

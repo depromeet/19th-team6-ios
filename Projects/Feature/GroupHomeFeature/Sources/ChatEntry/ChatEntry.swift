@@ -69,8 +69,7 @@ private struct ChatEntryModifier: ViewModifier {
                 self.pending = nil
             }) {
                 self.sheet
-                    .presentationSizing(.fitted)
-                    .presentationDragIndicator(.visible)
+                    .dsFittedSheet(showsDragIndicator: true)
             }
             .fullScreenCover(item: self.$destination, onDismiss: {
                 if let successMessage {

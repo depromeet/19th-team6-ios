@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 
@@ -17,7 +18,7 @@ struct VoteCreateRequestTests {
         ))
         var attempts = 0
         do {
-            _ = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
+            _ = try await RemoteShouldIBuyDataSource.makeRequest(submission) { _ in
                 attempts += 1
                 throw URLError(.cannotConnectToHost)
             }
@@ -33,7 +34,7 @@ struct VoteCreateRequestTests {
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                                      audience: VoteAudience(ids: [-1]), duration: .week))
         do {
-            _ = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
+            _ = try await RemoteShouldIBuyDataSource.makeRequest(submission) { _ in
                 Issue.record("그룹 검증 전에 업로드 시작")
                 return []
             }
@@ -45,7 +46,7 @@ struct VoteCreateRequestTests {
         let item = try #require(VoteSubmission.Product(photos: [], name: nil, price: 100, link: nil))
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                                      audience: VoteAudience(ids: [12, 3]), duration: .oneDay))
-        let request = try await RemoteShouldIBuyRepository.makeRequest(submission) { _ in
+        let request = try await RemoteShouldIBuyDataSource.makeRequest(submission) { _ in
             Issue.record("사진이 없으면 업로드하지 않아야 한다")
             return []
         }
@@ -72,7 +73,7 @@ struct VoteCreateRequestTests {
         let b = try #require(VoteSubmission.Product(photos: [Data([3])], name: "B", price: 2, link: nil))
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .comparison(a: a, b: b),
                                                      audience: VoteAudience(ids: [1]), duration: .threeDays))
-        let request = try await RemoteShouldIBuyRepository.makeRequest(submission) { photos in
+        let request = try await RemoteShouldIBuyDataSource.makeRequest(submission) { photos in
             try photos.map { data in try #require(URL(string: "https://example.com/" + String(data[0]))) }
         }
         #expect(request.type == "CHOICE")
@@ -101,6 +102,25 @@ struct VoteCreateRequestTests {
         return try decoder.decode(ShouldIBuyDetailResponse.self, from: data).toDomain()
     }
 
+    @Test func publishesCreatedPostAfterReload() async throws {
+        let source = MockShouldIBuyDataSource(summaries: [])
+        let repository = PublishingShouldIBuyRepository(dataSource: source)
+        let item = try #require(VoteSubmission.Product(photos: [], name: "상품", price: 100, link: nil))
+        let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
+                                                     audience: VoteAudience(ids: [1]), duration: .week))
+        try await repository.create(submission)
+        let expected = try await source.fetchSummaries()
+        #expect(expected.count == 1)
+        try await confirmation(expectedCount: 2) { emitted in
+            let subscription = repository.summariesPublisher().sink { posts in
+                #expect(posts == expected)
+                emitted()
+            }
+            try await repository.loadSummaries()
+            subscription.cancel()
+        }
+    }
+
     @Test func mapsServerIdentifiersAndDeadline() throws {
         let post = try self.created().shouldIBuy
         #expect(post.id == 42)
@@ -114,7 +134,11 @@ struct VoteCreateRequestTests {
     func delayedListDoesNotLoseOrDuplicateCreation(confirmed: Bool) throws {
         let post = try self.created()
         var pending: Set<ShouldIBuy.ID> = [42]
-        let result = RemoteShouldIBuyRepository.merge(confirmed ? [post, post] : [], current: [post], pending: &pending)
+        let result = PublishingShouldIBuyRepository.merge(
+            confirmed ? [post, post] : [],
+            current: [post],
+            pending: &pending
+        )
         #expect(result == [post])
         #expect(pending.isEmpty == confirmed)
     }

@@ -16,6 +16,9 @@ struct MoongChiApp: App {
     /// 그룹 홈 상태.
     @State private var groupHomeViewModel: GroupHomeViewModel
 
+    /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
+    private let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
+
     /// 의존성을 등록하고 첫 화면 상태를 꺼낸다.
     init() {
         let container = DIContainer()
@@ -24,13 +27,16 @@ struct MoongChiApp: App {
 
         self._ledgerHomeViewModel = State(initialValue: container.resolve(LedgerHomeViewModel.self))
         self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
+        self.makeAddTransactionViewModel = { container.makeAddTransactionViewModel(recordDate: $0) }
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView(
                 ledgerHomeViewModel: self.ledgerHomeViewModel,
-                groupHomeViewModel: self.groupHomeViewModel, makeComposer: self.makeComposer
+                groupHomeViewModel: self.groupHomeViewModel,
+                makeAddTransactionViewModel: self.makeAddTransactionViewModel,
+                makeComposer: self.makeComposer
             )
         }
     }

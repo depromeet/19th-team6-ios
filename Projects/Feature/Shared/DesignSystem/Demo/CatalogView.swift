@@ -60,6 +60,9 @@ enum CatalogItem: String, CaseIterable {
     /// 선택과 토글 묶음.
     case selection
 
+    /// 원격 이미지와 프로필 이미지.
+    case image
+
     /// 캐릭터 썸네일.
     case character
 
@@ -72,11 +75,27 @@ enum CatalogItem: String, CaseIterable {
     /// 카드 캐러셀.
     case cardCarousel
 
+    /// 알럿.
+    case alert
+
+    /// 시트.
+    case sheet
+
     /// Foundation 항목들.
     static let foundations: [CatalogItem] = [.color, .typography, .spacing, .icon, .motion, .glass]
 
     /// Components 항목들.
-    static let components: [CatalogItem] = [.button, .selection, .character, .vote, .toast, .cardCarousel]
+    static let components: [CatalogItem] = [
+        .button,
+        .selection,
+        .image,
+        .character,
+        .vote,
+        .toast,
+        .cardCarousel,
+        .alert,
+        .sheet
+    ]
 
     /// 목록에 보이는 이름.
     var title: String {
@@ -97,6 +116,8 @@ enum CatalogItem: String, CaseIterable {
             "버튼"
         case .selection:
             "선택과 토글"
+        case .image:
+            "이미지"
         case .character:
             "캐릭터 썸네일"
         case .vote:
@@ -105,6 +126,10 @@ enum CatalogItem: String, CaseIterable {
             "토스트"
         case .cardCarousel:
             "카드 캐러셀"
+        case .alert:
+            "알럿"
+        case .sheet:
+            "시트"
         }
     }
 }
@@ -125,10 +150,13 @@ extension CatalogItem {
         case .glass: GlassPage()
         case .button: ButtonPage()
         case .selection: SelectionPage()
+        case .image: ImagePage()
         case .character: CharacterPage()
         case .vote: VotePage()
         case .toast: ToastPage()
         case .cardCarousel: CardCarouselPage()
+        case .alert: AlertPage()
+        case .sheet: SheetPage()
         }
     }
 }

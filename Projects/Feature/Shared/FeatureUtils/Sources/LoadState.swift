@@ -6,7 +6,7 @@
 /// ```swift
 /// self.loadState.startLoading()
 /// do {
-///     let comments = try await self.fetchCommentsUseCase.execute(shouldIBuyID: id)
+///     let comments = try await self.fetchComments.execute(shouldIBuyID: id)
 ///     self.loadState.receive(comments)
 /// } catch {
 ///     self.loadState.fail()

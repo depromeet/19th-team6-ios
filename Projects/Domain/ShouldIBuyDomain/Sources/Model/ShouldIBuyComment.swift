@@ -17,9 +17,6 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
     /// 작성 시각.
     public let createdAt: Date
 
-    /// 공개 범위.
-    public let visibility: Visibility
-
     /// 댓글의 내용. 내가 볼 수 없는 댓글이면 `.private`이다.
     public let body: Body
 
@@ -31,14 +28,12 @@ public struct ShouldIBuyComment: Identifiable, Equatable, Sendable {
         id: Int64,
         isMine: Bool,
         createdAt: Date,
-        visibility: Visibility,
         body: Body,
         replies: [ShouldIBuyComment]
     ) {
         self.id = id
         self.isMine = isMine
         self.createdAt = createdAt
-        self.visibility = visibility
         self.body = body
         self.replies = replies
     }

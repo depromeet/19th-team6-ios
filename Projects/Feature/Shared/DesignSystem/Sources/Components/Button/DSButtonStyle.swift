@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - DSButtonStyle
 
-/// Figma `button`. 알약 모양의 주요·보조 버튼.
+/// Figma `button`. 알약 모양의 주요·보조·테두리·위험 버튼.
 ///
 /// ```swift
 /// Button("저장하기") { }
@@ -18,6 +18,12 @@ public struct DSButtonStyle: ButtonStyle {
 
         /// 회색 배경. 보조 동작.
         case secondary
+
+        /// 흰 배경에 회색 테두리. 팝업의 취소, 시트의 닫기처럼 가벼운 동작.
+        case outlined
+
+        /// 빨간 배경. 삭제처럼 되돌릴 수 없는 동작.
+        case danger
     }
 
     /// Figma 너비 설정.
@@ -75,6 +81,11 @@ private struct DSButton: View {
             .padding(.vertical, .s16)
             .frame(maxWidth: self.width == .fill ? .infinity : nil)
             .background(self.backgroundColor, in: Capsule())
+            .overlay {
+                if self.variant == .outlined {
+                    Capsule().strokeBorder(Color.borderDefault, lineWidth: 1)
+                }
+            }
             .contentShape(Capsule())
             .dsPressEffect(isPressed: self.configuration.isPressed)
     }
@@ -86,6 +97,10 @@ private struct DSButton: View {
             self.isEnabled ? .brand500 : .bgDisabled
         case .secondary:
             .bgSecondary
+        case .outlined:
+            .bgWt
+        case .danger:
+            self.isEnabled ? .bgDanger : .bgDisabled
         }
     }
 
@@ -94,8 +109,10 @@ private struct DSButton: View {
         switch self.variant {
         case .primary:
             .textIconPrimaryWt
-        case .secondary:
+        case .secondary, .outlined:
             self.isEnabled ? .textIconPrimaryBk : .textIconTertiary
+        case .danger:
+            .textIconPrimaryWt
         }
     }
 }
