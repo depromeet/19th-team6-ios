@@ -31,6 +31,9 @@ private struct ShouldIBuyDemoDetailPage: View {
     /// 보여 줄 글 구성의 ViewModel.
     @State private var viewModel: ShouldIBuyDetailViewModel
 
+    /// 글이 든 저장소. 받아 둔 목록에 있는 글만 내보낸다.
+    private let repository: PublishingShouldIBuyRepository
+
     /// 목록으로 돌아가는 동작.
     @Environment(\.dismiss) private var dismiss
 
@@ -38,6 +41,7 @@ private struct ShouldIBuyDemoDetailPage: View {
     init(scenario: DemoScenario) {
         let dataSource = MockShouldIBuyDataSource()
         let repository = PublishingShouldIBuyRepository(dataSource: dataSource)
+        self.repository = repository
         let commentRepository = InMemoryShouldIBuyCommentRepository(shouldIBuyDataSource: dataSource)
         let pendingVoteStore = PendingVoteStore()
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
@@ -64,6 +68,10 @@ private struct ShouldIBuyDemoDetailPage: View {
         ShouldIBuyDetailView(viewModel: self.viewModel)
             .onAppear {
                 self.viewModel.onClose = { self.dismiss() }
+            }
+            .task {
+                // 앱에서는 홈이 먼저 목록을 받는다.
+                try? await self.repository.loadSummaries()
             }
     }
 }
