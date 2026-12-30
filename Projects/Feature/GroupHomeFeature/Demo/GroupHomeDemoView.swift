@@ -28,14 +28,14 @@ struct GroupHomeDemoView: View {
         }
         .fullScreenCover(item: self.$scenario) { scenario in
             ScenarioPage(scenario: scenario)
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .bottomLeading) {
                     Button("닫기", systemImage: "xmark") {
                         self.scenario = nil
                     }
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.secondary)
                     .frame(width: 44, height: 44)
-                    .padding(.trailing, 8)
+                    .padding(.leading, 8)
                 }
         }
     }
@@ -66,15 +66,15 @@ private struct ScenarioPage: View {
     GroupHomeDemoView()
 }
 
-#Preview("카드 8개") {
-    GroupHomeView(viewModel: DemoScenario.eight.makeViewModel())
+#Preview("그룹 7개") {
+    GroupHomeView(viewModel: DemoScenario.seven.makeViewModel())
 }
 
-#Preview("카드 여러 개") {
-    GroupHomeView(viewModel: DemoScenario.many.makeViewModel())
+#Preview("그룹 3개") {
+    GroupHomeView(viewModel: DemoScenario.three.makeViewModel())
 }
 
-#Preview("카드 1개") {
+#Preview("그룹 1개") {
     GroupHomeView(viewModel: DemoScenario.single.makeViewModel())
 }
 

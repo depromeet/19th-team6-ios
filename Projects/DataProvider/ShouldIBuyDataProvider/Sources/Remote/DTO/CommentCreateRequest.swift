@@ -3,7 +3,7 @@ import ShouldIBuyDomain
 // MARK: - CommentVisibility
 
 /// 댓글 공개 범위를 서버가 부르는 이름. 댓글을 보낼 때와 받을 때 같이 쓴다.
-enum CommentVisibility: String, Codable, Sendable {
+enum CommentVisibility: String, Encodable, Sendable {
 
     /// 전체.
     case all = "ALL"
@@ -18,16 +18,6 @@ enum CommentVisibility: String, Codable, Sendable {
             self = .all
         case .members:
             self = .membersOnly
-        }
-    }
-
-    /// 도메인의 공개 범위로 바꾼다.
-    func toDomain() -> ShouldIBuyComment.Visibility {
-        switch self {
-        case .all:
-            .everyone
-        case .membersOnly:
-            .members
         }
     }
 }

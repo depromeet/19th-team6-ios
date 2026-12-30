@@ -14,6 +14,8 @@ struct ProductInputView: View {
     /// 취소하면 임시 주소를 폐기한다.
     @State private var editor: ProductLinkViewModel?
 
+    @State private var priceText = ""
+
     /// 금액 행 전체를 눌러 키패드를 연다.
     @FocusState private var editingPrice: Bool
 
@@ -39,12 +41,17 @@ struct ProductInputView: View {
             HStack(spacing: 0) {
                 TextField(
                     "0",
-                    text: Binding(
-                        get: { self.product.price.map(AmountFormat.number) ?? "" },
-                        set: { self.product.updatePrice($0) }
-                    ),
+                    text: self.$priceText,
                     prompt: Text("0").foregroundColor(.textIconTertiary)
                 )
+                .onChange(of: self.product.price, initial: true) { _, price in
+                    self.priceText = price.map(AmountFormat.number) ?? ""
+                }
+                .onChange(of: self.priceText) { _, value in
+                    self.product.updatePrice(value)
+                    let formatted = self.product.price.map(AmountFormat.number) ?? ""
+                    if formatted != value { self.priceText = formatted }
+                }
                 .focused(self.$editingPrice).keyboardType(.numberPad).fixedSize(horizontal: true, vertical: false)
                 Text("원").foregroundStyle(self.product.price == nil ? Color.textIconTertiary : .textIconPrimaryBk)
                 Spacer()

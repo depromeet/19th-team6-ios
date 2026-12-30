@@ -1,3 +1,5 @@
+import Foundation
+
 import BudgetDataProvider
 import BudgetDomain
 import GroupDataProvider
@@ -24,11 +26,15 @@ extension DIContainer {
     /// 그룹은 아직 서버에 연결하지 않아 메모리 샘플을 쓰고, 나머지는 서버에서 가져온다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
-        let transactionRepository = RemoteTransactionRepository(client: client)
+        let transactionRepository = PublishingTransactionRepository(
+            dataSource: RemoteTransactionDataSource(client: client)
+        )
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = InMemoryGroupRepository()
-        let shouldIBuyRepository = RemoteShouldIBuyRepository(client: client)
+        let shouldIBuyRepository = PublishingShouldIBuyRepository(
+            dataSource: RemoteShouldIBuyDataSource(client: client)
+        )
         let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
 
         self.register((any TransactionRepository).self) { _ in transactionRepository }
@@ -41,13 +47,33 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
-        self.register((any FetchDailyAchievementsUseCase).self) { container in
-            FetchDailyAchievementsUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
+        self.register((any FetchMonthlyBudgetUseCase).self) { container in
+            FetchMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
 
-        self.register((any FetchMonthlyTransactionsUseCase).self) { container in
-            FetchMonthlyTransactionsUseCaseImpl(
+        self.register((any SaveMonthlyBudgetUseCase).self) { container in
+            SaveMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
+        }
+
+        self.register((any ObserveMonthlyTransactionsUseCase).self) { container in
+            ObserveMonthlyTransactionsUseCaseImpl(
                 transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any LoadMonthlyTransactionsUseCase).self) { container in
+            LoadMonthlyTransactionsUseCaseImpl(
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any AddTransactionsUseCase).self) { container in
+            AddTransactionsUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
+        }
+
+        self.register((any FetchTransactionCategoriesUseCase).self) { container in
+            FetchTransactionCategoriesUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
             )
         }
 
@@ -74,14 +100,32 @@ extension DIContainer {
         self.register((any VoteUseCase).self) { container in
             VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
         }
+
+        self.register((any CloseVoteUseCase).self) { container in
+            CloseVoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any DeleteShouldIBuyUseCase).self) { container in
+            DeleteShouldIBuyUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+        }
+
+        self.register((any PostCommentUseCase).self) { container in
+            PostCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
+
+        self.register((any DeleteCommentUseCase).self) { container in
+            DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
+        }
     }
 
     /// 화면 상태를 등록한다.
     private func registerViewModels() {
         self.register(LedgerHomeViewModel.self) { container in
             LedgerHomeViewModel(
-                fetchDailyAchievementsUseCase: container.resolve((any FetchDailyAchievementsUseCase).self),
-                fetchMonthlyTransactionsUseCase: container.resolve((any FetchMonthlyTransactionsUseCase).self)
+                observeMonthlyTransactionsUseCase: container.resolve((any ObserveMonthlyTransactionsUseCase).self),
+                loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self),
+                fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
+                saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
             )
         }
 
@@ -95,10 +139,29 @@ extension DIContainer {
                         id: id,
                         observeSummaryUseCase: container.resolve((any ObserveSummaryUseCase).self),
                         loadSummaryUseCase: container.resolve((any LoadSummaryUseCase).self),
-                        fetchCommentsUseCase: container.resolve((any FetchCommentsUseCase).self)
+                        voteUseCase: container.resolve((any VoteUseCase).self),
+                        fetchCommentsUseCase: container.resolve((any FetchCommentsUseCase).self),
+                        postCommentUseCase: container.resolve((any PostCommentUseCase).self),
+                        deleteCommentUseCase: container.resolve((any DeleteCommentUseCase).self),
+                        closeVoteUseCase: container.resolve((any CloseVoteUseCase).self),
+                        deleteShouldIBuyUseCase: container.resolve((any DeleteShouldIBuyUseCase).self)
                     )
                 }
             )
         }
+    }
+}
+
+// MARK: - 띄울 때 값을 받는 화면
+
+extension DIContainer {
+
+    /// 내역추가 화면의 상태를 만든다. 띄우는 순간에 정해지는 `recordDate`가 필요해 등록해 두지 않고 부를 때마다 만든다.
+    func makeAddTransactionViewModel(recordDate: Date) -> AddTransactionViewModel {
+        AddTransactionViewModel(
+            recordDate: recordDate,
+            addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+        )
     }
 }

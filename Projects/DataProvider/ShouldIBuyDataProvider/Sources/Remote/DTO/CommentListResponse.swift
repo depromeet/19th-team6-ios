@@ -34,9 +34,6 @@ struct CommentResponse: Decodable, Sendable {
     /// 작성 당시 작성자의 투표. 가려진 댓글이거나 투표 전이면 `nil`이다.
     let votedChoice: VoteChoiceResponse?
 
-    /// 공개 범위.
-    let visibility: CommentVisibility
-
     /// 공개 범위 때문에 나에게 가려졌는지.
     let isPrivate: Bool
 
@@ -63,7 +60,6 @@ extension CommentResponse {
             id: self.id,
             isMine: self.isMine,
             createdAt: self.createdAt,
-            visibility: self.visibility.toDomain(),
             body: self.body(),
             replies: self.replies.map { try $0.toDomain() }
         )

@@ -1,5 +1,3 @@
-import Foundation
-
 import Network
 import ShouldIBuyDomain
 
@@ -11,9 +9,9 @@ enum ShouldIBuyAPI {
     /// 모든 살까말까 API의 앞 경로.
     private static let basePath = "/api/v1/should-i-buys"
 
-    /// 투표 중인 글 목록. 예: `GET /api/v1/should-i-buys?scope=GROUP`.
-    static func fetchSummaries(scope: Scope) -> Endpoint<ShouldIBuyListResponse> {
-        Endpoint(path: self.basePath, queryItems: [URLQueryItem(name: "scope", value: scope.rawValue)])
+    /// 투표 중인 그룹 글과 내 글 목록. 예: `GET /api/v1/should-i-buys`.
+    static func fetchSummaries() -> Endpoint<ShouldIBuyListResponse> {
+        Endpoint(path: self.basePath)
     }
 
     /// 글 하나의 상세. 예: `GET /api/v1/should-i-buys/1`.
@@ -44,20 +42,5 @@ enum ShouldIBuyAPI {
     /// 글 하나를 가리키는 경로. 예: `1` → `/api/v1/should-i-buys/1`
     private static func path(id: ShouldIBuy.ID) -> String {
         "\(self.basePath)/\(id)"
-    }
-}
-
-// MARK: - ShouldIBuyAPI.Scope
-
-extension ShouldIBuyAPI {
-
-    /// 투표 중인 글 목록에서 누구의 글을 받을지. 원시값은 서버가 받는 값이다.
-    enum Scope: String {
-
-        /// 내 그룹들에 올라온 남의 글.
-        case group = "GROUP"
-
-        /// 내가 쓴 글.
-        case mine = "MINE"
     }
 }
