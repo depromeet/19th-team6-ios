@@ -15,8 +15,17 @@ public final class JoinChatViewModel {
     /// 하이픈과 공백을 제거한 초대코드다.
     private(set) var code = ""
 
-    /// 저장소가 거절한 코드에만 오류를 표시한다.
-    private(set) var invalidCode = false
+    /// 입력을 바꿔야 하는 경우에만 안내 문구를 보관한다.
+    private(set) var codeError: CodeError?
+
+    enum CodeError: String {
+
+        case invalid = "없는 초대코드예요"
+        case alreadyJoined = "이미 참여 중인 채팅방이에요"
+    }
+
+    /// 거절된 코드를 수정하기 전까지 제출을 막는다.
+    var invalidCode: Bool { self.codeError != nil }
 
     /// 입장 요청의 진행 상태와 성공한 그룹을 담는다.
     private(set) var request = ChatEntryRequest.ready
@@ -42,7 +51,7 @@ extension JoinChatViewModel {
         }
 
         self.code = normalized
-        self.invalidCode = false
+        self.codeError = nil
     }
 
     /// 존재하지 않는 코드와 네트워크 오류를 구분한다.
@@ -56,7 +65,10 @@ extension JoinChatViewModel {
             let group = try await self.joinGroupUseCase.execute(inviteCode: self.code)
             self.request = .succeeded(group)
         } catch GroupJoinError.invalidCode {
-            self.invalidCode = true
+            self.codeError = .invalid
+            self.request = .ready
+        } catch GroupJoinError.alreadyJoined {
+            self.codeError = .alreadyJoined
             self.request = .ready
         } catch {
             self.request = .failed(.join)

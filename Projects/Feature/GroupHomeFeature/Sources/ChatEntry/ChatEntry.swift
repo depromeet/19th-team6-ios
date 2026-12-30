@@ -9,12 +9,14 @@ public extension View {
         isPresented: Binding<Bool>,
         makeCreate: @escaping @MainActor () -> CreateChatViewModel,
         makeJoin: @escaping @MainActor () -> JoinChatViewModel,
+        onJoin: @escaping () -> Void = {},
         onSuccess: @escaping (GroupSummary) -> Void = { _ in }
     ) -> some View {
         modifier(ChatEntryModifier(
             isPresented: isPresented,
             makeCreate: makeCreate,
             makeJoin: makeJoin,
+            onJoin: onJoin,
             onSuccess: onSuccess
         ))
     }
@@ -50,6 +52,8 @@ private struct ChatEntryModifier: ViewModifier {
     @Environment(\.showToast) private var showToast
     @State private var pending: ChatDestination?
     @State private var successMessage: String?
+
+    let onJoin: () -> Void
 
     /// 생성하거나 가입한 그룹을 호출자에게 전달한다.
     let onSuccess: (GroupSummary) -> Void
@@ -160,6 +164,7 @@ private struct ChatEntryModifier: ViewModifier {
                     // TODO: 생성 응답에 초대코드가 연결되면 복사 시트로 안내한다.
                     self.successMessage = "채팅방을 만들었어요"
                 case .join:
+                    self.onJoin()
                     self.successMessage = "‘" + group.name + "’에 참여했어요"
                 case nil:
                     return

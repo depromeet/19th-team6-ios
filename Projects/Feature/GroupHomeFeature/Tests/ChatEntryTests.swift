@@ -103,6 +103,7 @@ struct ChatEntryTests {
         model.update(code: "SAVE-4812")
         await model.join()
         #expect(model.invalidCode)
+        #expect(model.codeError == .invalid)
         model.update(code: "save 4812")
         #expect(!model.canJoin)
         model.update(code: " save-4821 ")
@@ -114,9 +115,11 @@ struct ChatEntryTests {
         #expect(next.code.isEmpty)
         next.update(code: model.code)
         await next.join()
-        #expect(next.request.group?.id == joined.id)
+        #expect(next.request.group == nil)
+        #expect(next.codeError == .alreadyJoined)
+        #expect(!next.canJoin)
         let groups = try await repository.fetchMyGroups()
-        #expect(groups.count == 1)
+        #expect(groups.map(\.id) == [joined.id])
     }
 
     /// 요청 오류는 코드 오류와 달리 입력을 수정하지 않고 재시도한다.
@@ -165,5 +168,69 @@ extension CountingJoin: JoinGroupUseCase {
         self.count += 1
         await Task.yield()
         return GroupSummary(id: GroupSummary.ID(1), name: "중복 확인", thumbnailURL: nil)
+    }
+}
+
+extension ChatEntryTests {
+
+    /// 이미 참여 중인 방은 다른 코드를 입력할 때까지 재시도를 막는다.
+    @Test func alreadyJoined() async {
+        let model = JoinChatViewModel(joinGroupUseCase: AlreadyJoined())
+        model.update(code: "SAVE4821")
+        await model.join()
+        #expect(model.codeError == .alreadyJoined)
+        #expect(!model.canJoin)
+        model.update(code: "SAVE4822")
+        #expect(model.codeError == nil)
+        #expect(model.canJoin)
+    }
+}
+
+// MARK: - AlreadyJoined
+
+/// 코드가 유효하지만 이미 가입한 상황을 재현한다.
+private struct AlreadyJoined {}
+
+// MARK: - JoinGroupUseCase
+
+extension AlreadyJoined: JoinGroupUseCase {
+
+    /// 중복 가입을 알린다.
+    func execute(inviteCode: String) async throws -> GroupSummary {
+        throw GroupJoinError.alreadyJoined
+    }
+}
+
+extension ChatEntryTests {
+
+    @Test func unavailableConfirmationDoesNotPromptImmediateRetry() async {
+        let model = CreateChatViewModel(createGroupUseCase: FailedCreation(error: .confirmationUnavailable))
+        model.edit(name: "절약방")
+        await model.create()
+        #expect(model.request.failureMessage == ChatEntryRequest.Failure.confirmationUnavailable.rawValue)
+        #expect(!model.canCreate)
+        #expect(model.name == "절약방")
+    }
+
+    @Test func photoUploadFailurePreservesName() async {
+        let model = CreateChatViewModel(createGroupUseCase: FailedCreation(error: .photoUploadFailed))
+        model.edit(name: "절약방")
+        await model.create()
+        #expect(model.request.failureMessage == ChatEntryRequest.Failure.photo.rawValue)
+        #expect(!model.canCreate)
+        model.retryAfterFailure()
+        #expect(model.canCreate)
+        #expect(model.name == "절약방")
+    }
+}
+
+// MARK: - FailedCreation
+
+private struct FailedCreation: CreateGroupUseCase {
+
+    let error: GroupCreationError
+
+    func execute(submission: GroupSubmission) async throws -> GroupSummary {
+        throw self.error
     }
 }

@@ -1,10 +1,3 @@
-// MARK: - GroupJoinError
-
-public enum GroupJoinError: Error {
-
-    case invalidCode
-}
-
 // MARK: - GroupEntryRepository
 
 /// 그룹을 생성하거나 가입하는 저장소 규약.

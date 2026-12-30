@@ -112,6 +112,12 @@ extension CreateChatViewModel {
         self.request = .submitting
         do {
             self.request = try await .succeeded(self.createGroupUseCase.execute(submission: submission))
+        } catch GroupCreationError.photoUploadFailed {
+            self.request = .failed(.photo)
+        } catch GroupCreationError.confirmationUnavailable {
+            self.request = .failed(.confirmationUnavailable)
+        } catch is CancellationError {
+            self.request = .ready
         } catch {
             self.request = .failed(.create)
         }

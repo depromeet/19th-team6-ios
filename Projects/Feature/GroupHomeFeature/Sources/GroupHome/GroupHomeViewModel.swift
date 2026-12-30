@@ -92,6 +92,12 @@ public final class GroupHomeViewModel {
         await self.reload()
     }
 
+    /// 입장 전에 시작한 조회가 끝난 뒤 새 그룹까지 다시 받는다.
+    func reloadAfterJoining() async {
+        await self.loadTask?.value
+        await self.reload()
+    }
+
     /// 응답은 Combine 구독으로 받는다. 새로고침 실패 시 기존 목록은 유지한다.
     func reload() async {
         if let loadTask {

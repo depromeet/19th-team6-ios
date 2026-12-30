@@ -32,7 +32,6 @@ extension DIContainer {
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = RemoteGroupRepository(client: client)
-        let entryRepository = InMemoryGroupRepository()
         let shouldIBuyRepository = PublishingShouldIBuyRepository(
             dataSource: RemoteShouldIBuyDataSource(client: client)
         )
@@ -43,7 +42,7 @@ extension DIContainer {
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
-        self.register((any GroupEntryRepository).self) { _ in entryRepository }
+        self.register((any GroupEntryRepository).self) { _ in groupRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
