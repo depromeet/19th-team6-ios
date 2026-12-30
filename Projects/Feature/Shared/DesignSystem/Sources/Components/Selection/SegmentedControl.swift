@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Figma `segmented_control`. 선택 표시(흰 알약)만 미끄러지고 글자색은 바로 바뀐다.
+// MARK: - SegmentedControl
+
+/// Figma `segmented_control`. 선택 표시(알약)만 미끄러지고 글자색은 바로 바뀐다.
 ///
 /// ```swift
 /// SegmentedControl(selection: $tab, options: Tab.allCases, size: .large) { $0.title }
@@ -17,6 +19,16 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         case large
     }
 
+    /// 선택 표시의 색.
+    public enum Style: Sendable {
+
+        /// 흰 선택 표시 + 검은 글자.
+        case neutral
+
+        /// 브랜드 색 선택 표시 + 흰 글자. 글자가 짧아도 칸이 좁아지지 않게 최소 폭을 둔다.
+        case brand
+    }
+
     /// 선택된 값.
     @Binding private var selection: Value
 
@@ -25,6 +37,9 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
 
     /// 크기.
     private let size: Size
+
+    /// 선택 표시의 색.
+    private let style: Style
 
     /// 값마다 보여 줄 글자.
     private let title: (Value) -> String
@@ -40,11 +55,13 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         selection: Binding<Value>,
         options: [Value],
         size: Size,
+        style: Style = .neutral,
         title: @escaping (Value) -> String
     ) {
         self._selection = selection
         self.options = options
         self.size = size
+        self.style = style
         self.title = title
     }
 
@@ -60,7 +77,23 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         .coordinateSpace(.named(self.coordinateSpaceName))
         .padding(.s4)
         .frame(maxWidth: self.size == .large ? .infinity : nil)
-        .background(Capsule().fill(self.size == .small ? Color.bgTertiary : Color.bgSecondary))
+        .background(Capsule().fill(self.trackColor))
+    }
+
+    /// 컨트롤 배경색.
+    private var trackColor: Color {
+        switch self.style {
+        case .neutral: self.size == .small ? .bgTertiary : .bgSecondary
+        case .brand: .bgSecondary
+        }
+    }
+
+    /// 선택된 칸의 글자색.
+    private var selectedTextColor: Color {
+        switch self.style {
+        case .neutral: .textIconPrimaryBk
+        case .brand: .textIconPrimaryWt
+        }
     }
 
     /// 칸 하나.
@@ -71,11 +104,14 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         } label: {
             Text(self.title(option))
                 .typography(self.size == .small ? .caption2 : .caption1, weight: .semibold)
-                .foregroundStyle(isSelected ? Color.textIconPrimaryBk : Color.textIconSecondary)
+                .foregroundStyle(isSelected ? self.selectedTextColor : Color.textIconSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, .s12)
                 .padding(.vertical, self.size == .small ? .s4 : .s8)
-                .frame(maxWidth: self.size == .large ? .infinity : nil)
+                .frame(
+                    minWidth: self.style == .brand ? Layout.brandSegmentMinWidth : nil,
+                    maxWidth: self.size == .large ? .infinity : nil
+                )
                 .contentShape(Capsule())
         }
         .buttonStyle(.dsPlain)
@@ -87,13 +123,13 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// 선택된 칸 뒤의 흰 알약. 선택이 바뀔 때만 slide 모션으로 움직인다.
+    /// 선택된 칸 뒤의 알약. 선택이 바뀔 때만 slide 모션으로 움직인다.
     @ViewBuilder
     private var thumb: some View {
         if let frame = segmentFrames[selection] {
             Capsule()
-                .fill(.bgWt)
-                .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                .fill(self.style == .brand ? Color.brand600 : Color.bgWt)
+                .shadow(color: .black.opacity(self.style == .brand ? 0 : 0.08), radius: 2, y: 1)
                 .frame(width: frame.width, height: frame.height)
                 .offset(x: frame.minX, y: frame.minY)
                 .dsAnimation(.slide, value: self.selection)
@@ -101,11 +137,20 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
     }
 }
 
+// MARK: - Layout
+
+/// 세그먼트 컨트롤의 Figma 값.
+private enum Layout {
+
+    static let brandSegmentMinWidth: CGFloat = 52
+}
+
 #Preview {
     @Previewable @State var small = "주"
     @Previewable @State var large = "지출"
     VStack(spacing: .s24) {
         SegmentedControl(selection: $small, options: ["주", "월"], size: .small) { $0 }
+        SegmentedControl(selection: $small, options: ["주", "월"], size: .small, style: .brand) { $0 }
         SegmentedControl(selection: $large, options: ["지출", "수입", "이체"], size: .large) { $0 }
     }
     .padding(.s20)

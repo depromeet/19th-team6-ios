@@ -11,6 +11,8 @@ struct CreateChatView: View {
     /// 입력 정책과 생성 요청을 담당한다.
     let viewModel: CreateChatViewModel
 
+    @State private var editingName = ""
+
     /// 시스템 사진 선택기의 표시 여부다.
     @State private var showingPicker = false
 
@@ -56,11 +58,18 @@ struct CreateChatView: View {
         HStack {
             TextField(
                 "예) 우리의 절약방",
-                text: Binding(get: { self.viewModel.name }, set: { self.viewModel.edit(name: $0) }),
+                text: self.$editingName,
                 prompt: Text("예) 우리의 절약방").foregroundColor(.textIconTertiary)
             )
             .typography(.body3)
             .tint(Color.brand500)
+            .onChange(of: self.viewModel.name, initial: true) { _, name in
+                self.editingName = name
+            }
+            .onChange(of: self.editingName) { _, value in
+                self.viewModel.edit(name: value)
+                if self.viewModel.name != value { self.editingName = self.viewModel.name }
+            }
             .focused(self.$focused)
             Text("\(self.viewModel.name.count)/\(ChatEntryPolicy.nameLimit)")
                 .typography(.caption2)
