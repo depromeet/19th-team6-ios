@@ -61,6 +61,9 @@ public extension Vote {
         /// 상품 ID.
         public let id: Int64
 
+        /// 작성자가 입력한 상품명이다.
+        public let name: String?
+
         /// 가격(원).
         public let price: Int
 
@@ -71,8 +74,9 @@ public extension Vote {
         public let link: URL?
 
         /// 상품을 만든다.
-        public init(id: Int64, price: Int, imageURLs: [URL], link: URL?) {
+        public init(id: Int64, name: String? = nil, price: Int, imageURLs: [URL], link: URL?) {
             self.id = id
+            self.name = name
             self.price = price
             self.imageURLs = imageURLs
             self.link = link

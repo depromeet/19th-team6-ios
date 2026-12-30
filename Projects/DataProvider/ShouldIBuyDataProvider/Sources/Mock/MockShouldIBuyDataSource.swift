@@ -178,3 +178,29 @@ enum MockShouldIBuyDataSourceError: Error {
     /// 이미 마감한 살까말까다.
     case closed(id: ShouldIBuy.ID)
 }
+
+public extension MockShouldIBuyDataSource {
+
+    /// 데모에서는 사진을 업로드하지 않고 목록에 저장한다.
+    func create(_ submission: VoteSubmission) -> ShouldIBuySummary {
+        func product(_ input: VoteSubmission.Product, id: Int64) -> Vote.Product {
+            Vote.Product(id: id, name: input.name, price: input.price, imageURLs: [], link: input.link)
+        }
+
+        let kind: Vote.Kind = switch submission.products {
+        case let .single(item): .single(product(item, id: 1))
+        case let .comparison(a, b): .choice([product(a, id: 1), product(b, id: 2)])
+        }
+        let deadline = Date().addingTimeInterval(TimeInterval(submission.duration.rawValue * 3600))
+        let post = ShouldIBuy(
+            id: (self.summaries.map(\.shouldIBuy.id).max() ?? 0) + 1,
+            author: SampleMember.me.profile,
+            title: submission.title,
+            content: submission.content,
+            vote: Vote(kind: kind, counts: [:], closesAt: deadline, decision: nil)
+        )
+        let summary = ShouldIBuySummary(shouldIBuy: post, isMine: true, myChoice: nil, commentCount: 0)
+        self.summaries.insert(summary, at: 0)
+        return summary
+    }
+}
