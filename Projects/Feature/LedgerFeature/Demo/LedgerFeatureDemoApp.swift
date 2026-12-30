@@ -63,7 +63,6 @@ struct LedgerFeatureDemoApp: App {
                         }
                         .padding([.bottom, .trailing], .s16)
                     }
-                    .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(item: self.$addTransactionDate) { date in
                         AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
                             Task { await self.homeViewModel.selectDate(recordDate) }
