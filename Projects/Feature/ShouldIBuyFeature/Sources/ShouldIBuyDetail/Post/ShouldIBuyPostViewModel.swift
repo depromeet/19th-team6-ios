@@ -98,12 +98,16 @@ extension ShouldIBuyPostViewModel {
         self.currentOption = option
     }
 
-    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 받는다.
+    /// 투표 선택지를 고른다. 바뀐 글은 서버 응답 전에 구독으로 오고, 실패하면 누르기 전 글이 다시 온다.
     func selectVoteOption(_ choice: Vote.Choice) async {
         guard let summary = self.summary else { return }
 
-        // TODO: 화면 상태와 에러 처리 PR에서 투표 실패를 처리한다.
-        try? await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
+        do {
+            try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
+        } catch {
+            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
+            print("투표에 실패했다")
+        }
     }
 }
 

@@ -48,8 +48,14 @@ extension DIContainer {
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
     }
 
-    /// 유스케이스를 등록한다.
+    /// 유스케이스를 등록한다. 요청 중인 투표를 기억하는 투표 유스케이스만 앱 전체가 하나를 함께 쓴다.
     private func registerUseCases() {
+        let pendingVoteStore = PendingVoteStore()
+        let voteUseCase = VoteUseCaseImpl(
+            repository: self.resolve((any ShouldIBuyRepository).self),
+            pendingVotes: pendingVoteStore
+        )
+
         self.register((any CreateGroupUseCase).self) { container in
             CreateGroupUseCaseImpl(repository: container.resolve((any GroupEntryRepository).self))
         }
@@ -100,7 +106,10 @@ extension DIContainer {
         }
 
         self.register((any ObserveVotingSummariesUseCase).self) { container in
-            ObserveVotingSummariesUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+            ObserveVotingSummariesUseCaseImpl(
+                repository: container.resolve((any ShouldIBuyRepository).self),
+                pendingVotes: pendingVoteStore
+            )
         }
 
         self.register((any LoadVotingSummariesUseCase).self) { container in
@@ -108,7 +117,10 @@ extension DIContainer {
         }
 
         self.register((any ObserveSummaryUseCase).self) { container in
-            ObserveSummaryUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
+            ObserveSummaryUseCaseImpl(
+                repository: container.resolve((any ShouldIBuyRepository).self),
+                pendingVotes: pendingVoteStore
+            )
         }
 
         self.register((any LoadSummaryUseCase).self) { container in
@@ -119,9 +131,7 @@ extension DIContainer {
             FetchCommentsUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
 
-        self.register((any VoteUseCase).self) { container in
-            VoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
-        }
+        self.register((any VoteUseCase).self) { _ in voteUseCase }
 
         self.register((any CloseVoteUseCase).self) { container in
             CloseVoteUseCaseImpl(repository: container.resolve((any ShouldIBuyRepository).self))
