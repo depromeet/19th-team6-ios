@@ -11,6 +11,7 @@ enum VoteCreatePolicy {
     static let titleLimit = 30
     static let productNameLimit = 30
     static let priceDigits = 8
+    static let linkLimit = 500
     static let photoLimit = 3
     static let contentLimit = 200
 
@@ -60,7 +61,7 @@ final class ProductDraft {
               !host.hasSuffix("."), url.user == nil, url.password == nil else {
             return nil
         }
-        return url
+        return url.absoluteString.count <= VoteCreatePolicy.linkLimit ? url : nil
     }
 }
 

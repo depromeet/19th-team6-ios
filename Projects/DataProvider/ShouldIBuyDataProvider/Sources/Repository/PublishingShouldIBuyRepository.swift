@@ -12,6 +12,9 @@ public actor PublishingShouldIBuyRepository {
     /// 받아 둔 목록. 받은 뒤에 마감한 글도 담는다. 받기 전이면 `nil`이고, 받았는데 글이 없으면 빈 배열이다. actor 안에서만 바꾼다.
     private nonisolated(unsafe) let summaries = CurrentValueSubject<[ShouldIBuySummary]?, Never>(nil)
 
+    /// 등록 후 목록 조회로 아직 확인되지 않은 글의 ID다.
+    private var pendingIDs: Set<ShouldIBuy.ID> = []
+
     /// 살까말까를 가져오고 저장하는 곳. 서버일 수도, Mock일 수도 있다.
     private let dataSource: any ShouldIBuyDataSource
 
@@ -50,7 +53,7 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
 
     public func loadSummaries() async throws {
         let summaries = try await self.dataSource.fetchSummaries()
-        self.summaries.send(summaries)
+        self.summaries.send(Self.merge(summaries, current: self.summaries.value ?? [], pending: &self.pendingIDs))
     }
 
     /// 마감한 글도 내보낸다. 받아 둔 목록에 없는 글이면 내보내지 않는다.
@@ -80,7 +83,35 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
 
     public func delete(id: ShouldIBuy.ID) async throws {
         try await self.dataSource.delete(id: id)
+        self.pendingIDs.remove(id)
 
         self.summaries.send(self.summaries.value?.filter { $0.shouldIBuy.id != id })
+    }
+}
+
+// MARK: - VoteCreationRepository
+
+extension PublishingShouldIBuyRepository: VoteCreationRepository {
+
+    public func create(_ submission: VoteSubmission) async throws {
+        let summary = try await self.dataSource.create(submission)
+        // 첫 조회가 끝나기 전에는 새 글 하나로 전체 목록을 대체하지 않는다.
+        guard let current = self.summaries.value else { return }
+        let id = summary.shouldIBuy.id
+        self.pendingIDs.insert(id)
+        let rest = current.filter { $0.shouldIBuy.id != id }
+        self.summaries.send([summary] + rest)
+    }
+
+    /// 작성 이전에 시작한 목록 요청도 새 글을 지우지 않도록 한다.
+    static func merge(_ fetched: [ShouldIBuySummary], current: [ShouldIBuySummary],
+                      pending: inout Set<ShouldIBuy.ID>) -> [ShouldIBuySummary] {
+        var seen = Set<ShouldIBuy.ID>()
+        let unique = fetched.filter { seen.insert($0.shouldIBuy.id).inserted }
+        pending.subtract(seen)
+        let now = Date()
+        let recent = current.filter { pending.contains($0.shouldIBuy.id) && !$0.shouldIBuy.vote.isClosed(at: now) }
+        pending = Set(recent.map(\.shouldIBuy.id))
+        return recent + unique
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
+import ShouldIBuyCreateFeature
 
 // MARK: - ContentView
 
@@ -20,6 +21,9 @@ struct ContentView: View {
     /// 내역추가 화면을 열 때 넘기는 기록할 날짜. 열지 않았으면 `nil`이다.
     @State private var addTransactionDate: Date?
 
+    @State private var composer: ShouldIBuyViewModel?
+    @State private var didPublishVote = false
+
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
 
@@ -28,6 +32,9 @@ struct ContentView: View {
 
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
+
+    /// 새 글마다 별도 작성 상태를 만든다.
+    let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     var body: some View {
         NavigationStack {
@@ -39,7 +46,11 @@ struct ContentView: View {
                 }
 
                 Tab(value: AppTab.group) {
-                    self.tabContent { GroupHomeView(viewModel: self.groupHomeViewModel) }
+                    self.tabContent {
+                        GroupHomeView(viewModel: self.groupHomeViewModel) {
+                            self.composer = self.makeComposer(false)
+                        }
+                    }
                 } label: {
                     self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
                 }
@@ -72,6 +83,15 @@ struct ContentView: View {
                 .toastStack(self.$toasts)
             }
         }
+        .fullScreenCover(item: self.$composer, onDismiss: {
+            guard self.didPublishVote else { return }
+            self.didPublishVote = false
+            self.showToast("살까말까를 올렸어요")
+        }) { model in
+            ShouldIBuyCreateView(viewModel: model) {
+                self.didPublishVote = true
+            }
+        }
         .environment(\.showToast, self.showToast)
     }
 
@@ -99,8 +119,12 @@ struct ContentView: View {
             if self.isMenuOpen {
                 VStack(spacing: .s8) {
                     self.menuGroup {
-                        self.menuRow("살까말까 물어보기", icon: .fabSalkka)
-                        self.menuRow("뭐살까 물어보기", icon: .fabShopping)
+                        self.menuRow("살까말까 물어보기", icon: .fabSalkka) {
+                            self.composer = self.makeComposer(false)
+                        }
+                        self.menuRow("뭐살까 물어보기", icon: .fabShopping) {
+                            self.composer = self.makeComposer(true)
+                        }
                     }
                     self.menuGroup {
                         self.menuRow("지출 기록하기", icon: .fabReceipt) {
@@ -151,11 +175,9 @@ struct ContentView: View {
     private func menuRow(_ title: String, icon: Icon, action: (() -> Void)? = nil) -> some View {
         Button {
             self.isMenuOpen = false
-
             if let action {
                 action()
             } else {
-                // TODO: 작성 화면이 준비되면 각 메뉴에 연결한다.
                 self.showToast("준비 중인 기능이에요")
             }
         } label: {
@@ -247,6 +269,7 @@ private struct MyPlaceholderView: View {
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) }
+        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
+        makeComposer: container.makeComposer(comparison:)
     )
 }

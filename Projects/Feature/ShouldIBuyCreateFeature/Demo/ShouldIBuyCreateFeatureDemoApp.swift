@@ -14,7 +14,7 @@ import ShouldIBuyCreateFeature
 struct ShouldIBuyCreateFeatureDemoApp: App {
 
     /// 등록한 글을 유지하는 저장소다.
-    private let repository: DemoRepository
+    private let repository: PublishingShouldIBuyRepository
     /// 작성 화면과 저장소가 같은 그룹 목록을 사용한다.
     private let groups: InMemoryGroupRepository
 
@@ -22,7 +22,7 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
     init() {
         let groups = InMemoryGroupRepository()
         self.groups = groups
-        self.repository = DemoRepository()
+        self.repository = PublishingShouldIBuyRepository(dataSource: MockShouldIBuyDataSource(summaries: []))
     }
 
     /// 화면을 닫으면 새 글을 시작할 수 있다.
@@ -39,11 +39,12 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
                 Button("살까말까 작성하기") {
                     self.startWriting()
                 }
-            }.onAppear {
+            }.task {
+                try? await self.repository.loadSummaries()
                 if self.title.isEmpty && self.composer == nil {
                     self.startWriting()
                 }
-            }.onReceive(self.repository.posts.summariesPublisher().receive(on: RunLoop.main)) { summaries in
+            }.onReceive(self.repository.summariesPublisher().receive(on: RunLoop.main)) { summaries in
                 self.title = summaries.first?.shouldIBuy.title ?? ""
             }.fullScreenCover(item: self.$composer) { model in
                 ShouldIBuyCreateView(viewModel: model)
@@ -60,22 +61,5 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
             createShouldIBuyUseCase: CreateShouldIBuyUseCaseImpl(repository: self.repository),
             fetchPreviewUseCase: FetchProductPreviewUseCaseImpl(repository: LinkPresentationPreviewRepository())
         )
-    }
-}
-
-// MARK: - DemoRepository
-
-private struct DemoRepository: VoteCreationRepository {
-
-    let source = MockShouldIBuyDataSource(summaries: [])
-    let posts: PublishingShouldIBuyRepository
-
-    init() {
-        self.posts = PublishingShouldIBuyRepository(dataSource: self.source)
-    }
-
-    func create(_ submission: VoteSubmission) async throws {
-        _ = await self.source.create(submission)
-        try await self.posts.loadSummaries()
     }
 }

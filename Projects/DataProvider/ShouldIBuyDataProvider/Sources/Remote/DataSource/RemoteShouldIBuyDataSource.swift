@@ -1,3 +1,6 @@
+import Foundation
+
+import DataProviderUtils
 import Network
 import ShouldIBuyDomain
 
@@ -49,5 +52,54 @@ extension RemoteShouldIBuyDataSource: ShouldIBuyDataSource {
 
     public func delete(id: ShouldIBuy.ID) async throws {
         let _: EmptyResponse = try await self.client.send(ShouldIBuyAPI.delete(id: id))
+    }
+}
+
+extension RemoteShouldIBuyDataSource {
+
+    static func makeRequest(
+        _ submission: VoteSubmission,
+        upload: ([Data]) async throws -> [URL]
+    ) async throws -> VoteCreateRequest {
+        guard submission.audience.ids.allSatisfy({ $0 > 0 }) else {
+            throw VoteCreationError.membershipChanged
+        }
+        let items: [VoteSubmission.Product] = switch submission.products {
+        case let .single(item): [item]
+        case let .comparison(a, b): [a, b]
+        }
+        var products: [VoteCreateRequest.Product] = []
+        for item in items {
+            try Task.checkCancellation()
+            let urls = item.photos.isEmpty ? [] : try await upload(item.photos)
+            products.append(.init(name: item.name, price: item.price, linkUrl: item.link, imageUrls: urls))
+        }
+        return VoteCreateRequest(submission, products: products)
+    }
+
+    public func create(_ submission: VoteSubmission) async throws -> ShouldIBuySummary {
+        let uploader = PresignedImageUploader(client: self.client)
+        let request = try await Self.makeRequest(submission) { photos in
+            try await uploader.upload(photos, purpose: .vote)
+        }
+        try Task.checkCancellation()
+        let summary: ShouldIBuySummary
+        do {
+            let response = try await self.client.send(ShouldIBuyAPI.create(request))
+            summary = try response.toDomain()
+        } catch let error as NetworkError {
+            switch error {
+            case let .server(_, body) where body?.code == "S010":
+                throw VoteCreationError.membershipChanged
+            case .decoding, .transport:
+                throw VoteCreationError.confirmationUnavailable
+            default:
+                throw error
+            }
+        } catch {
+            throw VoteCreationError.confirmationUnavailable
+        }
+
+        return summary
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -9,11 +10,15 @@ import ShouldIBuyFeature
 /// 그룹 홈 화면. 투표 중인 살까말까를 그룹 글과 내 고민으로 나눠 보여 준다.
 public struct GroupHomeView: View {
 
+    @Environment(\.showToast) private var showToast
+    private let onCreate: () -> Void
+
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
     /// ViewModel을 받아 화면을 만든다.
-    public init(viewModel: GroupHomeViewModel) {
+    public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
+        self.onCreate = onCreate
         self.viewModel = viewModel
     }
 
@@ -28,6 +33,11 @@ public struct GroupHomeView: View {
             .background(.bgSecondary)
             .task {
                 await self.viewModel.loadIfNeeded()
+            }
+            .onChange(of: self.viewModel.errorMessage) {
+                guard let message = self.viewModel.errorMessage else { return }
+                self.showToast(message)
+                self.viewModel.dismissError()
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(item: self.destination) { destination in
@@ -80,9 +90,15 @@ public struct GroupHomeView: View {
     @ViewBuilder
     private var content: some View {
         if let summaries = self.viewModel.summaries {
-            self.scrollContent(summaries)
+            self.scrollContent(summaries).refreshable { await self.viewModel.reload() }
+        } else if self.viewModel.loadState.isFailed {
+            Spacer()
+            Button("목록 다시 불러오기") { Task { await self.viewModel.reload() } }
+            Spacer()
         } else {
-            Spacer(minLength: 0)
+            Spacer()
+            ProgressView()
+            Spacer()
         }
     }
 
@@ -92,7 +108,7 @@ public struct GroupHomeView: View {
 
         return ScrollView {
             VStack(spacing: 0) {
-                WritePostBannerView()
+                Button(action: self.onCreate) { WritePostBannerView() }.buttonStyle(.plain)
                     .padding(.horizontal, .s16)
                     .padding(.vertical, .s12)
                 self.cardDeck(summaries.filter(tab.contains), tab: tab)
@@ -109,7 +125,7 @@ public struct GroupHomeView: View {
     private func cardDeck(_ summaries: [ShouldIBuySummary], tab: ShouldIBuyTab) -> some View {
         if summaries.isEmpty {
             VStack(spacing: Layout.pageControlSpacing) {
-                ShouldIBuyEmptyCardView(onUpload: self.viewModel.startWritingPost)
+                ShouldIBuyEmptyCardView(onUpload: self.onCreate)
                 PageControl(pageCount: 1, currentIndex: 0)
                     .accessibilityHidden(true)
             }

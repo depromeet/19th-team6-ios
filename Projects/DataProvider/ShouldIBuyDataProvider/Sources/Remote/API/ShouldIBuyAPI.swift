@@ -14,6 +14,10 @@ enum ShouldIBuyAPI {
         Endpoint(path: self.basePath)
     }
 
+    static func create(_ body: VoteCreateRequest) -> Endpoint<ShouldIBuyDetailResponse> {
+        Endpoint(path: self.basePath, method: .post, body: body)
+    }
+
     /// 글 하나의 상세. 예: `GET /api/v1/should-i-buys/1`.
     static func fetchDetail(id: ShouldIBuy.ID) -> Endpoint<ShouldIBuyDetailResponse> {
         Endpoint(path: self.path(id: id))

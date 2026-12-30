@@ -7,6 +7,7 @@ import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
 import MoongChiNetwork
+import ShouldIBuyCreateFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
@@ -23,7 +24,6 @@ extension DIContainer {
     }
 
     /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
-    /// 그룹은 아직 서버에 연결하지 않아 메모리 샘플을 쓰고, 나머지는 서버에서 가져온다.
     private func registerRepositories() {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
         let transactionRepository = PublishingTransactionRepository(
@@ -31,12 +31,14 @@ extension DIContainer {
         )
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
-        let groupRepository = InMemoryGroupRepository()
+        let groupRepository = RemoteGroupRepository(client: client)
         let shouldIBuyRepository = PublishingShouldIBuyRepository(
             dataSource: RemoteShouldIBuyDataSource(client: client)
         )
         let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
 
+        self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
+        self.register((any VoteCreationRepository).self) { _ in shouldIBuyRepository }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
@@ -47,6 +49,17 @@ extension DIContainer {
 
     /// 유스케이스를 등록한다.
     private func registerUseCases() {
+        self.register((any FetchMyGroupsUseCase).self) { container in
+            FetchMyGroupsUseCaseImpl(repository: container.resolve((any GroupRepository).self))
+        }
+
+        self.register((any FetchProductPreviewUseCase).self) { container in
+            FetchProductPreviewUseCaseImpl(repository: container.resolve((any ProductPreviewRepository).self))
+        }
+        self.register((any CreateShouldIBuyUseCase).self) { container in
+            CreateShouldIBuyUseCaseImpl(repository: container.resolve((any VoteCreationRepository).self))
+        }
+
         self.register((any FetchMonthlyBudgetUseCase).self) { container in
             FetchMonthlyBudgetUseCaseImpl(budgetRepository: container.resolve((any BudgetRepository).self))
         }
@@ -162,6 +175,15 @@ extension DIContainer {
             recordDate: recordDate,
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
             fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+        )
+    }
+
+    func makeComposer(comparison: Bool) -> ShouldIBuyViewModel {
+        ShouldIBuyViewModel(
+            comparison: comparison,
+            fetchMyGroupsUseCase: self.resolve((any FetchMyGroupsUseCase).self),
+            createShouldIBuyUseCase: self.resolve((any CreateShouldIBuyUseCase).self),
+            fetchPreviewUseCase: self.resolve((any FetchProductPreviewUseCase).self)
         )
     }
 }

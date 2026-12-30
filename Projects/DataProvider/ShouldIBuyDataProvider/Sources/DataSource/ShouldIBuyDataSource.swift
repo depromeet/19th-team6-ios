@@ -8,6 +8,9 @@ public protocol ShouldIBuyDataSource: Sendable {
     /// 투표 중인 살까말까 목록을 가져온다.
     func fetchSummaries() async throws -> [ShouldIBuySummary]
 
+    /// 등록이 완료된 글을 돌려준다.
+    func create(_ submission: VoteSubmission) async throws -> ShouldIBuySummary
+
     /// 살까말까 하나를 가져온다. 마감한 글도 가져온다.
     func fetchSummary(id: ShouldIBuy.ID) async throws -> ShouldIBuySummary
 

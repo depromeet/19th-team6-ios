@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 
@@ -12,14 +13,25 @@ import ShouldIBuyFeature
 @Observable
 public final class GroupHomeViewModel {
 
-    /// 탭마다 보고 있는 살까말까 카드의 ID. 카드를 넘기거나 보던 글이 목록에서 빠지면 캐러셀이 바꾼다. 카드가 없는 탭은 키가 없다.
     var currentSummaryIDs: [ShouldIBuyTab: ShouldIBuy.ID] = [:]
 
-    /// 지금 고른 탭. 그룹 글로 시작한다.
+    /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
+    private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
+    private(set) var errorMessage: String?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
     private(set) var selectedTab = ShouldIBuyTab.group
 
-    /// 투표 중인 살까말까. 그룹 글과 내 글이 함께 있고, 받아 오기 전이면 `nil`이다.
-    private(set) var summaries: [ShouldIBuySummary]?
+    var summaries: [ShouldIBuySummary]? {
+        self.loadState.value
+    }
+
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.loadState.value?.count(where: tab.contains)
+    }
+
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.selectedTab = tab
+    }
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -61,29 +73,44 @@ public final class GroupHomeViewModel {
         self.observeVotingSummariesUseCase.execute()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] summaries in
-                self?.summaries = summaries
+                guard let self else { return }
+                self.loadState.receive(summaries)
             }
             .store(in: &self.cancellables)
     }
 
-    /// 처음 한 번만 목록을 받아 온다.
+    /// 처음 진입하거나 이전 조회가 실패했을 때 다시 요청한다.
     func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
-
-        // TODO: 서버 도입 후 처음 받아 오는 도중 취소·실패하면 다시 불러오게 하기 (상태 enum 고려)
-        self.didStartLoading = true
+        guard !self.didStartLoading || self.loadState.isFailed else { return }
         await self.reload()
     }
 
-    /// 목록을 다시 받아 오게 한다.
+    /// 응답은 Combine 구독으로 받는다. 새로고침 실패 시 기존 목록은 유지한다.
     func reload() async {
-        // TODO: 서버 도입 후 목록 조회 실패 처리하기 (공통 에러 처리 논의 필요). 지금은 실패하면 기존 목록을 유지한다.
-        try? await self.loadVotingSummariesUseCase.execute()
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+
+        self.didStartLoading = true
+        self.loadState.startLoading()
+        let task = Task {
+            defer { self.loadTask = nil }
+            do {
+                try await self.loadVotingSummariesUseCase.execute()
+            } catch {
+                self.loadState.fail()
+                if self.loadState.value != nil {
+                    self.errorMessage = "목록을 새로고침하지 못했어요."
+                }
+            }
+        }
+        self.loadTask = task
+        await task.value
     }
 
-    /// 그룹 글과 내 고민 중 보여 줄 탭을 고른다.
-    func selectTab(_ tab: ShouldIBuyTab) {
-        self.selectedTab = tab
+    func dismissError() {
+        self.errorMessage = nil
     }
 
     /// 살까말까 상세로 이동한다.
@@ -116,14 +143,14 @@ public final class GroupHomeViewModel {
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
     /// 결과는 구독으로 받고, 실패하면 아무것도 바꾸지 않는다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
-        guard let summary = self.summary(id: id) else { return }
+        guard let summary = self.summary(id: id), !summary.isMine else { return }
 
-        // TODO: 서버 도입 후 투표 실패를 사용자에게 알리기 (공통 에러 처리 논의 필요). 지금은 실패하면 아무것도 바꾸지 않는다.
-        try? await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        do {
+            try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+        } catch {
+            self.errorMessage = "투표하지 못했어요. 다시 시도해주세요."
+        }
     }
-
-    /// 살까말까 글 작성을 시작한다. 작성 화면이 생기면 연결한다.
-    func startWritingPost() {}
 }
 
 // MARK: - GroupHomeViewModel.Destination
@@ -158,13 +185,8 @@ extension GroupHomeViewModel {
 
 extension GroupHomeViewModel {
 
-    /// 탭에 보여 줄 살까말까의 개수. 받아 오기 전이면 `nil`이다.
-    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
-        self.summaries?.count(where: tab.contains)
-    }
-
     /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
     private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
-        self.summaries?.first { $0.shouldIBuy.id == id }
+        self.loadState.value?.first { $0.shouldIBuy.id == id }
     }
 }

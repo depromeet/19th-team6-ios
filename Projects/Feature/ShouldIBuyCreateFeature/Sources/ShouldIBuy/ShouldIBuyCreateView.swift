@@ -11,6 +11,7 @@ public struct ShouldIBuyCreateView: View {
 
     /// 이번 글에 한해 사용하는 작성 상태다.
     private let viewModel: ShouldIBuyViewModel
+    private let onPublished: () -> Void
     /// 등록하거나 작성을 취소할 때 사용한다.
     @Environment(\.dismiss) private var dismiss
     /// 뒤로가기를 누르면 작성 내용을 버릴지 확인한다.
@@ -23,8 +24,9 @@ public struct ShouldIBuyCreateView: View {
     @FocusState private var editing: Bool
 
     /// 앱에서 주입한 작성 상태를 받는다.
-    public init(viewModel: ShouldIBuyViewModel) {
+    public init(viewModel: ShouldIBuyViewModel, onPublished: @escaping () -> Void = {}) {
         self.viewModel = viewModel
+        self.onPublished = onPublished
     }
 
     /// 상단 제목과 등록 버튼을 고정하고 영수증만 스크롤한다.
@@ -46,14 +48,18 @@ public struct ShouldIBuyCreateView: View {
             ScrollView {
                 self.receipt.padding(.s16).focused(self.$editing)
             }.scrollDismissesKeyboard(.interactively)
-            Button("투표 올리기") {
+            Button(self.viewModel.isPublishing ? "올리는 중…" : "투표 올리기") {
                 Task {
-                    if await self.viewModel.publish() { self.dismiss() }
+                    if await self.viewModel.publish() {
+                        self.onPublished()
+                        self.dismiss()
+                    }
                 }
             }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish)
                 .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
         .disabled(self.viewModel.isPublishing)
+        .interactiveDismissDisabled(self.viewModel.isPublishing)
         .background(.bgPrimary).foregroundStyle(.textIconPrimaryBk).tint(.brand500)
         .allowsHitTesting(!self.showingDiscardDialog)
         .accessibilityHidden(self.showingDiscardDialog)

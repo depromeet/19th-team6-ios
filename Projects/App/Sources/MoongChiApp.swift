@@ -2,9 +2,13 @@ import SwiftUI
 
 import GroupHomeFeature
 import LedgerFeature
+import ShouldIBuyCreateFeature
 
 @main
 struct MoongChiApp: App {
+
+    /// 작성할 때마다 빈 화면 상태를 만든다.
+    private let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     /// 가계부 홈 상태.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel
@@ -19,6 +23,7 @@ struct MoongChiApp: App {
     init() {
         let container = DIContainer()
         container.registerAppDependencies()
+        self.makeComposer = container.makeComposer(comparison:)
 
         self._ledgerHomeViewModel = State(initialValue: container.resolve(LedgerHomeViewModel.self))
         self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
@@ -30,7 +35,8 @@ struct MoongChiApp: App {
             ContentView(
                 ledgerHomeViewModel: self.ledgerHomeViewModel,
                 groupHomeViewModel: self.groupHomeViewModel,
-                makeAddTransactionViewModel: self.makeAddTransactionViewModel
+                makeAddTransactionViewModel: self.makeAddTransactionViewModel,
+                makeComposer: self.makeComposer
             )
         }
     }
