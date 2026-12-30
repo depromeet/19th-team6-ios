@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - DashedDivider
 
-/// 카드 안을 나누는 가로 점선.
+/// 카드 안을 나누는 가로 점선. 동그란 점을 일정한 간격으로 찍는다.
 public struct DashedDivider: View {
 
     /// 점선을 만든다.
@@ -33,6 +33,6 @@ private struct Line: Shape {
 /// 점선의 Figma 값.
 private enum Layout {
 
-    static let lineWidth: CGFloat = 1
-    static let dash: [CGFloat] = [6, 4]
+    static let lineWidth: CGFloat = 2
+    static let dash: [CGFloat] = [0.01, 7]
 }
