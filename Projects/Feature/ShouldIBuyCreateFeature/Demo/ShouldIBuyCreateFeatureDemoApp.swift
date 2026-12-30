@@ -39,7 +39,8 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
                 Button("살까말까 작성하기") {
                     self.startWriting()
                 }
-            }.onAppear {
+            }.task {
+                try? await self.repository.loadSummaries()
                 if self.title.isEmpty && self.composer == nil {
                     self.startWriting()
                 }
@@ -62,5 +63,3 @@ struct ShouldIBuyCreateFeatureDemoApp: App {
         )
     }
 }
-
-// MARK: - PublishingShouldIBuyRepository

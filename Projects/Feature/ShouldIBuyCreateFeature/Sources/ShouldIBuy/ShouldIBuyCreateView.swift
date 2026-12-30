@@ -104,7 +104,11 @@ public struct ShouldIBuyCreateView: View {
     private var receipt: some View {
         ReceiptCard {
             VoteContentSection(
-                title: Binding(get: { self.viewModel.draft.title }, set: { self.viewModel.updateTitle($0) }),
+                title: self.viewModel.draft.title,
+                updateTitle: { value in
+                    self.viewModel.updateTitle(value)
+                    return self.viewModel.draft.title
+                },
                 content: Binding(
                     get: { self.viewModel.draft.content },
                     set: { self.viewModel.updateContent($0) }

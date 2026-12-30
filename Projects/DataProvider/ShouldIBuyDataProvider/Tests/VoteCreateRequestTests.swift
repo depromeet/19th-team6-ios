@@ -102,16 +102,18 @@ struct VoteCreateRequestTests {
         return try decoder.decode(ShouldIBuyDetailResponse.self, from: data).toDomain()
     }
 
-    @Test func publishesCreatedPostAfterReload() async throws {
+    @Test(arguments: [false, true])
+    func publishesOnlyAfterFirstLoad(alreadyLoaded: Bool) async throws {
         let source = MockShouldIBuyDataSource(summaries: [])
         let repository = PublishingShouldIBuyRepository(dataSource: source)
         let item = try #require(VoteSubmission.Product(photos: [], name: "상품", price: 100, link: nil))
         let submission = try #require(VoteSubmission(title: "질문", content: "본문", products: .single(item),
                                                      audience: VoteAudience(ids: [1]), duration: .week))
+        if alreadyLoaded { try await repository.loadSummaries() }
         try await repository.create(submission)
         let expected = try await source.fetchSummaries()
         #expect(expected.count == 1)
-        try await confirmation(expectedCount: 2) { emitted in
+        try await confirmation(expectedCount: alreadyLoaded ? 2 : 1) { emitted in
             let subscription = repository.summariesPublisher().sink { posts in
                 #expect(posts == expected)
                 emitted()

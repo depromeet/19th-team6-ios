@@ -9,11 +9,10 @@ import FeatureUtils
 struct VoteContentSection: View {
 
     /// 한 줄로 표시할 질문이다.
-    @Binding var title: String
+    let title: String
+    let updateTitle: (String) -> String
     /// 글자 수를 세는 본문이다.
     @Binding var content: String
-
-    @State private var editingTitle = ""
 
     /// 입력창의 원문을 따로 관찰해 한도에 도달한 뒤에도 초과 문자를 제거한다.
     @State private var editingContent = ""
@@ -21,20 +20,8 @@ struct VoteContentSection: View {
     /// 본문이 길면 입력 영역 안에서 스크롤한다.
     var body: some View {
         VStack(alignment: .leading, spacing: .s20) {
-            TextField(
-                "제목을 입력해주세요",
-                text: self.$editingTitle,
-                prompt: Text("제목을 입력해주세요").foregroundColor(.textIconTertiary)
-            )
-            .onChange(of: self.title, initial: true) { _, value in
-                self.editingTitle = value
-            }
-            .onChange(of: self.editingTitle) { _, value in
-                let limited = TextInputLimit.apply(value, previous: self.title, limit: VoteCreatePolicy.titleLimit)
-                if value != limited { self.editingTitle = limited }
-                if self.title != limited { self.title = limited }
-            }
-            .typography(.body2, weight: .semibold)
+            LimitedVoteTextField(style: .title, value: self.title, update: self.updateTitle)
+                .frame(height: 24)
             VStack(alignment: .trailing, spacing: .s16) {
                 TextField(
                     "고민되는 내용을 입력해주세요",

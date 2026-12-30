@@ -95,9 +95,11 @@ extension PublishingShouldIBuyRepository: VoteCreationRepository {
 
     public func create(_ submission: VoteSubmission) async throws {
         let summary = try await self.dataSource.create(submission)
+        // 첫 조회가 끝나기 전에는 새 글 하나로 전체 목록을 대체하지 않는다.
+        guard let current = self.summaries.value else { return }
         let id = summary.shouldIBuy.id
         self.pendingIDs.insert(id)
-        let rest = (self.summaries.value ?? []).filter { $0.shouldIBuy.id != id }
+        let rest = current.filter { $0.shouldIBuy.id != id }
         self.summaries.send([summary] + rest)
     }
 
