@@ -49,12 +49,14 @@ enum DemoScenario: CaseIterable, Hashable {
         let shouldIBuyDataSource = MockShouldIBuyDataSource(summaries: self.summaries)
         let shouldIBuyRepository = PublishingShouldIBuyRepository(dataSource: shouldIBuyDataSource)
         let commentRepository = InMemoryShouldIBuyCommentRepository(shouldIBuyDataSource: shouldIBuyDataSource)
+        let pendingVoteStore = PendingVoteStore()
+        let voteUseCase = VoteUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore)
 
         let groups = InMemoryGroupRepository()
         return GroupHomeViewModel(
-            observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore),
             loadVotingSummariesUseCase: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
-            voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
+            voteUseCase: voteUseCase,
             makeCreateChatViewModel: {
                 CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: groups))
             },
@@ -64,9 +66,9 @@ enum DemoScenario: CaseIterable, Hashable {
             makeShouldIBuyDetailViewModel: { id in
                 ShouldIBuyDetailViewModel(
                     id: id,
-                    observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository),
+                    observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore),
                     loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
-                    voteUseCase: VoteUseCaseImpl(repository: shouldIBuyRepository),
+                    voteUseCase: voteUseCase,
                     fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),
                     postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository),
                     deleteCommentUseCase: DeleteCommentUseCaseImpl(repository: commentRepository),

@@ -39,11 +39,12 @@ private struct ShouldIBuyDemoDetailPage: View {
         let dataSource = MockShouldIBuyDataSource()
         let repository = PublishingShouldIBuyRepository(dataSource: dataSource)
         let commentRepository = InMemoryShouldIBuyCommentRepository(shouldIBuyDataSource: dataSource)
+        let pendingVoteStore = PendingVoteStore()
         self._viewModel = State(initialValue: ShouldIBuyDetailViewModel(
             id: scenario.shouldIBuyID,
-            observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: repository),
+            observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: repository, pendingVotes: pendingVoteStore),
             loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: repository),
-            voteUseCase: VoteUseCaseImpl(repository: repository),
+            voteUseCase: VoteUseCaseImpl(repository: repository, pendingVotes: pendingVoteStore),
             fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),
             postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository),
             deleteCommentUseCase: DeleteCommentUseCaseImpl(repository: commentRepository),
