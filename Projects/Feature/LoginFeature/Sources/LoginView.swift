@@ -7,7 +7,7 @@ import DesignSystem
 /// 첫 실행 시 스플래시에서 로그인으로 전환한다.
 ///
 /// ```swift
-/// LoginView { isGuest = true }
+/// LoginView()
 /// ```
 public struct LoginView: View {
 
@@ -17,13 +17,8 @@ public struct LoginView: View {
     /// 화면이 나타나면 전환을 한 번 시작한다.
     @State private var started = false
 
-    /// 비회원으로 가계부를 연다.
-    private let onGuest: () -> Void
-
-    /// 앱이 비회원 진입을 처리하도록 연결한다.
-    public init(onGuest: @escaping () -> Void) {
-        self.onGuest = onGuest
-    }
+    /// 로그인 화면을 만든다.
+    public init() {}
 
     /// 모든 레이어가 같은 재생 시간을 사용해 프레임이 밀려도 동기를 유지한다.
     public var body: some View {
@@ -50,7 +45,7 @@ public struct LoginView: View {
         return ZStack(alignment: .top) {
             Layout.background
             LoginArtwork(time: time, size: size, buttonTop: buttonTop)
-            LoginButtons(onGuest: self.onGuest)
+            LoginButtons()
                 .padding(.horizontal, .s16)
                 .opacity(time.buttonOpacity)
                 .offset(y: buttonTop + Space.s16.rawValue * (1 - time.buttonProgress))
@@ -67,11 +62,11 @@ public struct LoginView: View {
 private enum Layout {
 
     static let background = Color(.sRGB, white: 23 / 255, opacity: 1)
-    static let bottom: CGFloat = 98
-    static let minimumBottom: CGFloat = 36
-    static let actionsBottom: CGFloat = 776
+    static let bottom: CGFloat = 146
+    static let minimumBottom: CGFloat = 84
+    static let actionsBottom: CGFloat = 728
 }
 
 #Preview {
-    LoginView {}
+    LoginView()
 }

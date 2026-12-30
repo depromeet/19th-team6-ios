@@ -2,13 +2,9 @@ import SwiftUI
 
 import GroupHomeFeature
 import LedgerFeature
-import LoginFeature
 
 @main
 struct MoongChiApp: App {
-
-    /// 비회원으로 시작한 사용자는 다음 실행부터 홈으로 바로 이동한다.
-    @AppStorage("hasChosenGuestMode") private var hasChosenGuestMode = false
 
     /// 가계부 홈 상태.
     @State private var ledgerHomeViewModel: LedgerHomeViewModel
@@ -31,15 +27,11 @@ struct MoongChiApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if self.hasChosenGuestMode {
-                ContentView(
-                    ledgerHomeViewModel: self.ledgerHomeViewModel,
-                    groupHomeViewModel: self.groupHomeViewModel,
-                    makeAddTransactionViewModel: self.makeAddTransactionViewModel
-                )
-            } else {
-                LoginView { self.hasChosenGuestMode = true }
-            }
+            ContentView(
+                ledgerHomeViewModel: self.ledgerHomeViewModel,
+                groupHomeViewModel: self.groupHomeViewModel,
+                makeAddTransactionViewModel: self.makeAddTransactionViewModel
+            )
         }
     }
 }
