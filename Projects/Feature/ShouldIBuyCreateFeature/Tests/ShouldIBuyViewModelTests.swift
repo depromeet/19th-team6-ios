@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 
 import FeatureUtils
 import GroupDomain
@@ -66,6 +67,53 @@ struct ShouldIBuyViewModelTests {
         #expect(model.draft.content == start + "👍🏻끝")
         model.updateContent("앞" + model.draft.content)
         #expect(model.draft.content == start + "👍🏻끝")
+    }
+
+    @Test func rejectedInputIsRemovedEvenWhenModelDoesNotChange() {
+        let model = self.makeModel(Actions())
+        let product = ProductDraft()
+        let original = String(repeating: "가", count: 29) + "끝"
+        model.updateTitle(original)
+        product.updateName(original)
+        let title = LimitedVoteTextField.Coordinator { value in
+            model.updateTitle(value)
+            return model.draft.title
+        }
+        let name = LimitedVoteTextField.Coordinator { value in
+            product.updateName(value)
+            return product.name
+        }
+
+        for coordinator in [title, name] {
+            let input = UITextField()
+            for index in [0, 15, 30] {
+                input.text = String(original.prefix(index)) + "추가👨‍👩‍👧" + original.dropFirst(index)
+                coordinator.changed(input)
+                #expect(input.text == original)
+            }
+            input.text = String(original.dropLast()) + "새"
+            coordinator.changed(input)
+            #expect(input.text == String(original.dropLast()) + "새")
+        }
+        #expect(model.draft.title == product.name)
+        #expect(product.name.hasSuffix("새"))
+    }
+
+    @Test func inputLimitsPreservePreviousValues() {
+        let model = self.makeModel(Actions())
+        let product = ProductDraft()
+        let original = String(repeating: "가", count: 29) + "끝"
+        model.updateTitle(original)
+        model.updateTitle("앞" + original)
+        product.updateName(original)
+        product.updateName("앞" + original)
+        #expect(model.draft.title == original)
+        #expect(product.name == original)
+        product.updatePrice("99999999")
+        product.updatePrice("100000000")
+        #expect(product.price == 99_999_999)
+        product.addPhotos(Array(repeating: Data([1]), count: 4))
+        #expect(product.photos.count == 3)
     }
 
     @Test func sharedGroupRequest() async {

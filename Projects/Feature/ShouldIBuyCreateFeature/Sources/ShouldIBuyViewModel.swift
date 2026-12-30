@@ -75,11 +75,19 @@ extension ShouldIBuyViewModel {
     }
 
     /// 제목 입력을 반영한다.
-    func updateTitle(_ value: String) { self.draft.title = value }
+    func updateTitle(_ value: String) {
+        self.draft.title = VoteCreatePolicy.limited(
+            value,
+            previous: self.draft.title,
+            limit: VoteCreatePolicy.titleLimit
+        )
+    }
 
     /// 본문은 한글과 이모지를 글자 단위로 제한한다.
     func updateContent(_ value: String) {
-        self.draft.content = VoteCreatePolicy.limitedContent(value, previous: self.draft.content)
+        self.draft.content = VoteCreatePolicy.limited(
+            value, previous: self.draft.content, limit: VoteCreatePolicy.contentLimit
+        )
     }
 
     /// 편집 중인 상품의 확정된 주소로 시트를 연다.

@@ -98,7 +98,11 @@ public struct ShouldIBuyCreateView: View {
     private var receipt: some View {
         ReceiptCard {
             VoteContentSection(
-                title: Binding(get: { self.viewModel.draft.title }, set: { self.viewModel.updateTitle($0) }),
+                title: self.viewModel.draft.title,
+                updateTitle: { value in
+                    self.viewModel.updateTitle(value)
+                    return self.viewModel.draft.title
+                },
                 content: Binding(
                     get: { self.viewModel.draft.content },
                     set: { self.viewModel.updateContent($0) }
@@ -259,8 +263,8 @@ private enum Layout {
                 a.updatePrice("159000")
                 b.updatePrice("189000")
                 if names {
-                    a.name = "스튜디오 무선 헤드폰 블랙"
-                    b.name = "에어 무선 헤드폰 화이트"
+                    a.updateName("스튜디오 무선 헤드폰 블랙")
+                    b.updateName("에어 무선 헤드폰 화이트")
                 }
             }
             return ShouldIBuyCreateView(viewModel: model)

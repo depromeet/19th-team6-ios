@@ -29,15 +29,17 @@ struct ProductInputView: View {
                 isLoading: self.$product.isLoadingPhotos,
                 label: self.label
             )
-            TextField("", text: self.$product.name)
-                .typography(.body3, weight: .medium)
-                .accessibilityLabel("상품명 (선택)")
-                .background(alignment: .leading) {
-                    if self.product.name.isEmpty {
-                        self.placeholder("상품명을 입력해주세요", scale: .body3).allowsHitTesting(false)
-                    }
+            LimitedVoteTextField(style: .productName, value: self.product.name) { value in
+                self.product.updateName(value)
+                return self.product.name
+            }
+            .frame(height: 24)
+            .background(alignment: .leading) {
+                if self.product.name.isEmpty {
+                    self.placeholder("상품명을 입력해주세요", scale: .body3).allowsHitTesting(false)
                 }
-                .padding(.bottom, .s12).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
+            }
+            .padding(.bottom, .s12).overlay(alignment: .bottom) { Color.borderSubtle.frame(height: 1) }
             HStack(spacing: 0) {
                 TextField(
                     "0",

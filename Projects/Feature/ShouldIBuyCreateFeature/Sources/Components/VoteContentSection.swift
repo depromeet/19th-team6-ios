@@ -8,7 +8,8 @@ import DesignSystem
 struct VoteContentSection: View {
 
     /// 한 줄로 표시할 질문이다.
-    @Binding var title: String
+    let title: String
+    let updateTitle: (String) -> String
     /// 글자 수를 세는 본문이다.
     @Binding var content: String
 
@@ -18,8 +19,8 @@ struct VoteContentSection: View {
     /// 본문이 길면 입력 영역 안에서 스크롤한다.
     var body: some View {
         VStack(alignment: .leading, spacing: .s20) {
-            TextField("제목을 입력해주세요", text: self.$title, prompt: Text("제목을 입력해주세요").foregroundColor(.textIconTertiary))
-                .typography(.body2, weight: .semibold)
+            LimitedVoteTextField(style: .title, value: self.title, update: self.updateTitle)
+                .frame(height: 24)
             VStack(alignment: .trailing, spacing: .s16) {
                 TextField(
                     "고민되는 내용을 입력해주세요",
@@ -31,7 +32,9 @@ struct VoteContentSection: View {
                     if self.editingContent != value { self.editingContent = value }
                 }
                 .onChange(of: self.editingContent) { _, value in
-                    let limited = VoteCreatePolicy.limitedContent(value, previous: self.content)
+                    let limited = VoteCreatePolicy.limited(
+                        value, previous: self.content, limit: VoteCreatePolicy.contentLimit
+                    )
                     if value != limited { self.editingContent = limited }
                     if self.content != limited { self.content = limited }
                 }

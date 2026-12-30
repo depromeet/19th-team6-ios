@@ -8,16 +8,19 @@ import ShouldIBuyDomain
 /// 작성 화면에서 허용하는 입력 범위다.
 enum VoteCreatePolicy {
 
+    static let titleLimit = 30
+    static let productNameLimit = 30
+    static let priceDigits = 8
     static let photoLimit = 3
     static let contentLimit = 200
 
     /// 변경되지 않은 앞뒤 문자를 보존하고 새로 입력한 부분만 줄인다.
-    static func limitedContent(_ value: String, previous: String) -> String {
-        guard value.count > self.contentLimit else { return value }
+    static func limited(_ value: String, previous: String, limit: Int) -> String {
+        guard value.count > limit else { return value }
         let prefixCount = zip(previous, value).prefix { $0 == $1 }.count
         let tail = previous.dropFirst(prefixCount).reversed()
         let suffixCount = zip(tail, value.reversed()).prefix { $0 == $1 }.count
-        return String(value.prefix(self.contentLimit - suffixCount)) + value.suffix(suffixCount)
+        return String(value.prefix(limit - suffixCount)) + value.suffix(suffixCount)
     }
 }
 
@@ -32,7 +35,7 @@ final class ProductDraft {
     private(set) var photos: [Data] = []
     var isLoadingPhotos = false
     /// 상품명은 질문과 별도로 입력한다.
-    var name = ""
+    private(set) var name = ""
     /// 아직 입력하지 않았으면 nil이다.
     private(set) var price: Int?
     /// 주소를 붙여넣기 전에는 빈 문자열이다.
@@ -71,11 +74,15 @@ extension ProductDraft {
             && self.name.allSatisfy(\.isWhitespace) && self.link.allSatisfy(\.isWhitespace)
     }
 
+    func updateName(_ value: String) {
+        self.name = VoteCreatePolicy.limited(value, previous: self.name, limit: VoteCreatePolicy.productNameLimit)
+    }
+
     /// 숫자를 모두 지우면 미입력 상태로 돌아간다.
     func updatePrice(_ value: String) {
         let digits = value.filter { !$0.isWhitespace && $0 != "," && $0 != "원" }
         guard digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return }
-        if digits.isEmpty || Int(digits) != nil { self.price = Int(digits) }
+        if digits.count <= VoteCreatePolicy.priceDigits { self.price = Int(digits) }
     }
 
     /// 선택한 순서대로 남은 자리만 채운다.
