@@ -150,10 +150,20 @@ struct IconPage: View {
                     ForEach(Icon.allCases, id: \.self) { icon in
                         self.cell(name: String(describing: icon)) {
                             IconView(icon, size: .s24)
+                                .background(icon == .apple ? Color.bgBk : Color.clear)
                         }
                     }
                 }
                 .foregroundStyle(.textIconPrimaryBk)
+            }
+            DemoSection(title: "로고와 캐릭터") {
+                LazyVGrid(columns: self.columns, spacing: Space.s16.rawValue) {
+                    ForEach(BrandImage.allCases, id: \.self) { asset in
+                        asset.image.resizable().scaledToFit()
+                    }
+                }
+                .padding(.s8)
+                .background(Color.bgBk)
             }
             DemoSection(title: "카테고리") {
                 LazyVGrid(columns: self.columns, spacing: Space.s16.rawValue) {
