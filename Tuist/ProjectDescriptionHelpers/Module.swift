@@ -29,6 +29,9 @@ public enum Module: String {
     /// 사용자 프로필의 모델과 규약.
     case userDomain = "UserDomain"
 
+    /// 스플래시와 로그인 화면을 담는 기능 모듈.
+    case loginFeature = "LoginFeature"
+
     /// 그룹 홈 화면을 담는 기능 모듈.
     case groupHomeFeature = "GroupHomeFeature"
 
@@ -65,7 +68,7 @@ public enum Module: String {
         switch self {
         case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
+        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
             "Feature"
         case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
             "DataProvider"
