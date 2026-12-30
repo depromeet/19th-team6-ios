@@ -11,7 +11,7 @@ public enum Module: String {
     /// 지출·수입 내역과 카테고리의 모델과 규약.
     case transactionDomain = "TransactionDomain"
 
-    /// 이달·하루 목표와 달성 판정의 모델과 규약. 내역 합계를 쓰므로 TransactionDomain에 의존한다.
+    /// 이달·하루 목표와 달성 판정의 모델과 규약.
     case budgetDomain = "BudgetDomain"
 
     /// TransactionDomain 규약의 구현.

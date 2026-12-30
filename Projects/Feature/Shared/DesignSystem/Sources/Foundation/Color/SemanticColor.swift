@@ -22,6 +22,9 @@ public extension ShapeStyle where Self == Color {
     /// `text_icon/danger` #C5313D. 위험·반대 글자·아이콘.
     static var textIconDanger: Color { Primitive.statusRed500 }
 
+    /// `text_icon/warning` #E8BD45. 주의 글자.
+    static var textIconWarning: Color { Primitive.statusYellow500 }
+
     // MARK: - bg
 
     /// `bg/wt` #FFFFFF. 카드·시트 배경.
@@ -48,10 +51,16 @@ public extension ShapeStyle where Self == Color {
     /// `bg/danger` #C5313D. 삭제처럼 되돌릴 수 없는 동작의 배경, 안 샀어요 표시.
     static var bgDanger: Color { Primitive.statusRed500 }
 
+    /// `bg/warning` #E8BD45. 주의 배경.
+    static var bgWarning: Color { Primitive.statusYellow500 }
+
     // MARK: - border
 
     /// `border/default` #CCCCCC. 입력창 테두리.
     static var borderDefault: Color { Primitive.gray300 }
+
+    /// `border/strong` #666666. 고른 항목의 진한 테두리.
+    static var borderStrong: Color { Primitive.gray600 }
 
     /// `border/subtle` #F2F2F2. 구분선.
     static var borderSubtle: Color { Primitive.gray100 }

@@ -35,6 +35,8 @@ struct LedgerSheet<Content: View>: View {
 
             self.content
         }
+        // 시트 높이가 정해지기 전의 좁은 높이에 맞춰 내용이 줄어들지 않게 한다.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, .s16)
         .padding(.top, .s24)
         .padding(.bottom, .s8)

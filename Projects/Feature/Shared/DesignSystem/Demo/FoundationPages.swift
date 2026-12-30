@@ -13,7 +13,9 @@ struct ColorPage: View {
             ("textIconPrimaryBk", .textIconPrimaryBk),
             ("textIconPrimaryWt", .textIconPrimaryWt),
             ("textIconSecondary", .textIconSecondary),
-            ("textIconTertiary", .textIconTertiary)
+            ("textIconTertiary", .textIconTertiary),
+            ("textIconDanger", .textIconDanger),
+            ("textIconWarning", .textIconWarning)
         ]),
         ("bg", [
             ("bgWt", .bgWt),
@@ -21,7 +23,8 @@ struct ColorPage: View {
             ("bgSecondary", .bgSecondary),
             ("bgTertiary", .bgTertiary),
             ("bgDisabled", .bgDisabled),
-            ("bgDanger", .bgDanger)
+            ("bgDanger", .bgDanger),
+            ("bgWarning", .bgWarning)
         ]),
         ("border", [
             ("borderDefault", .borderDefault),

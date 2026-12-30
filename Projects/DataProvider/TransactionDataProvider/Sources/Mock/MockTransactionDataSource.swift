@@ -100,8 +100,8 @@ public actor MockTransactionDataSource {
 
 extension MockTransactionDataSource: TransactionDataSource {
 
-    public func fetchMonthlyTransactions(year: Int, month: Int) async throws -> [Transaction] {
-        self.transactions.filter { YearMonth(containing: $0.date) == YearMonth(year: year, month: month) }
+    public func fetchMonthlyTransactions(in month: YearMonth) async throws -> [Transaction] {
+        self.transactions.filter { YearMonth(containing: $0.date) == month }
     }
 
     public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
