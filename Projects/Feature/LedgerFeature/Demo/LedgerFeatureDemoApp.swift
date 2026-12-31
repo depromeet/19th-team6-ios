@@ -63,15 +63,14 @@ struct LedgerFeatureDemoApp: App {
                         }
                         .padding([.bottom, .trailing], .s16)
                     }
-                    .toastStack(self.$toasts)
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(item: self.$addTransactionDate) { date in
                         AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
                             Task { await self.homeViewModel.selectDate(recordDate) }
                         }
-                        .toastStack(self.$toasts)
                     }
             }
+            .toastStack(self.$toasts)
             .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
                 toasts.wrappedValue.append(ToastItem(message: message))
             })
