@@ -15,8 +15,14 @@ struct ContentView: View {
 
     @State private var isMenuOpen = false
 
-    /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
+    /// 앱 전체 토스트 목록. 화면 바깥에서 한 번만 그려서 탭이나 화면을 옮겨도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
+
+    /// 탭 내용의 아래 안전 영역 높이. 탭바까지 포함한다.
+    @State private var tabBottomInset: CGFloat = 0
+
+    /// 내역추가 화면의 아래 안전 영역 높이. 키보드가 올라오면 키보드까지 포함한다.
+    @State private var addTransactionBottomInset: CGFloat = 0
 
     /// 내역추가 화면을 열 때 넘기는 기록할 날짜. 열지 않았으면 `nil`이다.
     @State private var addTransactionDate: Date?
@@ -80,9 +86,14 @@ struct ContentView: View {
                     // 기록한 내역이 바로 보이도록 가계부 홈을 그 날짜로 옮긴다.
                     Task { await self.ledgerHomeViewModel.selectDate(recordDate) }
                 }
-                .toastStack(self.$toasts)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.safeAreaInsets.bottom
+                } action: { bottomInset in
+                    self.addTransactionBottomInset = bottomInset
+                }
             }
         }
+        .overlay { self.toastLayer }
         .fullScreenCover(item: self.$composer, onDismiss: {
             guard self.didPublishVote else { return }
             self.didPublishVote = false
@@ -200,10 +211,24 @@ struct ContentView: View {
         self.addTransactionDate = self.selectedTab == .ledger ? self.ledgerHomeViewModel.selectedDate : Date()
     }
 
-    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.
+    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 띄울 높이를 재는 일.
+    /// 탭바를 포함한 안전 영역은 탭 안쪽에서만 알 수 있다.
     private func tabContent(@ViewBuilder _ content: () -> some View) -> some View {
         content()
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.safeAreaInsets.bottom
+            } action: { bottomInset in
+                self.tabBottomInset = bottomInset
+            }
+    }
+
+    /// 앱 전체 토스트를 그리는 층. 지금 보이는 화면의 아래 안전 영역 바로 위에 띄운다.
+    private var toastLayer: some View {
+        Color.clear
             .toastStack(self.$toasts)
+            .padding(.bottom, self.addTransactionDate == nil ? self.tabBottomInset : self.addTransactionBottomInset)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 
     /// 토스트 목록에 문구를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
