@@ -4,7 +4,6 @@ import Foundation
 // MARK: - PendingVoteStore
 
 /// 요청 중인 글마다 사용자가 마지막으로 누른 투표를 기억하는 곳. 요청 중이 아닌 글은 담지 않는다.
-/// `VoteUseCase`가 적고, `Observe…UseCase`가 저장소의 글에 얹어 화면에 먼저 보여 준다. App이 하나만 만든다.
 public final class PendingVoteStore: Sendable {
 
     /// 글마다 마지막으로 누른 투표.
@@ -16,7 +15,7 @@ public final class PendingVoteStore: Sendable {
     /// 요청 중인 투표 없이 시작한다.
     public init() {}
 
-    /// 이 글에 마지막으로 누른 투표. 요청 중이 아니면 `nil`이다. 바꾸면 화면에 바로 보인다. `VoteUseCaseImpl`만 바꾼다.
+    /// 이 글에 마지막으로 누른 투표. 요청 중이 아니면 `nil`이다.
     subscript(id: ShouldIBuy.ID) -> PendingVote? {
         get { self.votes.value[id] }
         set { self.votes.value[id] = newValue }

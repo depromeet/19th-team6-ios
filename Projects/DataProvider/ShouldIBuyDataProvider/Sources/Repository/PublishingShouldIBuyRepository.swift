@@ -18,7 +18,7 @@ public actor PublishingShouldIBuyRepository {
     /// 살까말까를 가져오고 저장하는 곳. 서버일 수도, Mock일 수도 있다.
     private let dataSource: any ShouldIBuyDataSource
 
-    /// 글마다 투표나 취소가 성공한 횟수. 조회를 시작할 때와 도착했을 때를 비교해, 그 사이 투표가 있었는지 안다.
+    /// 글마다 투표나 취소가 성공한 횟수.
     private var voteCounts: [ShouldIBuy.ID: Int] = [:]
 
     /// 목록을 받지 않은 채로 시작한다.

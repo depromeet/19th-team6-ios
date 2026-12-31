@@ -98,7 +98,7 @@ extension ShouldIBuyPostViewModel {
         self.currentOption = option
     }
 
-    /// 투표 선택지를 고른다. 바뀐 글은 서버 응답 전에 구독으로 오고, 실패하면 누르기 전 글이 다시 온다.
+    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 온다.
     func selectVoteOption(_ choice: Vote.Choice) async {
         guard let summary = self.summary else { return }
 
