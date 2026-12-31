@@ -110,7 +110,8 @@ public struct GroupHomeView: View {
             CardCarousel(
                 Array(repeating: .placeholder, count: Layout.skeletonCardCount),
                 id: \.shouldIBuy.id,
-                selection: .constant(nil)
+                selection: .constant(nil),
+                hidesPageControl: true
             ) { summary in
                 ShouldIBuyCardView(summary: summary) { _ in }
                     .skeleton()

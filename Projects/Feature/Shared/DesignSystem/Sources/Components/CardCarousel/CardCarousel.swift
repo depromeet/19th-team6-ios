@@ -31,6 +31,9 @@ public struct CardCarousel<Card, ID: Hashable, Content: View>: View {
     /// 지금 카드의 ID. 카드가 없으면 `nil`이다.
     @Binding private var selection: ID?
 
+    /// 페이지 점을 늘 숨길지. 카드 수를 아직 모르는 로딩 화면에서 켠다.
+    private let hidesPageControl: Bool
+
     /// 카드 하나의 속 내용.
     private let content: (Card) -> Content
 
@@ -43,16 +46,18 @@ public struct CardCarousel<Card, ID: Hashable, Content: View>: View {
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 카드 데이터, 카드의 ID, 지금 카드의 ID, 카드 속 내용으로 캐러셀을 만든다.
+    /// 카드 데이터, 카드의 ID, 지금 카드의 ID, 페이지 점을 숨길지, 카드 속 내용으로 캐러셀을 만든다.
     public init(
         _ cards: [Card],
         id: KeyPath<Card, ID>,
         selection: Binding<ID?>,
+        hidesPageControl: Bool = false,
         @ViewBuilder content: @escaping (Card) -> Content
     ) {
         self.cards = cards
         self.id = id
         self._selection = selection
+        self.hidesPageControl = hidesPageControl
         self.content = content
     }
 
@@ -288,9 +293,9 @@ private extension CardCarousel {
         self.cards.count > self.focusCount
     }
 
-    /// 페이지 점을 보여 줄지. 한 장뿐이어도 점 하나를 보여 준다. 두 장이 모두 또렷하면 숨긴다.
+    /// 페이지 점을 보여 줄지. 한 장뿐이어도 점 하나를 보여 준다. 두 장이 모두 또렷하거나 `hidesPageControl`이면 숨긴다.
     var showsPageControl: Bool {
-        self.canMove || self.cards.count == 1
+        !self.hidesPageControl && (self.canMove || self.cards.count == 1)
     }
 
     /// 카드 사이 간격. 한 장이 또렷할 땐 음수라 옆 카드가 뒤로 조금 들어간다.
