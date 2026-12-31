@@ -1,5 +1,6 @@
 import SwiftUI
 
+import DesignSystem
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
@@ -31,6 +32,9 @@ private struct ShouldIBuyDemoDetailPage: View {
     /// 보여 줄 글 구성의 ViewModel.
     @State private var viewModel: ShouldIBuyDetailViewModel
 
+    /// 떠 있는 토스트.
+    @State private var toasts: [ToastItem] = []
+
     /// 글이 든 저장소. 받아 둔 목록에 있는 글만 내보낸다.
     private let repository: PublishingShouldIBuyRepository
 
@@ -56,7 +60,9 @@ private struct ShouldIBuyDemoDetailPage: View {
             fetchCommentsUseCase: scenario == .commentsLoading
                 ? EndlessLoadingUseCase()
                 : FetchCommentsUseCaseImpl(repository: commentRepository),
-            postCommentUseCase: PostCommentUseCaseImpl(repository: commentRepository),
+            postCommentUseCase: scenario == .commentSendFailure
+                ? FirstFailurePostCommentUseCase(base: PostCommentUseCaseImpl(repository: commentRepository))
+                : PostCommentUseCaseImpl(repository: commentRepository),
             deleteCommentUseCase: DeleteCommentUseCaseImpl(repository: commentRepository),
             closeVoteUseCase: CloseVoteUseCaseImpl(repository: repository),
             deleteShouldIBuyUseCase: DeleteShouldIBuyUseCaseImpl(repository: repository)
@@ -66,6 +72,10 @@ private struct ShouldIBuyDemoDetailPage: View {
     /// 뷰 본문.
     var body: some View {
         ShouldIBuyDetailView(viewModel: self.viewModel)
+            .toastStack(self.$toasts)
+            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] item in
+                toasts.wrappedValue.append(item)
+            })
             .onAppear {
                 self.viewModel.onClose = { self.dismiss() }
             }

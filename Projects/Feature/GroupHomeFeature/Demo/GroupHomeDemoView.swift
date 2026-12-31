@@ -35,7 +35,7 @@ struct GroupHomeDemoView: View {
                 }
 
                 Section("살까말까") {
-                    ForEach(DemoScenario.allCases.filter { $0 != .loading }) { scenario in
+                    ForEach(DemoScenario.allCases.filter { ![.loading, .voteFailure].contains($0) }) { scenario in
                         Button(scenario.title) {
                             self.scenario = scenario
                         }
@@ -51,9 +51,20 @@ struct GroupHomeDemoView: View {
                         }
                     }
                 }
+                Section("에러 토스트") {
+                    Button(DemoScenario.voteFailure.title) {
+                        self.scenario = .voteFailure
+                    }
+                    ForEach(DetailFailureScenario.allCases, id: \.self) { scenario in
+                        NavigationLink(scenario.title, value: scenario)
+                    }
+                }
             }
             .foregroundStyle(.primary)
             .navigationTitle("그룹 홈")
+            .navigationDestination(for: DetailFailureScenario.self) { scenario in
+                DetailFailurePage(scenario: scenario)
+            }
         }
         .fullScreenCover(item: self.$scenario) { scenario in
             ScenarioPage(scenario: scenario)
@@ -99,6 +110,7 @@ private struct ScenarioPage: View {
     /// 뷰 본문.
     var body: some View {
         GroupHomeView(viewModel: self.viewModel)
+            .demoToasts()
     }
 }
 
