@@ -154,7 +154,7 @@ public final class GroupHomeViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 바뀐 카드는 서버 응답 전에 구독으로 오고, 실패하면 누르기 전 카드가 다시 온다.
+    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 온다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
         guard let summary = self.summary(id: id), !summary.isMine else { return }
 

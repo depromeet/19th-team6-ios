@@ -21,7 +21,7 @@ public struct ObserveVotingSummariesUseCaseImpl {
     /// 요청 중인 글마다 마지막으로 누른 투표.
     private let pendingVotes: PendingVoteStore
 
-    /// 저장소와, `VoteUseCase`와 같이 쓰는 `PendingVoteStore`를 받아 만든다.
+    /// 저장소와 `PendingVoteStore`를 받아 만든다.
     public init(repository: any ShouldIBuyRepository, pendingVotes: PendingVoteStore) {
         self.repository = repository
         self.pendingVotes = pendingVotes

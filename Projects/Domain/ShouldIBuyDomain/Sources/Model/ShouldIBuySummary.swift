@@ -31,7 +31,6 @@ public struct ShouldIBuySummary: Equatable, Sendable {
 public extension ShouldIBuySummary {
 
     /// 내 표를 `newChoice`로 옮긴 살까말까를 돌려준다. `nil`이면 표를 뺀다. 이미 그쪽이면 그대로다.
-    /// 예: 사 3, 사지마 1에서 내가 고른 사를 사지마로 바꾸면 → 사 2, 사지마 2
     func changingMyChoice(to newChoice: Vote.Choice?) -> ShouldIBuySummary {
         guard newChoice != self.myChoice else { return self }
 

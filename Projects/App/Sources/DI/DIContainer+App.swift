@@ -48,7 +48,7 @@ extension DIContainer {
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
     }
 
-    /// 유스케이스를 등록한다. 요청 중인 투표를 기억하는 투표 유스케이스만 앱 전체가 하나를 함께 쓴다.
+    /// 유스케이스를 등록한다.
     private func registerUseCases() {
         let pendingVoteStore = PendingVoteStore()
         let voteUseCase = VoteUseCaseImpl(
