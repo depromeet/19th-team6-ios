@@ -43,10 +43,15 @@ private struct ToastButtons: View {
 
     var body: some View {
         DemoSection(title: "띄우기") {
-            Button("하나 띄우기") {
+            Button("성공 토스트") {
                 self.showNext()
             }
             .buttonStyle(.ds(.primary))
+
+            Button("실패 토스트") {
+                self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+            }
+            .buttonStyle(.ds(.danger))
 
             Button("0.6초 간격으로 3개") {
                 Task {
