@@ -26,9 +26,6 @@ enum DemoScenario: Hashable {
     /// 댓글 불러오기만 끝나지 않음.
     case commentsLoading
 
-    /// 첫 댓글 전송만 실패함. 에러 토스트와 다시 보내기를 볼 수 있다.
-    case commentSendFailure
-
     /// 메뉴에 보여 줄 이름.
     var title: String {
         switch self {
@@ -46,8 +43,6 @@ enum DemoScenario: Hashable {
             "글 로딩 중"
         case .commentsLoading:
             "댓글 로딩 중"
-        case .commentSendFailure:
-            "댓글 전송 실패 · 다시 보내면 성공"
         }
     }
 
@@ -56,7 +51,7 @@ enum DemoScenario: Hashable {
         switch self {
         case .choice:
             0
-        case .single, .postLoading, .commentsLoading, .commentSendFailure:
+        case .single, .postLoading, .commentsLoading:
             3
         case .votedSingle:
             1

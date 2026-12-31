@@ -27,9 +27,6 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 목록 불러오기가 끝나지 않음. 로딩 화면을 확인한다.
     case loading
 
-    /// 그룹 3개, 내 고민 1개이고 투표가 늘 실패함. 에러 토스트를 확인한다.
-    case voteFailure
-
     /// 구성에 해당하는 살까말까. 그룹 글 다음에 내 고민을 둔다.
     var summaries: [ShouldIBuySummary] {
         let samples = MockShouldIBuyDataSource.sampleSummaries
@@ -37,7 +34,7 @@ enum DemoScenario: CaseIterable, Hashable {
         let mine = samples.filter(\.isMine)
         return switch self {
         case .seven: group + mine
-        case .three, .voteFailure: Array(group.prefix(3) + mine.suffix(1))
+        case .three: Array(group.prefix(3) + mine.suffix(1))
         case .single: Array(group.prefix(1) + mine.prefix(1))
         case .empty, .loading: []
         }
@@ -49,7 +46,6 @@ enum DemoScenario: CaseIterable, Hashable {
         return switch self {
         case .empty: "카드 없음"
         case .loading: "로딩 중"
-        case .voteFailure: "그룹 홈 · 투표"
         case .seven, .three, .single: "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
         }
     }
@@ -61,12 +57,9 @@ enum DemoScenario: CaseIterable, Hashable {
         let shouldIBuyRepository = PublishingShouldIBuyRepository(dataSource: shouldIBuyDataSource)
         let commentRepository = InMemoryShouldIBuyCommentRepository(shouldIBuyDataSource: shouldIBuyDataSource)
         let pendingVoteStore = PendingVoteStore()
+        let voteUseCase = VoteUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore)
 
         let groups = InMemoryGroupRepository()
-        let voteUseCase: any VoteUseCase = self == .voteFailure
-            ? FailingUseCase()
-            : VoteUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore)
-
         return GroupHomeViewModel(
             observeVotingSummariesUseCase: self == .loading
                 ? EndlessLoadingUseCase()
