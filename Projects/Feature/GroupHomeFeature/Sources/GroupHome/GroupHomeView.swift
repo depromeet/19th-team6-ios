@@ -98,7 +98,8 @@ public struct GroupHomeView: View {
             self.scrollContent(summaries)
                 .refreshable { await self.viewModel.reload() }
         case .failed:
-            self.failureView
+            LoadFailureView { await self.viewModel.reload() }
+                .frame(maxHeight: .infinity)
         }
     }
 
@@ -119,18 +120,6 @@ public struct GroupHomeView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("로딩 중")
         }
-    }
-
-    /// 목록을 받지 못했을 때 보이는 문구와 새로고침 버튼.
-    private var failureView: some View {
-        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
-        VStack(spacing: .s16) {
-            Text("로딩 실패")
-            Button("새로고침") {
-                Task { await self.viewModel.reload() }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// 탭 아래에서 스크롤되는 영역. 새 고민 권유 배너와 고른 탭의 살까말까 카드다.

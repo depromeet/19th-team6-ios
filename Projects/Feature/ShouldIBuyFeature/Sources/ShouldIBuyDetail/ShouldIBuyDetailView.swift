@@ -84,16 +84,11 @@ public struct ShouldIBuyDetailView: View {
         .scrollDisabled(true)
     }
 
-    /// 글을 받지 못했을 때 보이는 문구와 새로고침 버튼. 댓글은 다시 받지 않는다.
+    /// 글을 받지 못했을 때 화면 한가운데에 보이는 안내. 다시 시도해도 댓글은 다시 받지 않는다.
     private var failureView: some View {
-        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
-        VStack(spacing: .s16) {
-            Text("로딩 실패")
-            Button("새로고침") {
-                Task { await self.viewModel.post.reload() }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadFailureView { await self.viewModel.post.reload() }
+            .frame(maxHeight: .infinity)
+            .ignoresSafeArea()
     }
 
     // MARK: 글과 댓글

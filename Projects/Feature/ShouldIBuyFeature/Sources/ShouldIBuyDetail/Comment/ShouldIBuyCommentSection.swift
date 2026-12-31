@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyCommentSection
@@ -46,7 +47,8 @@ struct ShouldIBuyCommentSection: View {
             ShouldIBuyCommentSkeleton()
         case let .loaded(comments):
             if comments.isEmpty {
-                self.emptyState
+                EmptyStateView(character: .thinking, title: "아직 댓글이 없어요", description: "가장 먼저 의견을 남겨보세요")
+                    .padding(.vertical, Layout.noticeVerticalPadding)
             } else {
                 ForEach(self.viewModel.rows(for: comments, kind: self.voteKind)) { row in
                     ShouldIBuyCommentRowView(row: row) {
@@ -55,44 +57,9 @@ struct ShouldIBuyCommentSection: View {
                 }
             }
         case .failed:
-            self.failureView
+            LoadFailureView { await self.viewModel.reload() }
+                .padding(.vertical, Layout.noticeVerticalPadding)
         }
-    }
-
-    /// 댓글이 0개일 때 첫 댓글을 권하는 안내.
-    private var emptyState: some View {
-        VStack(spacing: .s16) {
-            Image(character: .thinking)
-                .resizable()
-                .scaledToFit()
-                .padding(Layout.characterInset)
-                .frame(width: Layout.characterSize, height: Layout.characterSize)
-                .accessibilityHidden(true)
-            VStack(spacing: .s4) {
-                Text("아직 댓글이 없어요")
-                    .typography(.body2, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-                Text("가장 먼저 의견을 남겨보세요")
-                    .typography(.caption1, weight: .medium)
-                    .foregroundStyle(.textIconSecondary)
-            }
-            .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Layout.emptyVerticalPadding)
-    }
-
-    /// 댓글을 불러오지 못했을 때 보이는 문구와 새로고침 버튼.
-    private var failureView: some View {
-        // TODO: 확정되지 않은 디자인이다. 실패 화면이 정해지면 바꾼다.
-        VStack(spacing: .s16) {
-            Text("로딩 실패")
-            Button("새로고침") {
-                Task { await self.viewModel.reload() }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, .s32)
     }
 }
 
@@ -137,10 +104,8 @@ struct ShouldIBuyCommentInput: View {
 
 // MARK: - Layout
 
-/// 댓글 0개 안내의 Figma 값. 위아래 여백은 Figma의 48에서 제목 아래 여백 8을 뺀 값이다.
+/// 댓글 0개와 실패 안내의 Figma 값. 위아래 여백은 Figma의 48에서 제목 아래 여백 8을 뺀 값이다.
 private enum Layout {
 
-    static let characterSize: CGFloat = 56
-    static let characterInset: CGFloat = 3.27
-    static let emptyVerticalPadding: CGFloat = 40
+    static let noticeVerticalPadding: CGFloat = 40
 }
