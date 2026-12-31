@@ -71,7 +71,7 @@ private struct ToastRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ToastView(message: self.item.message)
+        ToastView(message: self.item.message, kind: self.item.kind)
             .opacity(self.isVisible ? 1 : 0)
             .task(id: self.item.id) {
                 await self.present()
@@ -105,7 +105,7 @@ private struct ToastRow: View {
 
     Button("토스트 띄우기") {
         count += 1
-        toasts.append(ToastItem(message: "\(count)번째 토스트"))
+        toasts.append(ToastItem(message: "\(count)번째 토스트", kind: count.isMultiple(of: 2) ? .failure : .success))
     }
     .buttonStyle(.ds(.primary, width: .hug))
     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -147,6 +147,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 원 안의 체크 (채움).
     case checkCircleFill = "ui_check_circle_fill"
 
+    /// 원 안의 엑스 (채움).
+    case closeCircleFill = "ui_close_circle_fill"
+
     /// 카메라 (채움).
     case cameraFill = "ui_camera_fill"
 

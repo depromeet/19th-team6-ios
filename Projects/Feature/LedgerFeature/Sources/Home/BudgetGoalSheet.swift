@@ -63,8 +63,8 @@ struct BudgetGoalSheet: View {
 
     /// 시트 위에 토스트를 띄우는 함수. 시트 안의 금액 칸도 `@Environment(\.showToast)`로 꺼내 쓴다.
     private var showToast: ShowToastAction {
-        ShowToastAction { [toasts = self.$toasts] message in
-            toasts.wrappedValue.append(ToastItem(message: message))
+        ShowToastAction { [toasts = self.$toasts] item in
+            toasts.wrappedValue.append(item)
         }
     }
 
