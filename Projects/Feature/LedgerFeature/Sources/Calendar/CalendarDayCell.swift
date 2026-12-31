@@ -8,6 +8,9 @@ import FeatureUtils
 /// 홈 캘린더의 날짜 한 칸. 날짜 표시와 그날 지출·수입을 위아래로 그린다.
 struct CalendarDayCell: View {
 
+    /// 칸의 높이. 금액이 없는 칸도 같다.
+    static let height: CGFloat = 68
+
     /// 날짜 숫자. 예: 12월 27일이면 27.
     let number: Int
 
@@ -26,7 +29,7 @@ struct CalendarDayCell: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Layout.height, alignment: .top)
+        .frame(height: Self.height, alignment: .top)
     }
 
     /// 날짜 표시의 상태.
@@ -67,8 +70,6 @@ struct CalendarDayCell: View {
 
 /// 날짜 칸의 Figma 값.
 private enum Layout {
-
-    static let height: CGFloat = 68
 
     static let amountSpacing: CGFloat = -2
     static let amountMinimumScale: CGFloat = 0.8

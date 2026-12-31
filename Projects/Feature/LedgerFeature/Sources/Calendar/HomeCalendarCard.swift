@@ -17,12 +17,6 @@ struct HomeCalendarCard: View {
     /// 캘린더를 한 달 전체로 펼쳤는지. 접혀 있으면 선택 날짜가 있는 주만 보인다.
     @State private var isExpanded = false
 
-    /// 접힌 캘린더가 지금 보여 주는 주의 일요일. 스크롤이 멈추면 이 주로 선택 날짜를 옮긴다.
-    @State private var scrolledWeekStart: Date?
-
-    /// 접힌 캘린더가 스크롤 중인지. 스크롤 중에는 선택 주가 바뀌어도 스크롤 위치를 건드리지 않는다.
-    @State private var isScrolling = false
-
     /// 월 선택 바텀시트를 띄웠는지.
     @State private var isMonthPickerPresented = false
 
@@ -45,9 +39,7 @@ struct HomeCalendarCard: View {
                 }
 
                 if self.isExpanded {
-                    ForEach(Array(self.viewModel.weeksOfDisplayedMonth.enumerated()), id: \.offset) { _, week in
-                        self.weekRow(week)
-                    }
+                    self.monthPager
                 } else {
                     self.weekPager
                 }
@@ -66,13 +58,6 @@ struct HomeCalendarCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.dsPlain)
-        }
-        // 날짜를 다른 곳에서 고르면(펼친 달력 등) 접힌 캘린더도 그 주를 보도록 맞춘다. 펼친 동안에도 따라가야 해서 카드에 둔다.
-        .onChange(of: self.viewModel.selectedWeekStart, initial: true) { _, weekStart in
-            // 앞 스크롤의 선택이 늦게 반영될 때 지금 넘기는 중인 스크롤을 되돌리지 않는다.
-            if !self.isScrolling, self.scrolledWeekStart != weekStart {
-                self.scrolledWeekStart = weekStart
-            }
         }
         .padding(.horizontal, .s16)
         .padding(.top, .s16)
@@ -110,33 +95,43 @@ struct HomeCalendarCard: View {
         }
     }
 
-    /// 접힌 캘린더. 넘길 수 있는 주를 모두 가로로 늘어놓고 한 주씩 페이지로 넘긴다.
+    /// 접힌 캘린더. 한 주씩 넘기고, 넘긴 주의 같은 요일을 고른다.
     private var weekPager: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(self.viewModel.pageableWeekStarts, id: \.self) { weekStart in
-                    self.weekRow(MonthGrid.week(containing: weekStart))
-                        .containerRelativeFrame(.horizontal)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        // 가로 스크롤 뷰는 세로로 남는 자리를 다 차지하므로 내용 높이로 고정한다.
-        .fixedSize(horizontal: false, vertical: true)
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: self.$scrolledWeekStart)
-        .defaultScrollAnchor(.trailing, for: .initialOffset)
-        // 손으로 넘긴 스크롤이 멈췄을 때만 옮긴다. 페이저가 처음 나타날 때의 멈춤은 무시한다.
-        .onScrollPhaseChange { oldPhase, newPhase in
-            self.isScrolling = newPhase != .idle
-
-            guard oldPhase != .idle, newPhase == .idle, let weekStart = self.scrolledWeekStart else {
-                return
-            }
-
+        CalendarPager(
+            pages: self.viewModel.pageableWeekStarts,
+            selectedPage: self.viewModel.selectedWeekStart,
+            pageHeight: { _ in CalendarDayCell.height },
+            content: { self.weekRow(MonthGrid.week(containing: $0)) }
+        ) { weekStart in
             Task { await self.viewModel.moveToWeek(startingOn: weekStart) }
         }
+    }
+
+    /// 펼친 캘린더. 한 달씩 넘기고, 월 선택 시트와 같은 날짜를 고른다.
+    private var monthPager: some View {
+        CalendarPager(
+            pages: self.viewModel.pageableMonths,
+            selectedPage: self.viewModel.displayedMonth,
+            pageHeight: self.monthHeight,
+            content: self.monthRows
+        ) { month in
+            Task { await self.viewModel.selectMonth(containing: month.firstDay) }
+        }
+    }
+
+    /// 한 달의 모든 주.
+    private func monthRows(_ month: YearMonth) -> some View {
+        VStack(spacing: Layout.weekSpacing) {
+            ForEach(Array(MonthGrid(month: month).weeks.enumerated()), id: \.offset) { _, week in
+                self.weekRow(week)
+            }
+        }
+    }
+
+    /// 한 달의 높이. 주 수만큼 늘어난다.
+    private func monthHeight(_ month: YearMonth) -> CGFloat {
+        let weekCount = CGFloat(MonthGrid(month: month).weeks.count)
+        return weekCount * CalendarDayCell.height + (weekCount - 1) * Layout.weekSpacing
     }
 
     /// 한 주 7칸. 그 달이 아닌 칸은 비워 둔다.
@@ -169,4 +164,5 @@ private enum Layout {
 
     static let expandedChevronRotation: Double = 180
     static let blankCellHeight: CGFloat = 1
+    static let weekSpacing = Space.s8.rawValue
 }
