@@ -151,7 +151,7 @@ struct BudgetGoalSheet: View {
             try await self.onSave(self.budget)
             self.dismiss()
         } catch {
-            self.showToast("목표를 저장하지 못했어요. 다시 시도해주세요")
+            self.showToast("목표를 저장하지 못했어요. 다시 시도해주세요", kind: .failure)
         }
     }
 }
