@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailView
@@ -68,6 +69,7 @@ public struct ShouldIBuyDetailView: View {
         .refreshable {
             await self.viewModel.reload()
         }
+        .failureToast(self.viewModel.failureToast)
     }
 
     // MARK: 로딩과 실패

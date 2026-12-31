@@ -24,8 +24,14 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 보내고 응답을 기다리는 중인지.
     private(set) var isSendingComment = false
 
+    /// 댓글을 올리지 못했을 때 할 일. 상세 ViewModel이 넣는다.
+    @ObservationIgnored var onSendFailure: (() -> Void)?
+
+    /// 댓글을 지우지 못했을 때 할 일. 상세 ViewModel이 넣는다.
+    @ObservationIgnored var onDeleteFailure: (() -> Void)?
+
     /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다.
-    @ObservationIgnored private var commentsTask: Task<Void, Never>?
+    @ObservationIgnored private var commentsTask: Task<ReloadResult, Never>?
 
     /// 댓글이 달린 살까말까의 식별자.
     private let shouldIBuyID: ShouldIBuy.ID
@@ -58,29 +64,30 @@ final class ShouldIBuyCommentsViewModel {
 extension ShouldIBuyCommentsViewModel {
 
     /// 댓글을 불러온다. 진행 중인 조회는 취소한다.
-    func reload() async {
+    @discardableResult
+    func reload() async -> ReloadResult {
         self.commentsTask?.cancel()
         self.loadState.startLoading()
         let task = Task {
             await self.fetchComments()
         }
         self.commentsTask = task
-        await task.value
+        return await task.value
     }
 
     /// 댓글을 가져와 상태에 반영한다. 취소된 조회는 반영하지 않는다.
-    private func fetchComments() async {
+    private func fetchComments() async -> ReloadResult {
         do {
             let comments = try await self.fetchCommentsUseCase.execute(shouldIBuyID: self.shouldIBuyID)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return .finished }
 
             self.loadState.receive(comments)
+            return .finished
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return .finished }
 
             self.loadState.fail()
-            // TODO: 실패 안내 디자인이 정해지면, 보던 댓글이 있을 때 토스트로 알린다.
-            print("살까말까 댓글을 불러오지 못했다")
+            return self.loadState.isFailed ? .finished : .failedKeepingContent
         }
     }
 }
@@ -113,7 +120,7 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 둔다.
+    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 두고 알린다.
     func sendComment() async {
         guard self.canSendComment else { return }
 
@@ -134,8 +141,7 @@ extension ShouldIBuyCommentsViewModel {
             await self.append(postedComment)
         } catch {
             self.isSendingComment = false
-            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-            print("댓글을 올리지 못했다")
+            self.onSendFailure?()
         }
     }
 
@@ -162,8 +168,7 @@ extension ShouldIBuyCommentsViewModel {
 
             self.loadState.receive(self.removing(id: commentID, from: comments))
         } catch {
-            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-            print("댓글을 지우지 못했다")
+            self.onDeleteFailure?()
         }
     }
 

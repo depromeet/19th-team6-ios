@@ -11,7 +11,6 @@ import ShouldIBuyFeature
 public struct GroupHomeView: View {
 
     @State private var showingChatEntry = false
-    @Environment(\.showToast) private var showToast
     private let onCreate: () -> Void
 
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
@@ -35,11 +34,6 @@ public struct GroupHomeView: View {
             .task {
                 await self.viewModel.loadIfNeeded()
             }
-            .onChange(of: self.viewModel.errorMessage) {
-                guard let message = self.viewModel.errorMessage else { return }
-                self.showToast(message)
-                self.viewModel.dismissError()
-            }
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(item: self.destination) { destination in
                 switch destination {
@@ -54,6 +48,7 @@ public struct GroupHomeView: View {
             makeJoin: self.viewModel.makeJoinChatViewModel,
             onJoin: { Task { await self.viewModel.reloadAfterJoining() } }
         )
+        .failureToast(self.viewModel.failureToast)
     }
 
     /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.

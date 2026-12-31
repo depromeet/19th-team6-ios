@@ -17,13 +17,8 @@ public final class GroupHomeViewModel {
 
     /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
     private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
-    private(set) var errorMessage: String?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     private(set) var selectedTab = ShouldIBuyTab.group
-
-    var summaries: [ShouldIBuySummary]? {
-        self.loadState.value
-    }
 
     func summaryCount(in tab: ShouldIBuyTab) -> Int? {
         self.loadState.value?.count(where: tab.contains)
@@ -32,6 +27,9 @@ public final class GroupHomeViewModel {
     func selectTab(_ tab: ShouldIBuyTab) {
         self.selectedTab = tab
     }
+
+    /// 마지막으로 띄운 에러 토스트. 새 값이 들어올 때마다 화면이 토스트를 띄운다.
+    private(set) var failureToast: FailureToast?
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
@@ -113,17 +111,14 @@ public final class GroupHomeViewModel {
                 try await self.loadVotingSummariesUseCase.execute()
             } catch {
                 self.loadState.fail()
-                if self.loadState.value != nil {
-                    self.errorMessage = "목록을 새로고침하지 못했어요."
+                // 보던 목록이 남아 있으면 실패 화면이 없으니 토스트로 알린다.
+                if !self.loadState.isFailed {
+                    self.failureToast = FailureToast(.temporary)
                 }
             }
         }
         self.loadTask = task
         await task.value
-    }
-
-    func dismissError() {
-        self.errorMessage = nil
     }
 
     /// 살까말까 상세로 이동한다.
@@ -154,14 +149,14 @@ public final class GroupHomeViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 온다.
+    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 오고 에러 토스트로 알린다.
     func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
         guard let summary = self.summary(id: id), !summary.isMine else { return }
 
         do {
             try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
         } catch {
-            self.errorMessage = "투표하지 못했어요. 다시 시도해주세요."
+            self.failureToast = FailureToast(.vote)
         }
     }
 }

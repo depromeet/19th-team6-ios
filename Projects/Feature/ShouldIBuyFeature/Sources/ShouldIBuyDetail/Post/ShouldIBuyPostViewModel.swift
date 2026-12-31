@@ -18,8 +18,11 @@ final class ShouldIBuyPostViewModel {
     /// A/B에서 지금 보는 상품. A/B가 아니거나 글을 받기 전이면 `nil`이다.
     private(set) var currentOption: Vote.Product.ID?
 
+    /// 투표가 실패했을 때 할 일. 상세 ViewModel이 넣는다.
+    @ObservationIgnored var onVoteFailure: (() -> Void)?
+
     /// 마지막 글 조회 작업. 조회한 적이 없으면 `nil`이다.
-    @ObservationIgnored private var summaryTask: Task<Void, Never>?
+    @ObservationIgnored private var summaryTask: Task<ReloadResult, Never>?
 
     /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -84,26 +87,27 @@ final class ShouldIBuyPostViewModel {
 extension ShouldIBuyPostViewModel {
 
     /// 글을 불러온다. 진행 중인 조회는 취소한다.
-    func reload() async {
+    @discardableResult
+    func reload() async -> ReloadResult {
         self.summaryTask?.cancel()
         self.loadState.startLoading()
         let task = Task {
             await self.fetchSummary()
         }
         self.summaryTask = task
-        await task.value
+        return await task.value
     }
 
     /// 글을 받아 온다. 받은 글은 구독으로 오므로 실패만 상태에 반영하고, 취소된 조회의 실패는 버린다.
-    private func fetchSummary() async {
+    private func fetchSummary() async -> ReloadResult {
         do {
             try await self.loadSummaryUseCase.execute(id: self.id)
+            return .finished
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return .finished }
 
             self.loadState.fail()
-            // TODO: 실패 안내 디자인이 정해지면, 보던 글이 있을 때 토스트로 알린다.
-            print("살까말까 글을 불러오지 못했다")
+            return self.loadState.isFailed ? .finished : .failedKeepingContent
         }
     }
 }
@@ -126,8 +130,7 @@ extension ShouldIBuyPostViewModel {
         do {
             try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
         } catch {
-            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-            print("투표에 실패했다")
+            self.onVoteFailure?()
         }
     }
 }

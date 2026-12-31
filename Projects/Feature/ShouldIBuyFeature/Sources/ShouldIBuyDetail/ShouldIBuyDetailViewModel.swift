@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailViewModel
@@ -18,6 +19,9 @@ public final class ShouldIBuyDetailViewModel {
 
     /// 지금 띄운 시트나 알럿. 아무것도 띄우지 않았으면 `nil`이다.
     private(set) var destination: Destination?
+
+    /// 마지막으로 띄운 에러 토스트. 새 값이 들어올 때마다 화면이 토스트를 띄운다.
+    private(set) var failureToast: FailureToast?
 
     /// 화면을 닫는 동작. 화면을 띄운 쪽이 넣는다.
     @ObservationIgnored public var onClose: (() -> Void)?
@@ -51,6 +55,15 @@ public final class ShouldIBuyDetailViewModel {
             postCommentUseCase: postCommentUseCase,
             deleteCommentUseCase: deleteCommentUseCase
         )
+        self.post.onVoteFailure = { [weak self] in
+            self?.failureToast = FailureToast(.vote)
+        }
+        self.comments.onSendFailure = { [weak self] in
+            self?.failureToast = FailureToast(.postComment)
+        }
+        self.comments.onDeleteFailure = { [weak self] in
+            self?.failureToast = FailureToast(.temporary)
+        }
     }
 }
 
@@ -67,10 +80,15 @@ extension ShouldIBuyDetailViewModel {
     }
 
     /// 글과 댓글을 동시에 불러온다. 한쪽이 실패해도 다른 쪽은 그대로 진행한다.
+    /// 보던 내용이 있는데 실패하면 에러 토스트로 알리고, 둘 다 실패해도 한 번만 알린다.
     func reload() async {
-        async let post: Void = self.post.reload()
-        async let comments: Void = self.comments.reload()
-        _ = await (post, comments)
+        async let post = self.post.reload()
+        async let comments = self.comments.reload()
+        let results = await [post, comments]
+
+        if results.contains(.failedKeepingContent) {
+            self.failureToast = FailureToast(.temporary)
+        }
     }
 }
 
@@ -126,8 +144,7 @@ extension ShouldIBuyDetailViewModel {
                 try await self.post.delete()
                 self.close()
             } catch {
-                // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-                print("살까말까를 지우지 못했다")
+                self.failureToast = FailureToast(.temporary)
             }
         }
     }
@@ -140,8 +157,7 @@ extension ShouldIBuyDetailViewModel {
             try await self.post.closeVote(with: decision)
             self.close()
         } catch {
-            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-            print("투표를 마감하지 못했다")
+            self.failureToast = FailureToast(.temporary)
         }
     }
 
@@ -161,7 +177,7 @@ extension ShouldIBuyDetailViewModel {
 
 extension ShouldIBuyDetailViewModel {
 
-    /// 상세 화면에서 띄우는 시트와 알럿. 한 번에 하나만 뜬다.
+    /// 메뉴와 버튼으로 여는 시트와 알럿. 한 번에 하나만 뜬다.
     enum Destination: Equatable {
 
         /// 글이나 댓글의 더보기 메뉴.
