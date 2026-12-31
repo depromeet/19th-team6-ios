@@ -16,6 +16,9 @@ struct ShouldIBuyPostSection: View {
     /// 보여 줄 살까말까.
     let summary: ShouldIBuySummary
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// 뷰 본문.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -165,14 +168,21 @@ struct ShouldIBuyPostSection: View {
                 ShouldIBuyVoteButtons(resultOf: summary.shouldIBuy.vote, highlightsLeader: true)
             } else {
                 ShouldIBuyVoteButtons(vote: summary.shouldIBuy.vote, myChoice: summary.myChoice) { choice in
-                    Task {
-                        await self.viewModel.selectVoteOption(choice)
-                    }
+                    Task { await self.vote(choice) }
                 }
             }
         }
         .padding(.horizontal, .s16)
         .padding(.vertical, .s24)
+    }
+
+    /// 투표하고, 실패하면 토스트로 알린다.
+    private func vote(_ choice: Vote.Choice) async {
+        do {
+            try await self.viewModel.selectVoteOption(choice)
+        } catch {
+            self.showToast("투표하지 못했어요", kind: .failure)
+        }
     }
 }
 

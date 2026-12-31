@@ -25,14 +25,11 @@ public final class GroupHomeViewModel {
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
 
-    /// 마지막으로 띄운 에러 토스트. 새 값이 들어올 때마다 화면이 토스트를 띄운다.
-    private(set) var failureToast: FailureToast?
-
     /// 처음 받아 오기를 시작했는지.
     @ObservationIgnored private var didStartLoading = false
 
     /// 진행 중인 목록 조회 작업. 조회하고 있지 않으면 `nil`이다.
-    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var loadTask: Task<Void, any Error>?
 
     /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -79,24 +76,24 @@ public final class GroupHomeViewModel {
 extension GroupHomeViewModel {
 
     /// 처음 진입하거나 이전 조회가 실패했을 때 다시 요청한다.
-    func loadIfNeeded() async {
+    func loadIfNeeded() async throws {
         guard !self.didStartLoading || self.loadState.isFailed else {
             return
         }
 
-        await self.reload()
+        try await self.reload()
     }
 
     /// 입장 전에 시작한 조회가 끝난 뒤 새 그룹까지 다시 받는다.
-    func reloadAfterJoining() async {
-        await self.loadTask?.value
-        await self.reload()
+    func reloadAfterJoining() async throws {
+        _ = await self.loadTask?.result
+        try await self.reload()
     }
 
-    /// 응답은 Combine 구독으로 받는다. 새로고침 실패 시 기존 목록은 유지한다.
-    func reload() async {
+    /// 목록을 불러온다. 응답은 Combine 구독으로 받는다. 보던 목록이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
         if let loadTask {
-            await loadTask.value
+            try await loadTask.value
             return
         }
 
@@ -108,14 +105,13 @@ extension GroupHomeViewModel {
                 try await self.loadVotingSummariesUseCase.execute()
             } catch {
                 self.loadState.fail()
-                // 보던 목록이 남아 있으면 실패 화면이 없으니 따로 알린다.
                 if !self.loadState.isFailed {
-                    self.failureToast = FailureToast(.temporary)
+                    throw error
                 }
             }
         }
         self.loadTask = task
-        await task.value
+        try await task.value
     }
 
     /// 목록 구독을 시작한다.
@@ -154,17 +150,13 @@ extension GroupHomeViewModel {
 
     /// 투표 선택지(사 / 사지마, A / B)를 고른다.
     /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 오고 에러 토스트로 알린다.
-    func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
+    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 오고 던진다.
+    func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async throws {
         guard let summary = self.summary(id: id), !summary.isMine else {
             return
         }
 
-        do {
-            try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
-        } catch {
-            self.failureToast = FailureToast(.vote)
-        }
+        try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
     }
 
     /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.

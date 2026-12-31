@@ -15,6 +15,9 @@ public struct ShouldIBuyDetailView: View {
     /// 댓글 입력칸에 커서가 있는지. 글 영역을 누르면 내린다.
     @FocusState private var isCommentFocused: Bool
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: ShouldIBuyDetailViewModel) {
         self.viewModel = viewModel
@@ -52,7 +55,7 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.viewModel.confirmDeletePost()
+            Task { await self.perform { try await self.viewModel.confirmDeletePost() } }
         }
         .dsAlert(
             isPresented: self.isPresentingDeleteCommentAlert,
@@ -61,15 +64,14 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.viewModel.confirmDeleteComment()
+            Task { await self.perform { try await self.viewModel.confirmDeleteComment() } }
         }
         .task {
-            await self.viewModel.loadIfNeeded()
+            await self.perform { try await self.viewModel.loadIfNeeded() }
         }
         .refreshable {
-            await self.viewModel.reload()
+            await self.perform { try await self.viewModel.reload() }
         }
-        .failureToast(self.viewModel.failureToast)
     }
 
     // MARK: 로딩과 실패
@@ -86,7 +88,7 @@ public struct ShouldIBuyDetailView: View {
 
     /// 글을 받지 못했을 때 화면 한가운데에 보이는 안내. 다시 시도해도 댓글은 다시 받지 않는다.
     private var failureView: some View {
-        LoadFailureView { await self.viewModel.post.reload() }
+        LoadFailureView { await self.perform { try await self.viewModel.post.reload() } }
             .frame(maxHeight: .infinity)
             .ignoresSafeArea()
     }
@@ -151,7 +153,7 @@ public struct ShouldIBuyDetailView: View {
             ShouldIBuyCloseVoteSheet(
                 kind: kind,
                 onConfirm: { decision in
-                    Task { await self.viewModel.confirmCloseVote(decision) }
+                    Task { await self.perform { try await self.viewModel.confirmCloseVote(decision) } }
                 },
                 onDismiss: self.viewModel.closeDestination
             )
@@ -181,6 +183,20 @@ public struct ShouldIBuyDetailView: View {
         })
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
+        }
+    }
+}
+
+// MARK: - 실패 알림
+
+extension ShouldIBuyDetailView {
+
+    /// 동작을 하고, 실패하면 토스트로 알린다.
+    private func perform(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+        } catch {
+            self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
         }
     }
 }

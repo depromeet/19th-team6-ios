@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailViewModel
@@ -19,9 +18,6 @@ public final class ShouldIBuyDetailViewModel {
 
     /// 지금 띄운 시트나 알럿. 아무것도 띄우지 않았으면 `nil`이다.
     private(set) var destination: Destination?
-
-    /// 마지막으로 띄운 에러 토스트. 새 값이 들어올 때마다 화면이 토스트를 띄운다.
-    private(set) var failureToast: FailureToast?
 
     /// 화면을 닫는 동작. 화면을 띄운 쪽이 넣는다.
     @ObservationIgnored public var onClose: (() -> Void)?
@@ -55,15 +51,6 @@ public final class ShouldIBuyDetailViewModel {
             postCommentUseCase: postCommentUseCase,
             deleteCommentUseCase: deleteCommentUseCase
         )
-        self.post.onVoteFailure = { [weak self] in
-            self?.failureToast = FailureToast(.vote)
-        }
-        self.comments.onSendFailure = { [weak self] in
-            self?.failureToast = FailureToast(.postComment)
-        }
-        self.comments.onDeleteFailure = { [weak self] in
-            self?.failureToast = FailureToast(.temporary)
-        }
     }
 }
 
@@ -72,25 +59,21 @@ public final class ShouldIBuyDetailViewModel {
 extension ShouldIBuyDetailViewModel {
 
     /// 처음 한 번만 글과 댓글을 불러온다.
-    func loadIfNeeded() async {
+    func loadIfNeeded() async throws {
         guard !self.didStartLoading else {
             return
         }
 
         self.didStartLoading = true
-        await self.reload()
+        try await self.reload()
     }
 
     /// 글과 댓글을 동시에 불러온다. 한쪽이 실패해도 다른 쪽은 그대로 진행한다.
-    /// 보던 내용이 있는데 실패하면 에러 토스트로 알리고, 둘 다 실패해도 한 번만 알린다.
-    func reload() async {
-        async let post = self.post.reload()
-        async let comments = self.comments.reload()
-        let results = await [post, comments]
-
-        if results.contains(.failedKeepingContent) {
-            self.failureToast = FailureToast(.temporary)
-        }
+    /// 보던 내용이 남아 있는데 실패했을 때만 던지고, 둘 다 실패해도 한 번만 던진다.
+    func reload() async throws {
+        async let post: Void = self.post.reload()
+        async let comments: Void = self.comments.reload()
+        _ = try await (post, comments)
     }
 }
 
@@ -140,42 +123,27 @@ extension ShouldIBuyDetailViewModel {
 extension ShouldIBuyDetailViewModel {
 
     /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
-    func confirmDeletePost() {
+    func confirmDeletePost() async throws {
         self.closeDestination()
-
-        Task {
-            do {
-                try await self.post.delete()
-                self.close()
-            } catch {
-                self.failureToast = FailureToast(.temporary)
-            }
-        }
+        try await self.post.delete()
+        self.close()
     }
 
     /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
-    func confirmCloseVote(_ decision: Vote.Decision) async {
+    func confirmCloseVote(_ decision: Vote.Decision) async throws {
         self.closeDestination()
-
-        do {
-            try await self.post.closeVote(with: decision)
-            self.close()
-        } catch {
-            self.failureToast = FailureToast(.temporary)
-        }
+        try await self.post.closeVote(with: decision)
+        self.close()
     }
 
     /// 댓글 삭제를 확정한다. 알럿을 닫고 댓글 ViewModel에 지우게 한다.
-    func confirmDeleteComment() {
+    func confirmDeleteComment() async throws {
         guard case let .deleteCommentAlert(commentID) = self.destination else {
             return
         }
 
         self.closeDestination()
-
-        Task {
-            await self.comments.delete(id: commentID)
-        }
+        try await self.comments.delete(id: commentID)
     }
 }
 

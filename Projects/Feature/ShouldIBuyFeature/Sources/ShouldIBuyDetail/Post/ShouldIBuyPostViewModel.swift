@@ -18,11 +18,8 @@ final class ShouldIBuyPostViewModel {
     /// A/B에서 지금 보는 상품. A/B가 아니거나 글을 받기 전이면 `nil`이다.
     private(set) var currentOption: Vote.Product.ID?
 
-    /// 투표가 실패했을 때 할 일. 상세 ViewModel이 넣는다.
-    @ObservationIgnored var onVoteFailure: (() -> Void)?
-
     /// 마지막 글 조회 작업. 조회한 적이 없으면 `nil`이다.
-    @ObservationIgnored private var summaryTask: Task<ReloadResult, Never>?
+    @ObservationIgnored private var summaryTask: Task<Void, any Error>?
 
     /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -68,30 +65,30 @@ final class ShouldIBuyPostViewModel {
 
 extension ShouldIBuyPostViewModel {
 
-    /// 글을 불러온다. 진행 중인 조회는 취소한다.
-    @discardableResult
-    func reload() async -> ReloadResult {
+    /// 글을 불러온다. 진행 중인 조회는 취소한다. 보던 글이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
         self.summaryTask?.cancel()
         self.loadState.startLoading()
         let task = Task {
-            await self.fetchSummary()
+            try await self.fetchSummary()
         }
         self.summaryTask = task
-        return await task.value
+        try await task.value
     }
 
     /// 글을 받아 온다. 받은 글은 구독으로 오므로 실패만 상태에 반영하고, 취소된 조회의 실패는 버린다.
-    private func fetchSummary() async -> ReloadResult {
+    private func fetchSummary() async throws {
         do {
             try await self.loadSummaryUseCase.execute(id: self.id)
-            return .finished
         } catch {
             guard !Task.isCancelled else {
-                return .finished
+                return
             }
 
             self.loadState.fail()
-            return self.loadState.isFailed ? .finished : .failedKeepingContent
+            if !self.loadState.isFailed {
+                throw error
+            }
         }
     }
 
@@ -128,17 +125,13 @@ extension ShouldIBuyPostViewModel {
         self.currentOption = option
     }
 
-    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 온다.
-    func selectVoteOption(_ choice: Vote.Choice) async {
+    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 오고 던진다.
+    func selectVoteOption(_ choice: Vote.Choice) async throws {
         guard let summary = self.loadState.value else {
             return
         }
 
-        do {
-            try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
-        } catch {
-            self.onVoteFailure?()
-        }
+        try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
     }
 }
 

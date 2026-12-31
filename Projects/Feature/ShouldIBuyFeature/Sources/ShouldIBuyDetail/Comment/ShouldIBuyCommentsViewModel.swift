@@ -24,14 +24,8 @@ final class ShouldIBuyCommentsViewModel {
     /// 댓글을 보내고 응답을 기다리는 중인지.
     private(set) var isSendingComment = false
 
-    /// 댓글을 올리지 못했을 때 할 일. 상세 ViewModel이 넣는다.
-    @ObservationIgnored var onSendFailure: (() -> Void)?
-
-    /// 댓글을 지우지 못했을 때 할 일. 상세 ViewModel이 넣는다.
-    @ObservationIgnored var onDeleteFailure: (() -> Void)?
-
     /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다.
-    @ObservationIgnored private var commentsTask: Task<ReloadResult, Never>?
+    @ObservationIgnored private var commentsTask: Task<Void, any Error>?
 
     /// 댓글이 달린 살까말까의 식별자.
     private let shouldIBuyID: ShouldIBuy.ID
@@ -63,35 +57,35 @@ final class ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 불러온다. 진행 중인 조회는 취소한다.
-    @discardableResult
-    func reload() async -> ReloadResult {
+    /// 댓글을 불러온다. 진행 중인 조회는 취소한다. 보던 댓글이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
         self.commentsTask?.cancel()
         self.loadState.startLoading()
         let task = Task {
-            await self.fetchComments()
+            try await self.fetchComments()
         }
         self.commentsTask = task
-        return await task.value
+        try await task.value
     }
 
     /// 댓글을 가져와 상태에 반영한다. 취소된 조회는 반영하지 않는다.
-    private func fetchComments() async -> ReloadResult {
+    private func fetchComments() async throws {
         do {
             let comments = try await self.fetchCommentsUseCase.execute(shouldIBuyID: self.shouldIBuyID)
             guard !Task.isCancelled else {
-                return .finished
+                return
             }
 
             self.loadState.receive(comments)
-            return .finished
         } catch {
             guard !Task.isCancelled else {
-                return .finished
+                return
             }
 
             self.loadState.fail()
-            return self.loadState.isFailed ? .finished : .failedKeepingContent
+            if !self.loadState.isFailed {
+                throw error
+            }
         }
     }
 }
@@ -124,8 +118,8 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 두고 알린다.
-    func sendComment() async {
+    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 두고 던진다.
+    func sendComment() async throws {
         guard self.canSendComment else {
             return
         }
@@ -133,28 +127,29 @@ extension ShouldIBuyCommentsViewModel {
         let sentText = self.commentText
         self.isSendingComment = true
 
+        let postedComment: ShouldIBuyComment
         do {
-            let postedComment = try await self.postCommentUseCase.execute(
+            defer { self.isSendingComment = false }
+            postedComment = try await self.postCommentUseCase.execute(
                 shouldIBuyID: self.shouldIBuyID,
                 text: self.trimmedCommentText,
                 visibility: self.commentVisibility
             )
-            self.isSendingComment = false
-            // 보내는 동안 고쳐 쓴 글은 지우지 않는다.
-            if self.commentText == sentText {
-                self.commentText.clear()
-            }
-            await self.append(postedComment)
-        } catch {
-            self.isSendingComment = false
-            self.onSendFailure?()
         }
+
+        // 보내는 동안 고쳐 쓴 글은 지우지 않는다.
+        if self.commentText == sentText {
+            self.commentText.clear()
+        }
+
+        await self.append(postedComment)
     }
 
     /// 올라간 댓글을 목록 끝에 붙인다. 받아 둔 목록이 없으면 목록을 다시 받는다.
     private func append(_ postedComment: ShouldIBuyComment) async {
         guard let comments = self.loadState.value else {
-            await self.reload()
+            // 댓글은 이미 올라갔으니, 목록을 못 받아도 댓글 실패로 알리지 않는다.
+            try? await self.reload()
             return
         }
 
@@ -167,17 +162,13 @@ extension ShouldIBuyCommentsViewModel {
 extension ShouldIBuyCommentsViewModel {
 
     /// 내 댓글이나 대댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
-    func delete(id commentID: ShouldIBuyComment.ID) async {
-        do {
-            try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
-            guard let comments = self.loadState.value else {
-                return
-            }
-
-            self.loadState.receive(self.removing(id: commentID, from: comments))
-        } catch {
-            self.onDeleteFailure?()
+    func delete(id commentID: ShouldIBuyComment.ID) async throws {
+        try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
+        guard let comments = self.loadState.value else {
+            return
         }
+
+        self.loadState.receive(self.removing(id: commentID, from: comments))
     }
 
     /// 댓글이나 대댓글 하나를 뺀 목록. 댓글을 빼면 그 대댓글도 빠진다.

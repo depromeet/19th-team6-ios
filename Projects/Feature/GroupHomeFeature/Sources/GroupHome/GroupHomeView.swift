@@ -19,6 +19,9 @@ public struct GroupHomeView: View {
     /// 채팅방 만들기와 들어가기를 고르는 시트를 띄웠는지.
     @State private var showingChatEntry = false
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// ViewModel과 새 고민을 올릴 때 할 일을 받아 화면을 만든다.
     public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
         self.viewModel = viewModel
@@ -35,7 +38,7 @@ public struct GroupHomeView: View {
             .frame(maxWidth: .infinity)
             .background(.bgSecondary)
             .task {
-                await self.viewModel.loadIfNeeded()
+                await self.load { try await self.viewModel.loadIfNeeded() }
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(item: self.destination) { destination in
@@ -49,9 +52,8 @@ public struct GroupHomeView: View {
             isPresented: self.$showingChatEntry,
             makeCreate: self.viewModel.makeCreateChatViewModel,
             makeJoin: self.viewModel.makeJoinChatViewModel,
-            onJoin: { Task { await self.viewModel.reloadAfterJoining() } }
+            onJoin: { Task { await self.load { try await self.viewModel.reloadAfterJoining() } } }
         )
-        .failureToast(self.viewModel.failureToast)
     }
 
     /// 위에 고정된 영역. 맨 위 줄과 그룹 / 내 고민 탭이다.
@@ -71,9 +73,9 @@ public struct GroupHomeView: View {
             self.loadingView
         case let .loaded(summaries):
             self.scrollContent(summaries)
-                .refreshable { await self.viewModel.reload() }
+                .refreshable { await self.load { try await self.viewModel.reload() } }
         case .failed:
-            LoadFailureView { await self.viewModel.reload() }
+            LoadFailureView { await self.load { try await self.viewModel.reload() } }
                 .frame(maxHeight: .infinity)
         }
     }
@@ -149,11 +151,34 @@ public struct GroupHomeView: View {
     /// 살까말까 카드 하나. 카드 전체가 상세로 가는 버튼이고, 안의 투표 버튼은 자기 탭을 먼저 받는다.
     private func card(_ summary: ShouldIBuySummary) -> some View {
         ShouldIBuyCardView(summary: summary) { choice in
-            Task { await self.viewModel.selectVoteOption(choice, id: summary.shouldIBuy.id) }
+            Task { await self.vote(choice, id: summary.shouldIBuy.id) }
         }
         .contentShape(.rect(cornerRadius: .r20))
         .onTapGesture {
             self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
+        }
+    }
+}
+
+// MARK: - 실패 알림
+
+extension GroupHomeView {
+
+    /// 목록을 불러오고, 실패하면 토스트로 알린다.
+    private func load(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+        } catch {
+            self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+        }
+    }
+
+    /// 투표하고, 실패하면 토스트로 알린다.
+    private func vote(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
+        do {
+            try await self.viewModel.selectVoteOption(choice, id: id)
+        } catch {
+            self.showToast("투표하지 못했어요", kind: .failure)
         }
     }
 }

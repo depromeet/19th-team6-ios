@@ -57,7 +57,7 @@ struct ShouldIBuyCommentSection: View {
                 }
             }
         case .failed:
-            LoadFailureView { await self.viewModel.reload() }
+            LoadFailureView { try? await self.viewModel.reload() }
                 .padding(.vertical, Layout.noticeVerticalPadding)
         }
     }
@@ -77,6 +77,9 @@ struct ShouldIBuyCommentInput: View {
     /// 입력칸에 보이는 글자. 입력할 때마다 받아들인 댓글로 다시 쓴다.
     @State private var text = ""
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// 뷰 본문.
     var body: some View {
         ShouldIBuyCommentInputBar(
@@ -86,9 +89,7 @@ struct ShouldIBuyCommentInput: View {
             isFocused: self.isFocused,
             onToggleVisibility: self.viewModel.toggleCommentVisibility,
             onSend: {
-                Task {
-                    await self.viewModel.sendComment()
-                }
+                Task { await self.send() }
             }
         )
         .onChange(of: self.text) { _, text in
@@ -98,6 +99,15 @@ struct ShouldIBuyCommentInput: View {
         // 댓글을 보내 ViewModel이 글을 비우면 입력칸도 비운다.
         .onChange(of: self.viewModel.commentText) { _, commentText in
             self.text = commentText
+        }
+    }
+
+    /// 댓글을 올리고, 실패하면 토스트로 알린다.
+    private func send() async {
+        do {
+            try await self.viewModel.sendComment()
+        } catch {
+            self.showToast("댓글을 올리지 못했어요", kind: .failure)
         }
     }
 }
