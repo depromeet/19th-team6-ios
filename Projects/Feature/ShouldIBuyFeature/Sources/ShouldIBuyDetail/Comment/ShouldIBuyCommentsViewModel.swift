@@ -21,6 +21,9 @@ final class ShouldIBuyCommentsViewModel {
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
 
+    /// 댓글을 보내고 응답을 기다리는 중인지.
+    private(set) var isSendingComment = false
+
     /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다.
     @ObservationIgnored private var commentsTask: Task<Void, Never>?
 
@@ -91,9 +94,9 @@ extension ShouldIBuyCommentsViewModel {
         self.commentText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// 댓글을 올릴 수 있는지. 입력창이 비어 있거나 공백뿐이면 `false`다.
+    /// 댓글을 올릴 수 있는지. 입력창이 비어 있거나 공백뿐일 때, 이미 보내는 중일 때 `false`다.
     var canSendComment: Bool {
-        !self.trimmedCommentText.isEmpty
+        !self.isSendingComment && !self.trimmedCommentText.isEmpty
     }
 
     /// 쓰고 있는 댓글을 `text`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 글을 둔다.
@@ -110,21 +113,27 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 앞뒤 공백을 뺀 글을 댓글로 올리고 입력창을 비운다.
+    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 둔다.
     func sendComment() async {
         guard self.canSendComment else { return }
 
-        let text = self.trimmedCommentText
-        self.commentText.clear()
+        let sentText = self.commentText
+        self.isSendingComment = true
 
         do {
             let postedComment = try await self.postCommentUseCase.execute(
                 shouldIBuyID: self.shouldIBuyID,
-                text: text,
+                text: self.trimmedCommentText,
                 visibility: self.commentVisibility
             )
+            self.isSendingComment = false
+            // 보내는 동안 고쳐 쓴 글은 지우지 않는다.
+            if self.commentText == sentText {
+                self.commentText.clear()
+            }
             await self.append(postedComment)
         } catch {
+            self.isSendingComment = false
             // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
             print("댓글을 올리지 못했다")
         }

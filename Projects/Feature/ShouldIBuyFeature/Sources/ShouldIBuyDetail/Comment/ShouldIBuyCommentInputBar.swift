@@ -15,7 +15,7 @@ struct ShouldIBuyCommentInputBar: View {
     /// 고른 공개 범위.
     let visibility: ShouldIBuyComment.Visibility
 
-    /// 보낼 수 있는지. 글이 비어 있거나 공백뿐이면 `false`다.
+    /// 보낼 수 있는지. 글이 비어 있거나 공백뿐일 때, 이미 보내는 중일 때 `false`다.
     let canSend: Bool
 
     /// 글 입력칸에 커서가 있는지. 바깥을 눌렀을 때 내릴 수 있게 화면이 들고 넘긴다.
