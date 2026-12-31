@@ -68,12 +68,12 @@ struct LoginArtwork: View {
     }
 
     /// 각 뭉치의 중심과 크기, 기울기를 함께 보간한다.
-    private func character(_ item: CharacterPose) -> some View {
+    private func character(_ item: CharacterMotion) -> some View {
         let p = self.time.movement(after: item.delay)
         let start = CGPoint(x: self.center + (item.start.x - Layout.width / 2) * self.splashScale,
                             y: self.size.height / 2 + (item.start.y - Layout.height / 2) * self.splashScale)
         let end = self.position(item.end)
-        return item.asset.image
+        return Image(character: item.pose)
             .fixedSize()
             .scaleEffect(self.scale * p + self.splashScale * item.ratio * (1 - p))
             .rotationEffect(.degrees(item.angle * (1 - p)))
@@ -97,13 +97,13 @@ struct LoginArtwork: View {
     }
 }
 
-// MARK: - CharacterPose
+// MARK: - CharacterMotion
 
 /// 뭉치의 시작 자세와 도착 위치를 담는다.
-private struct CharacterPose {
+private struct CharacterMotion {
 
     /// 화면에 그릴 뭉치다.
-    let asset: BrandImage
+    let pose: CharacterPose
     /// 출발 시각을 초로 나타낸다.
     let delay: Double
     /// 시작점이다.
@@ -152,11 +152,11 @@ private enum Layout {
     static let bubbleHeight: CGFloat = 50
 }
 
-private extension CharacterPose {
+private extension CharacterMotion {
 
     /// 주황 뭉치가 먼저 움직인다.
     static let thinking = Self(
-        asset: .thinking,
+        pose: .thinkingOutlined,
         delay: 0.300,
         start: .init(x: 84, y: 499.606),
         end: .init(x: 47, y: 501),
@@ -165,7 +165,7 @@ private extension CharacterPose {
     )
     /// 초록 뭉치가 뒤따른다.
     static let ok = Self(
-        asset: .ok,
+        pose: .ok,
         delay: 0.334,
         start: .init(x: 166, y: 473.606),
         end: .init(x: 146, y: 544),
@@ -174,7 +174,7 @@ private extension CharacterPose {
     )
     /// 검정 뭉치는 앞쪽에 놓인다.
     static let salkka = Self(
-        asset: .salkka,
+        pose: .salkka,
         delay: 0.368,
         start: .init(x: 246, y: 493.605),
         end: .init(x: 262, y: 518),
@@ -183,7 +183,7 @@ private extension CharacterPose {
     )
     /// 보라 뭉치가 마지막으로 움직인다.
     static let stop = Self(
-        asset: .stop,
+        pose: .stop,
         delay: 0.402,
         start: .init(x: 323, y: 473.606),
         end: .init(x: 351, y: 510),

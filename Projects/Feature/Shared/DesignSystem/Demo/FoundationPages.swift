@@ -158,8 +158,9 @@ struct IconPage: View {
             }
             DemoSection(title: "로고와 캐릭터") {
                 LazyVGrid(columns: self.columns, spacing: Space.s16.rawValue) {
-                    ForEach(BrandImage.allCases, id: \.self) { asset in
-                        asset.image.resizable().scaledToFit()
+                    BrandImage.wordmark.image.resizable().scaledToFit()
+                    ForEach(CharacterPose.allCases, id: \.self) { pose in
+                        Image(character: pose).resizable().scaledToFit()
                     }
                 }
                 .padding(.s8)
