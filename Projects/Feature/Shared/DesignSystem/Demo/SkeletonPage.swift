@@ -7,6 +7,7 @@ import DesignSystem
 /// 불러오는 동안의 자리 표시. 같은 뷰의 원래 모습과 나란히 본다.
 struct SkeletonPage: View {
 
+    /// 뷰 본문.
     var body: some View {
         DemoPage {
             DemoSection(title: "자리 표시") {

@@ -73,7 +73,9 @@ extension ShouldIBuyDetailViewModel {
 
     /// 처음 한 번만 글과 댓글을 불러온다.
     func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
+        guard !self.didStartLoading else {
+            return
+        }
 
         self.didStartLoading = true
         await self.reload()
@@ -115,7 +117,9 @@ extension ShouldIBuyDetailViewModel {
     func selectMenuItem(_ item: ShouldIBuyMenuItem) {
         switch item {
         case .closeVote:
-            guard let kind = self.post.loadState.value?.shouldIBuy.vote.kind else { return }
+            guard let kind = self.post.loadState.value?.shouldIBuy.vote.kind else {
+                return
+            }
 
             self.destination = .closeVoteSheet(kind)
         case .deletePost:
@@ -163,7 +167,9 @@ extension ShouldIBuyDetailViewModel {
 
     /// 댓글 삭제를 확정한다. 알럿을 닫고 댓글 ViewModel에 지우게 한다.
     func confirmDeleteComment() {
-        guard case let .deleteCommentAlert(commentID) = self.destination else { return }
+        guard case let .deleteCommentAlert(commentID) = self.destination else {
+            return
+        }
 
         self.closeDestination()
 

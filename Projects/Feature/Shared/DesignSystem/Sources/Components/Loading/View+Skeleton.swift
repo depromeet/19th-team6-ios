@@ -26,6 +26,7 @@ private struct ShimmerModifier: ViewModifier {
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// 내용 위에 지나가는 빛을 얹는다.
     func body(content: Content) -> some View {
         content
             .overlay {

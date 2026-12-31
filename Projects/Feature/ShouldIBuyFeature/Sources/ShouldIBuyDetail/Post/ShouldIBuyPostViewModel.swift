@@ -62,24 +62,6 @@ final class ShouldIBuyPostViewModel {
         self.deleteShouldIBuyUseCase = deleteShouldIBuyUseCase
         self.bind()
     }
-
-    /// 살까말까 구독을 시작한다.
-    private func bind() {
-        self.observeSummaryUseCase.execute(id: self.id)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] summary in
-                self?.receive(summary)
-            }
-            .store(in: &self.cancellables)
-    }
-
-    /// 받은 글을 반영한다. A/B 글을 처음 받으면 첫 상품을 고른다.
-    private func receive(_ summary: ShouldIBuySummary) {
-        if self.currentOption == nil, case let .choice(products) = summary.shouldIBuy.vote.kind {
-            self.currentOption = products.first?.id
-        }
-        self.loadState.receive(summary)
-    }
 }
 
 // MARK: - 불러오기
@@ -104,11 +86,32 @@ extension ShouldIBuyPostViewModel {
             try await self.loadSummaryUseCase.execute(id: self.id)
             return .finished
         } catch {
-            guard !Task.isCancelled else { return .finished }
+            guard !Task.isCancelled else {
+                return .finished
+            }
 
             self.loadState.fail()
             return self.loadState.isFailed ? .finished : .failedKeepingContent
         }
+    }
+
+    /// 살까말까 구독을 시작한다.
+    private func bind() {
+        self.observeSummaryUseCase.execute(id: self.id)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summary in
+                self?.receive(summary)
+            }
+            .store(in: &self.cancellables)
+    }
+
+    /// 받은 글을 반영한다. A/B 글을 처음 받으면 첫 상품을 고른다.
+    private func receive(_ summary: ShouldIBuySummary) {
+        if self.currentOption == nil, case let .choice(products) = summary.shouldIBuy.vote.kind {
+            self.currentOption = products.first?.id
+        }
+
+        self.loadState.receive(summary)
     }
 }
 
@@ -118,14 +121,18 @@ extension ShouldIBuyPostViewModel {
 
     /// A/B 중 지금 보는 상품을 바꾼다. 투표와는 무관하다.
     func changeCurrentOption(_ option: Vote.Product.ID) {
-        guard self.currentOption != nil else { return }
+        guard self.currentOption != nil else {
+            return
+        }
 
         self.currentOption = option
     }
 
     /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 온다.
     func selectVoteOption(_ choice: Vote.Choice) async {
-        guard let summary = self.loadState.value else { return }
+        guard let summary = self.loadState.value else {
+            return
+        }
 
         do {
             try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
@@ -141,7 +148,9 @@ extension ShouldIBuyPostViewModel {
 
     /// 내 글을 마감하거나 지울 수 있는지. 내 글이고 투표가 끝나기 전일 때만 `true`다.
     func canManage(now: Date) -> Bool {
-        guard let summary = self.loadState.value else { return false }
+        guard let summary = self.loadState.value else {
+            return false
+        }
 
         return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
     }
@@ -173,7 +182,9 @@ extension ShouldIBuyPostViewModel {
 
     /// 투표 마감까지 남은 시간. 마감했으면 `nil`이다.
     func remainingTimeText(of vote: Vote) -> String? {
-        guard !vote.isClosed(at: Date()) else { return nil }
+        guard !vote.isClosed(at: Date()) else {
+            return nil
+        }
 
         return RemainingTimeFormat.text(until: vote.closesAt)
     }

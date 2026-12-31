@@ -91,31 +91,6 @@ public struct ShouldIBuyDetailView: View {
             .ignoresSafeArea()
     }
 
-    // MARK: 글과 댓글
-
-    /// 글과 댓글, 아래에 고정된 댓글 입력창.
-    private func content(_ summary: ShouldIBuySummary) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
-                Color.bgSecondary
-                    .frame(height: Layout.sectionDividerHeight)
-                ShouldIBuyCommentSection(
-                    viewModel: self.viewModel.comments,
-                    voteKind: summary.shouldIBuy.vote.kind,
-                    onMore: self.viewModel.showCommentMenu
-                )
-            }
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .simultaneousGesture(TapGesture().onEnded {
-            self.isCommentFocused = false
-        })
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
-        }
-    }
-
     // MARK: 툴바
 
     /// 뒤로가기 버튼과 제목, 오른쪽의 더보기 버튼.
@@ -183,25 +158,36 @@ public struct ShouldIBuyDetailView: View {
             .dsFittedSheet()
         }
     }
+
+    // MARK: 글과 댓글
+
+    /// 글과 댓글, 아래에 고정된 댓글 입력창.
+    private func content(_ summary: ShouldIBuySummary) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
+                Color.bgSecondary
+                    .frame(height: Layout.sectionDividerHeight)
+                ShouldIBuyCommentSection(
+                    viewModel: self.viewModel.comments,
+                    voteKind: summary.shouldIBuy.vote.kind,
+                    onMore: self.viewModel.showCommentMenu
+                )
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(TapGesture().onEnded {
+            self.isCommentFocused = false
+        })
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
+        }
+    }
 }
 
 // MARK: - 시트와 알럿 바인딩
 
 extension ShouldIBuyDetailView {
-
-    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 ViewModel에 알린다.
-    private func binding(
-        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool
-    ) -> Binding<Bool> {
-        Binding(
-            get: { matches(self.viewModel.destination) },
-            set: { isPresented in
-                if !isPresented, matches(self.viewModel.destination) {
-                    self.viewModel.closeDestination()
-                }
-            }
-        )
-    }
 
     /// 더보기 메뉴를 띄웠는지.
     private var isPresentingMenu: Binding<Bool> {
@@ -221,6 +207,20 @@ extension ShouldIBuyDetailView {
     /// 댓글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
     private var isPresentingDeleteCommentAlert: Binding<Bool> {
         self.binding { if case .deleteCommentAlert = $0 { true } else { false } }
+    }
+
+    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 ViewModel에 알린다.
+    private func binding(
+        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool
+    ) -> Binding<Bool> {
+        Binding(
+            get: { matches(self.viewModel.destination) },
+            set: { isPresented in
+                if !isPresented, matches(self.viewModel.destination) {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
     }
 }
 

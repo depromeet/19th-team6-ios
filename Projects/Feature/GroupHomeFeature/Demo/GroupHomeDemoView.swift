@@ -41,6 +41,7 @@ struct GroupHomeDemoView: View {
                         }
                     }
                 }
+
                 Section("스켈레톤") {
                     Button("그룹 홈") {
                         self.scenario = .loading

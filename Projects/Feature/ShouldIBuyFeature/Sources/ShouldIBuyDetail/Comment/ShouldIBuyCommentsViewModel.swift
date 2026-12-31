@@ -79,12 +79,16 @@ extension ShouldIBuyCommentsViewModel {
     private func fetchComments() async -> ReloadResult {
         do {
             let comments = try await self.fetchCommentsUseCase.execute(shouldIBuyID: self.shouldIBuyID)
-            guard !Task.isCancelled else { return .finished }
+            guard !Task.isCancelled else {
+                return .finished
+            }
 
             self.loadState.receive(comments)
             return .finished
         } catch {
-            guard !Task.isCancelled else { return .finished }
+            guard !Task.isCancelled else {
+                return .finished
+            }
 
             self.loadState.fail()
             return self.loadState.isFailed ? .finished : .failedKeepingContent
@@ -122,7 +126,9 @@ extension ShouldIBuyCommentsViewModel {
 
     /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 두고 알린다.
     func sendComment() async {
-        guard self.canSendComment else { return }
+        guard self.canSendComment else {
+            return
+        }
 
         let sentText = self.commentText
         self.isSendingComment = true
@@ -164,7 +170,9 @@ extension ShouldIBuyCommentsViewModel {
     func delete(id commentID: ShouldIBuyComment.ID) async {
         do {
             try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
-            guard let comments = self.loadState.value else { return }
+            guard let comments = self.loadState.value else {
+                return
+            }
 
             self.loadState.receive(self.removing(id: commentID, from: comments))
         } catch {
@@ -226,7 +234,10 @@ extension ShouldIBuyCommentsViewModel {
         case .notBuy:
             return .notBuy
         case let .product(productID):
-            guard case let .choice(products) = kind else { return nil }
+            guard case let .choice(products) = kind else {
+                return nil
+            }
+
             return products.firstIndex { $0.id == productID }.map { .option(index: $0) }
         case nil:
             return nil

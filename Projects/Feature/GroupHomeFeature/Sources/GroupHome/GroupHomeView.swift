@@ -10,16 +10,19 @@ import ShouldIBuyFeature
 /// 그룹 홈 화면. 투표 중인 살까말까를 그룹 글과 내 고민으로 나눠 보여 준다.
 public struct GroupHomeView: View {
 
-    @State private var showingChatEntry = false
-    private let onCreate: () -> Void
-
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
-    /// ViewModel을 받아 화면을 만든다.
+    /// 새 고민 올리기를 눌렀을 때 할 일.
+    private let onCreate: () -> Void
+
+    /// 채팅방 만들기와 들어가기를 고르는 시트를 띄웠는지.
+    @State private var showingChatEntry = false
+
+    /// ViewModel과 새 고민을 올릴 때 할 일을 받아 화면을 만든다.
     public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
-        self.onCreate = onCreate
         self.viewModel = viewModel
+        self.onCreate = onCreate
     }
 
     /// 뷰 본문.
@@ -51,18 +54,6 @@ public struct GroupHomeView: View {
         .failureToast(self.viewModel.failureToast)
     }
 
-    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
-    private var destination: Binding<GroupHomeViewModel.Destination?> {
-        Binding(
-            get: { self.viewModel.destination },
-            set: { destination in
-                if destination == nil {
-                    self.viewModel.closeDestination()
-                }
-            }
-        )
-    }
-
     /// 위에 고정된 영역. 맨 위 줄과 그룹 / 내 고민 탭이다.
     private var topBar: some View {
         VStack(spacing: 0) {
@@ -70,22 +61,6 @@ public struct GroupHomeView: View {
             FilterTabs(selection: self.selectedTab, options: ShouldIBuyTab.allCases, title: self.tabTitle)
         }
         .background(.bgWt)
-    }
-
-    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
-    private var selectedTab: Binding<ShouldIBuyTab> {
-        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
-    }
-
-    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
-    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
-        let name = switch tab {
-        case .group: "그룹"
-        case .mine: "내 고민"
-        }
-        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else { return name }
-
-        return "\(name) \(count.formatted())"
     }
 
     /// 탭 아래 영역. 목록의 상태에 따라 통째로 바뀐다.
@@ -136,9 +111,12 @@ public struct GroupHomeView: View {
     private func scrollLayout(@ViewBuilder cards: () -> some View) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                Button(action: self.onCreate) { WritePostBannerView() }.buttonStyle(.plain)
-                    .padding(.horizontal, .s16)
-                    .padding(.vertical, .s12)
+                Button(action: self.onCreate) {
+                    WritePostBannerView()
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, .s16)
+                .padding(.vertical, .s12)
                 cards()
             }
             .padding(.bottom, .s24)
@@ -168,14 +146,6 @@ public struct GroupHomeView: View {
         }
     }
 
-    /// 탭에서 보고 있는 글 ID의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
-    private func currentSummaryID(_ tab: ShouldIBuyTab) -> Binding<ShouldIBuy.ID?> {
-        Binding(
-            get: { self.viewModel.currentSummaryIDs[tab] },
-            set: { self.viewModel.currentSummaryIDs[tab] = $0 }
-        )
-    }
-
     /// 살까말까 카드 하나. 카드 전체가 상세로 가는 버튼이고, 안의 투표 버튼은 자기 탭을 먼저 받는다.
     private func card(_ summary: ShouldIBuySummary) -> some View {
         ShouldIBuyCardView(summary: summary) { choice in
@@ -185,6 +155,50 @@ public struct GroupHomeView: View {
         .onTapGesture {
             self.viewModel.showShouldIBuyDetail(id: summary.shouldIBuy.id)
         }
+    }
+}
+
+// MARK: - 탭과 이동 바인딩
+
+extension GroupHomeView {
+
+    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
+    private var destination: Binding<GroupHomeViewModel.Destination?> {
+        Binding(
+            get: { self.viewModel.destination },
+            set: { destination in
+                if destination == nil {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
+    }
+
+    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
+    private var selectedTab: Binding<ShouldIBuyTab> {
+        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
+    }
+
+    /// 탭에서 보고 있는 글 ID의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
+    private func currentSummaryID(_ tab: ShouldIBuyTab) -> Binding<ShouldIBuy.ID?> {
+        Binding(
+            get: { self.viewModel.currentSummaryIDs[tab] },
+            set: { self.viewModel.currentSummaryIDs[tab] = $0 }
+        )
+    }
+
+    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
+        let name = switch tab {
+        case .group: "그룹"
+        case .mine: "내 고민"
+        }
+
+        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else {
+            return name
+        }
+
+        return "\(name) \(count.formatted())"
     }
 }
 
