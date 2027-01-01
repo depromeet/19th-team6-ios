@@ -69,7 +69,7 @@ struct ShouldIBuyCommentRowView: View {
                 IconView(.dislike, size: .s12)
                     .foregroundStyle(Color.textIconDanger)
             case let .option(index):
-                Text(ShouldIBuyOptionTabs.letter(at: index))
+                Text(ProductLetter.text(at: index))
                     .typography(.caption3, weight: .semibold)
                     .foregroundStyle(Color.brand600)
             }
