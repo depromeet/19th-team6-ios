@@ -60,6 +60,9 @@ enum CatalogItem: String, CaseIterable {
     /// 선택과 토글 묶음.
     case selection
 
+    /// 입력칸.
+    case inputField
+
     /// 원격 이미지와 프로필 이미지.
     case image
 
@@ -91,6 +94,7 @@ enum CatalogItem: String, CaseIterable {
     static let components: [CatalogItem] = [
         .button,
         .selection,
+        .inputField,
         .image,
         .character,
         .vote,
@@ -120,6 +124,8 @@ enum CatalogItem: String, CaseIterable {
             "버튼"
         case .selection:
             "선택과 토글"
+        case .inputField:
+            "입력칸"
         case .image:
             "이미지"
         case .character:
@@ -156,6 +162,7 @@ extension CatalogItem {
         case .glass: GlassPage()
         case .button: ButtonPage()
         case .selection: SelectionPage()
+        case .inputField: InputFieldPage()
         case .image: ImagePage()
         case .character: CharacterPage()
         case .vote: VotePage()
