@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import UserDomain
 
 // MARK: - SignUpView
@@ -15,7 +16,7 @@ public struct SignUpView: View {
     /// 가입을 닫기 전까지 같은 입력값을 공유한다.
     @State private var viewModel: SignUpViewModel
     /// 열람 중인 문서가 없으면 현재 가입 단계를 보여 준다.
-    @State private var document: SignUpDocument?
+    @State private var document: ServiceDocument?
     /// 이벤트 알림 변경과 요청 실패를 표시한다.
     @State private var toasts: [ToastItem] = []
     /// 약관에서 돌아가면 로그인을 다시 보여 준다.
@@ -175,7 +176,7 @@ extension SignUpView {
         }
         .fullScreenCover(item: self.$document) { document in
             NavigationStack {
-                SignUpDocumentView(document: document)
+                ServiceDocumentView(document: document)
                     .toolbar {
                         self.header(document.title) { self.document = nil }
                     }

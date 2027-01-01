@@ -2,31 +2,42 @@ import SwiftUI
 
 import DesignSystem
 
-// MARK: - SignUpDocument
+// MARK: - ServiceDocument
 
-/// 약관 선택과 독립적으로 열람하는 가입 문서다.
-enum SignUpDocument: Identifiable {
+/// 서비스가 공개하는 문서다. 회원가입과 마이에서 같은 전문을 보여 준다.
+public enum ServiceDocument: Identifiable {
 
+    /// 서비스 이용약관.
     case terms
+    /// 개인정보 처리방침.
     case privacy
 
     /// 문구가 바뀌어도 문서의 구분은 유지한다.
-    var id: Self { self }
+    public var id: Self { self }
 
     /// 상단에 표시할 문서 이름이다.
-    var title: String { self == .terms ? "서비스 이용약관" : "개인정보 처리방침" }
+    public var title: String { self == .terms ? "서비스 이용약관" : "개인정보 처리방침" }
 }
 
-// MARK: - SignUpDocumentView
+// MARK: - ServiceDocumentView
 
-/// 가입 화면에서 선택한 문서의 시행일과 조항을 표시한다.
-struct SignUpDocumentView: View {
+/// 선택한 문서의 시행일과 조항을 표시한다. 상단 제목과 닫기 버튼은 부르는 쪽이 붙인다.
+///
+/// ```swift
+/// ServiceDocumentView(document: .terms)
+/// ```
+public struct ServiceDocumentView: View {
 
     /// 열람 중인 문서다.
-    let document: SignUpDocument
+    private let document: ServiceDocument
+
+    /// 보여 줄 문서를 받는다.
+    public init(document: ServiceDocument) {
+        self.document = document
+    }
 
     /// 조항이 긴 경우 본문만 스크롤한다.
-    var body: some View {
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: .s16) {
                 VStack(alignment: .leading, spacing: .s4) {
@@ -71,4 +82,8 @@ struct SignUpDocumentView: View {
             Text(content).typography(.caption1, weight: .regular).foregroundStyle(.textIconSecondary)
         }
     }
+}
+
+#Preview {
+    ServiceDocumentView(document: .terms)
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import UserDomain
 
 // MARK: - SignUpAgreementsView
@@ -11,7 +12,7 @@ struct SignUpAgreementsView: View {
     /// 현재 가입 시도에서 선택한 항목을 관리한다.
     let viewModel: SignUpViewModel
     /// 전문을 읽는 동안에도 기존 선택은 그대로 둔다.
-    @Binding var document: SignUpDocument?
+    @Binding var document: ServiceDocument?
 
     /// 전체 동의 아래에 항목별 동의와 처리방침 링크를 배치한다.
     var body: some View {
@@ -35,7 +36,7 @@ struct SignUpAgreementsView: View {
                 self.document = .privacy
             } label: {
                 HStack {
-                    Text(SignUpDocument.privacy.title).typography(.body3, weight: .semibold)
+                    Text(ServiceDocument.privacy.title).typography(.body3, weight: .semibold)
                     Spacer()
                     self.chevron
                 }
