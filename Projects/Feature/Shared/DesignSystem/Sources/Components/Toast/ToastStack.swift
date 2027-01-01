@@ -39,6 +39,7 @@ struct ToastStackModifier: ViewModifier {
                         }
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, .s20)
                 .padding(.bottom, .s12)
                 .allowsHitTesting(false)
