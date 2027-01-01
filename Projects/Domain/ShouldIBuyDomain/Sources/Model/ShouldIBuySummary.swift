@@ -28,7 +28,7 @@ public struct ShouldIBuySummary: Equatable, Sendable {
 
 // MARK: - 내 투표 바꾸기
 
-public extension ShouldIBuySummary {
+extension ShouldIBuySummary {
 
     /// 내 표를 `newChoice`로 옮긴 살까말까를 돌려준다. `nil`이면 표를 뺀다. 이미 그쪽이면 그대로다.
     func changingMyChoice(to newChoice: Vote.Choice?) -> ShouldIBuySummary {

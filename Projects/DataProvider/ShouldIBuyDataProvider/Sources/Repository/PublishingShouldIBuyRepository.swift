@@ -44,19 +44,21 @@ public actor PublishingShouldIBuyRepository {
         self.replace(summary)
     }
 
-    /// 조회하는 사이에 투표가 있었으면, 받은 글에서 내 투표만 들고 있던 것으로 바꿔 돌려준다. 없었으면 받은 글 그대로다.
-    /// 투표 전에 처리된 조회 응답이 늦게 도착해, 방금 한 투표를 옛 값으로 덮지 않게 한다.
-    private func keepingMyChoice(
-        in received: ShouldIBuySummary,
+    /// 조회하는 사이에 투표가 있었고 받은 글에 그 투표가 없으면, 들고 있던 글을 돌려준다. 아니면 받은 글 그대로다.
+    private func latest(
+        _ received: ShouldIBuySummary,
         since startCounts: [ShouldIBuy.ID: Int]
     ) -> ShouldIBuySummary {
         let id = received.shouldIBuy.id
         let hasVoted = self.voteSuccessCounts[id] != startCounts[id]
-        guard hasVoted, let held = self.summaries.value?.first(where: { $0.shouldIBuy.id == id }) else {
+        guard hasVoted,
+              let held = self.summaries.value?.first(where: { $0.shouldIBuy.id == id }),
+              held.myChoice != received.myChoice
+        else {
             return received
         }
 
-        return received.changingMyChoice(to: held.myChoice)
+        return held
     }
 }
 
@@ -78,7 +80,7 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     public func loadSummaries() async throws {
         let startCounts = self.voteSuccessCounts
         let summaries = try await self.dataSource.fetchSummaries()
-        let received = summaries.map { self.keepingMyChoice(in: $0, since: startCounts) }
+        let received = summaries.map { self.latest($0, since: startCounts) }
         self.summaries.send(Self.merge(received, current: self.summaries.value ?? [], pending: &self.pendingIDs))
     }
 
@@ -94,7 +96,7 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     public func loadSummary(id: ShouldIBuy.ID) async throws {
         let startCounts = self.voteSuccessCounts
         let summary = try await self.dataSource.fetchSummary(id: id)
-        self.replace(self.keepingMyChoice(in: summary, since: startCounts))
+        self.replace(self.latest(summary, since: startCounts))
     }
 
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws {
