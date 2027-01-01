@@ -80,14 +80,7 @@ struct BudgetGoalSheet: View {
                 .typography(.body2, weight: .medium)
         }
         .foregroundStyle(.textIconPrimaryBk)
-        .tint(.brand500)
-        .padding(.horizontal, .s12)
-        .padding(.vertical, .s16)
-        .overlay {
-            RoundedRectangle(cornerRadius: .r8)
-                .strokeBorder(self.isAmountFocused ? Color.brand500 : Color.borderDefault, lineWidth: 1)
-        }
-        .contentShape(Rectangle())
+        .inputFieldStyle(isFocused: self.isAmountFocused, showsClearButton: self.amount != 0) { self.amount = 0 }
         .onTapGesture { self.isAmountFocused = true }
     }
 

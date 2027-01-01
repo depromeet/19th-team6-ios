@@ -28,9 +28,9 @@ struct ProductLinkSheet: View {
                 LinkAddressField(value: self.viewModel.value, completed: self.viewModel.current != nil,
                                  focused: self.$focused, update: self.viewModel.update,
                                  submit: self.viewModel.submitAddress)
-                    .padding(.horizontal, .s16).frame(height: Layout.field)
-                    .overlay(RoundedRectangle(cornerRadius: .r12)
-                        .strokeBorder(self.editing ? Color.brand500 : .borderDefault))
+                    .inputFieldStyle(isFocused: self.editing, showsClearButton: !self.viewModel.value.isEmpty) {
+                        self.viewModel.update("")
+                    }
                 if let current = self.viewModel.current { self.card(current) }
             }
             Button(self.viewModel.removing ? "삭제하기" : "추가하기") {
@@ -193,7 +193,6 @@ private struct LinkAddressField: UIViewRepresentable {
 private enum Layout {
 
     static let fontSize: CGFloat = 16
-    static let field: CGFloat = 56
     static let thumbnail: CGFloat = 48
     static let card: CGFloat = 72
     static let compact: CGFloat = 232

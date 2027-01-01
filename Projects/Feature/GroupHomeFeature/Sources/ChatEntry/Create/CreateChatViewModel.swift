@@ -2,7 +2,6 @@ import Foundation
 import Observation
 
 import FeatureUtils
-import FoundationExtension
 import GroupDomain
 
 // MARK: - CreateChatViewModel
@@ -43,8 +42,9 @@ public final class CreateChatViewModel {
 
 extension CreateChatViewModel {
 
+    /// 입력한 이름으로 바꾼다. 최대 글자 수는 입력칸이 지킨다.
     func edit(name: String) {
-        self.name = TextInputLimit.apply(name, previous: self.name, limit: ChatEntryPolicy.nameLimit)
+        self.name = name
     }
 }
 
