@@ -13,14 +13,18 @@ struct ColorPage: View {
             ("textIconPrimaryBk", .textIconPrimaryBk),
             ("textIconPrimaryWt", .textIconPrimaryWt),
             ("textIconSecondary", .textIconSecondary),
-            ("textIconTertiary", .textIconTertiary)
+            ("textIconTertiary", .textIconTertiary),
+            ("textIconDanger", .textIconDanger),
+            ("textIconWarning", .textIconWarning)
         ]),
         ("bg", [
             ("bgWt", .bgWt),
             ("bgPrimary", .bgPrimary),
             ("bgSecondary", .bgSecondary),
             ("bgTertiary", .bgTertiary),
-            ("bgDisabled", .bgDisabled)
+            ("bgDisabled", .bgDisabled),
+            ("bgDanger", .bgDanger),
+            ("bgWarning", .bgWarning)
         ]),
         ("border", [
             ("borderDefault", .borderDefault),

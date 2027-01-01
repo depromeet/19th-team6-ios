@@ -67,6 +67,9 @@ enum Primitive {
     /// 상태 빨강 500 #C5313D.
     static let statusRed500 = color("statusRed500")
 
+    /// 상태 노랑 500 #E8BD45.
+    static let statusYellow500 = color("statusYellow500")
+
     /// 이름으로 `Colors.xcassets`의 색을 읽는다.
     private static func color(_ name: String) -> Color {
         Color(name, bundle: .module)

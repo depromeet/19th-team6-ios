@@ -5,26 +5,37 @@ import SwiftUI
 /// Figma `toast`. 체크 아이콘과 문구가 든 글래스 캡슐. 띄울 때는 `toastStack(_:)`이 그린다.
 struct ToastView: View {
 
-    /// Figma `glass_fill` 색 rgba(14, 81, 80, 0.8). Figma 변수가 없어 이 컴포넌트 안에만 둔다.
-    private static let tint = Color(red: 14 / 255, green: 81 / 255, blue: 80 / 255).opacity(0.8)
-
     /// 보여 줄 문구.
     let message: String
 
     var body: some View {
-        HStack(spacing: .s8) {
-            IconView(.checkCircleFill, size: .s20)
+        HStack(spacing: .s6) {
+            IconView(.checkCircleFill, size: .s24)
+                .foregroundStyle(.brand600)
             Text(self.message)
                 .typography(.body3, weight: .medium)
                 .multilineTextAlignment(.leading)
         }
-        .foregroundStyle(.textIconPrimaryWt)
+        .foregroundStyle(.textIconPrimaryBk)
         .padding(.leading, .s16)
         .padding(.trailing, .s20)
         .padding(.vertical, .s12)
-        .dsGlass(in: .capsule, tint: Self.tint, fallbackBackground: Self.tint)
+        .dsGlass(in: .capsule, isClear: false, tint: .white.opacity(Layout.tintOpacity))
+        .shadow(color: .black.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, y: Layout.shadowY)
         .accessibilityElement(children: .combine)
     }
+}
+
+// MARK: - Layout
+
+/// Figma `toast`의 배경과 그림자 값.
+private enum Layout {
+
+    static let tintOpacity: Double = 0.2
+
+    static let shadowOpacity: Double = 0.12
+    static let shadowRadius: CGFloat = 12
+    static let shadowY: CGFloat = 2
 }
 
 #Preview {

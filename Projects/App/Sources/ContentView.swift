@@ -3,6 +3,7 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
+import ShouldIBuyCreateFeature
 
 // MARK: - ContentView
 
@@ -14,11 +15,20 @@ struct ContentView: View {
 
     @State private var isMenuOpen = false
 
-    /// 앱 전체 토스트 목록. 탭마다 같은 목록을 그려서 탭을 바꿔도 떠 있던 토스트가 이어진다.
+    /// 앱 전체 토스트 목록. 화면 바깥에서 한 번만 그려서 탭이나 화면을 옮겨도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
+
+    /// 탭 내용의 아래 안전 영역 높이. 탭바까지 포함한다.
+    @State private var tabBottomInset: CGFloat = 0
+
+    /// 내역추가 화면의 아래 안전 영역 높이. 키보드가 올라오면 키보드까지 포함한다.
+    @State private var addTransactionBottomInset: CGFloat = 0
 
     /// 내역추가 화면을 열 때 넘기는 기록할 날짜. 열지 않았으면 `nil`이다.
     @State private var addTransactionDate: Date?
+
+    @State private var composer: ShouldIBuyViewModel?
+    @State private var didPublishVote = false
 
     /// 가계부 홈 상태.
     let ledgerHomeViewModel: LedgerHomeViewModel
@@ -28,6 +38,9 @@ struct ContentView: View {
 
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
+
+    /// 새 글마다 별도 작성 상태를 만든다.
+    let makeComposer: (Bool) -> ShouldIBuyViewModel
 
     var body: some View {
         NavigationStack {
@@ -39,7 +52,11 @@ struct ContentView: View {
                 }
 
                 Tab(value: AppTab.group) {
-                    self.tabContent { GroupHomeView(viewModel: self.groupHomeViewModel) }
+                    self.tabContent {
+                        GroupHomeView(viewModel: self.groupHomeViewModel) {
+                            self.composer = self.makeComposer(false)
+                        }
+                    }
                 } label: {
                     self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
                 }
@@ -59,7 +76,7 @@ struct ContentView: View {
             .tint(.textIconPrimaryBk)
             .accessibilityHidden(self.isMenuOpen)
             .overlay {
-                if self.selectedTab == .ledger || self.selectedTab == .group {
+                if self.showsFloatingMenu {
                     self.floatingMenu
                 }
             }
@@ -69,10 +86,36 @@ struct ContentView: View {
                     // 기록한 내역이 바로 보이도록 가계부 홈을 그 날짜로 옮긴다.
                     Task { await self.ledgerHomeViewModel.selectDate(recordDate) }
                 }
-                .toastStack(self.$toasts)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.safeAreaInsets.bottom
+                } action: { bottomInset in
+                    self.addTransactionBottomInset = bottomInset
+                }
+            }
+        }
+        .overlay { self.toastLayer }
+        .fullScreenCover(item: self.$composer, onDismiss: {
+            guard self.didPublishVote else { return }
+            self.didPublishVote = false
+            self.showToast("살까말까를 올렸어요")
+        }) { model in
+            ShouldIBuyCreateView(viewModel: model) {
+                self.didPublishVote = true
             }
         }
         .environment(\.showToast, self.showToast)
+    }
+
+    /// 공통 `+` 버튼을 보일지. 가계부 탭과, 상세로 이동하지 않은 그룹 탭에서만 보인다.
+    private var showsFloatingMenu: Bool {
+        switch self.selectedTab {
+        case .ledger:
+            true
+        case .group:
+            !self.groupHomeViewModel.isShowingDestination
+        case .community, .my:
+            false
+        }
     }
 
     /// 배경과 버튼의 크기를 분리해 메뉴를 펼쳐도 버튼 중심이 움직이지 않는다.
@@ -87,8 +130,12 @@ struct ContentView: View {
             if self.isMenuOpen {
                 VStack(spacing: .s8) {
                     self.menuGroup {
-                        self.menuRow("살까말까 물어보기", icon: .fabSalkka)
-                        self.menuRow("뭐살까 물어보기", icon: .fabShopping)
+                        self.menuRow("살까말까 물어보기", icon: .fabSalkka) {
+                            self.composer = self.makeComposer(false)
+                        }
+                        self.menuRow("뭐살까 물어보기", icon: .fabShopping) {
+                            self.composer = self.makeComposer(true)
+                        }
                     }
                     self.menuGroup {
                         self.menuRow("지출 기록하기", icon: .fabReceipt) {
@@ -139,11 +186,9 @@ struct ContentView: View {
     private func menuRow(_ title: String, icon: Icon, action: (() -> Void)? = nil) -> some View {
         Button {
             self.isMenuOpen = false
-
             if let action {
                 action()
             } else {
-                // TODO: 작성 화면이 준비되면 각 메뉴에 연결한다.
                 self.showToast("준비 중인 기능이에요")
             }
         } label: {
@@ -166,10 +211,24 @@ struct ContentView: View {
         self.addTransactionDate = self.selectedTab == .ledger ? self.ledgerHomeViewModel.selectedDate : Date()
     }
 
-    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 그리는 자리.
+    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 띄울 높이를 재는 일.
+    /// 탭바를 포함한 안전 영역은 탭 안쪽에서만 알 수 있다.
     private func tabContent(@ViewBuilder _ content: () -> some View) -> some View {
         content()
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.safeAreaInsets.bottom
+            } action: { bottomInset in
+                self.tabBottomInset = bottomInset
+            }
+    }
+
+    /// 앱 전체 토스트를 그리는 층. 지금 보이는 화면의 아래 안전 영역 바로 위에 띄운다.
+    private var toastLayer: some View {
+        Color.clear
             .toastStack(self.$toasts)
+            .padding(.bottom, self.addTransactionDate == nil ? self.tabBottomInset : self.addTransactionBottomInset)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 
     /// 토스트 목록에 문구를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
@@ -235,6 +294,7 @@ private struct MyPlaceholderView: View {
     return ContentView(
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) }
+        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
+        makeComposer: container.makeComposer(comparison:)
     )
 }

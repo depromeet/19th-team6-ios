@@ -1,5 +1,7 @@
 import Foundation
 
+import FoundationExtension
+
 // MARK: - ServerDate
 
 /// 우리 서버가 주고받는 날짜 문자열과 앱의 날짜 값 사이의 변환. 여러 DataProvider가 같은 형식을 같은 규칙으로 읽고 쓰게 하려고 한 곳에 둔다.
@@ -28,10 +30,10 @@ public enum ServerDate {
         date.formatted(self.dayStyle)
     }
 
-    /// 연과 월을 서버의 연월 문자열로 바꾼다. 월별 API의 쿼리와 요청 바디에 쓴다.
-    /// 예: `(2026, 12)` → `"2026-12"`, `(2027, 1)` → `"2027-01"`
-    public static func yearMonth(year: Int, month: Int) -> String {
-        String(format: "%04d-%02d", year, month)
+    /// 연월을 서버의 연월 문자열로 바꾼다. 월별 API의 쿼리와 요청 바디에 쓴다.
+    /// 예: 2026년 12월 → `"2026-12"`, 2027년 1월 → `"2027-01"`
+    public static func string(from month: YearMonth) -> String {
+        String(format: "%04d-%02d", month.year, month.month)
     }
 
     /// 서버의 `yyyy-MM-dd` 형식. 기기 달력이 불교력이나 일본력이어도 연도는 항상 서기로 읽고 쓴다.

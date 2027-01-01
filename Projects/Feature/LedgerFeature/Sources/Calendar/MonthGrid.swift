@@ -10,20 +10,14 @@ struct MonthGrid {
     /// 주마다 일요일부터 토요일까지 7칸. 그 달이 아닌 칸은 `nil`이다.
     let weeks: [[Date?]]
 
-    /// `year`년 `month`월의 배치를 만든다. 연월이 잘못되면 주가 하나도 없다.
-    init(year: Int, month: Int) {
+    /// `month`의 배치를 만든다.
+    init(month: YearMonth) {
         let calendar = Calendar.gregorian
-
-        guard let interval = calendar.dateInterval(year: year, month: month),
-              let numberOfDays = calendar.numberOfDays(year: year, month: month)
-        else {
-            self.weeks = []
-            return
-        }
+        let firstDay = month.firstDay
 
         // 1일 앞을 그 주의 일요일까지 비우고, 날짜를 채운 뒤 마지막 주의 남은 칸을 비운다.
-        let leadingBlanks = calendar.component(.weekday, from: interval.start) - 1
-        let days: [Date?] = (0 ..< numberOfDays).map { calendar.date(byAdding: .day, value: $0, to: interval.start) }
+        let leadingBlanks = calendar.component(.weekday, from: firstDay) - 1
+        let days: [Date?] = (0 ..< month.numberOfDays).map { calendar.date(byAdding: .day, value: $0, to: firstDay) }
         var cells = Array(repeating: nil, count: leadingBlanks) + days
         cells += Array(repeating: nil, count: (7 - cells.count % 7) % 7)
 

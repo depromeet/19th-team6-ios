@@ -11,7 +11,7 @@ public enum Module: String {
     /// 지출·수입 내역과 카테고리의 모델과 규약.
     case transactionDomain = "TransactionDomain"
 
-    /// 이달·하루 목표와 달성 판정의 모델과 규약. 내역 합계를 쓰므로 TransactionDomain에 의존한다.
+    /// 이달·하루 목표와 달성 판정의 모델과 규약.
     case budgetDomain = "BudgetDomain"
 
     /// TransactionDomain 규약의 구현.
@@ -26,7 +26,7 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
-    /// 사용자 프로필의 모델과 규약.
+    /// 사용자 프로필의 모델.
     case userDomain = "UserDomain"
 
     /// 스플래시와 로그인 화면을 담는 기능 모듈.
@@ -34,6 +34,8 @@ public enum Module: String {
 
     /// 그룹 홈 화면을 담는 기능 모듈.
     case groupHomeFeature = "GroupHomeFeature"
+    /// 투표 작성 화면을 제공한다.
+    case shouldIBuyCreateFeature = "ShouldIBuyCreateFeature"
 
     /// 살까말까 상세 화면을 담는 기능 모듈.
     case shouldIBuyFeature = "ShouldIBuyFeature"
@@ -43,9 +45,6 @@ public enum Module: String {
 
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
-
-    /// UserDomain 규약의 구현.
-    case userDataProvider = "UserDataProvider"
 
     /// 여러 DataProvider가 같이 쓰는, 우리 서버의 값 형식과 앱 값 사이의 변환(날짜 문자열 등).
     /// 도메인 모델은 모른다. 서버 응답을 도메인 모델로 바꾸는 일은 각 DataProvider가 맡는다.
@@ -68,9 +67,9 @@ public enum Module: String {
         switch self {
         case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyFeature:
+        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider, .userDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"

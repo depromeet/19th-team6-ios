@@ -28,16 +28,17 @@ struct LedgerFeatureDemoApp: App {
         let dataSource = MockTransactionDataSource()
         let transactionRepository = PublishingTransactionRepository(dataSource: dataSource)
         let categoryRepository = MockTransactionCategoryRepository(transactionDataSource: dataSource)
-        let budgetRepository = MockBudgetRepository(transactionRepository: transactionRepository)
+        let budgetRepository = MockBudgetRepository()
 
         self._homeViewModel = State(initialValue: LedgerHomeViewModel(
-            fetchDailyAchievementsUseCase: FetchDailyAchievementsUseCaseImpl(budgetRepository: budgetRepository),
             observeMonthlyTransactionsUseCase: ObserveMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
             ),
             loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
                 transactionRepository: transactionRepository
-            )
+            ),
+            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository),
+            saveMonthlyBudgetUseCase: SaveMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
         ))
 
         self.makeAddTransactionViewModel = { recordDate in
@@ -62,15 +63,14 @@ struct LedgerFeatureDemoApp: App {
                         }
                         .padding([.bottom, .trailing], .s16)
                     }
-                    .toastStack(self.$toasts)
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(item: self.$addTransactionDate) { date in
                         AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
                             Task { await self.homeViewModel.selectDate(recordDate) }
                         }
-                        .toastStack(self.$toasts)
                     }
             }
+            .toastStack(self.$toasts)
             .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
                 toasts.wrappedValue.append(ToastItem(message: message))
             })

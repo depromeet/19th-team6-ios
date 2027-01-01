@@ -11,13 +11,9 @@ public struct ToastItem: Identifiable, Equatable, Sendable {
     /// 보여 줄 문구.
     public let message: String
 
-    /// 목록에 들어간 시각. 탭을 바꿔 다른 `toastStack(_:)`이 그리게 돼도 남은 시간만 머물게 하는 기준.
-    let createdAt: Date
-
-    /// 지금 시각으로 토스트를 만든다.
+    /// 보여 줄 문구로 토스트를 만든다.
     public init(message: String) {
         self.id = UUID()
         self.message = message
-        self.createdAt = .now
     }
 }

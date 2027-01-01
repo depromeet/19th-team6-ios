@@ -8,12 +8,12 @@ import Foundation
 ///
 /// ```swift
 /// enum TransactionAPI {
-///     static func fetchMonthlyTransactions(year: Int, month: Int) -> Endpoint<MonthlyTransactionsResponse> {
+///     static func fetchMonthlyTransactions(in month: YearMonth) -> Endpoint<MonthlyTransactionsResponse> {
 ///         Endpoint(
 ///             path: "/api/v1/transactions",
 ///             queryItems: [
-///                 URLQueryItem(name: "year", value: String(year)),
-///                 URLQueryItem(name: "month", value: String(month))
+///                 URLQueryItem(name: "year", value: String(month.year)),
+///                 URLQueryItem(name: "month", value: String(month.month))
 ///             ]
 ///         )
 ///     }
@@ -21,7 +21,7 @@ import Foundation
 ///
 /// // 명세서를 만들기만 해서는 보내지 않는다. `send`가 보낸다.
 /// // 받는 쪽에 응답 타입을 적어, 부르는 곳에서 무엇이 오는지 보이게 한다. Endpoint의 타입과 다르면 컴파일되지 않는다.
-/// let endpoint = TransactionAPI.fetchMonthlyTransactions(year: 2026, month: 12)
+/// let endpoint = TransactionAPI.fetchMonthlyTransactions(in: month)
 /// let response: MonthlyTransactionsResponse = try await client.send(endpoint)
 /// ```
 public struct Endpoint<Response: Decodable & Sendable>: Sendable {
