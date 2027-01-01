@@ -57,16 +57,21 @@ private struct InputFieldStyle: ViewModifier {
     let onClear: () -> Void
 
     func body(content: Content) -> some View {
-        HStack(spacing: .s8) {
+        HStack(spacing: 0) {
+            // 지우기 버튼 옆 글자를 눌렀을 때 버튼이 눌리지 않게, 탭은 버튼을 뺀 나머지가 직접 받는다.
             content
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.leading, .s16)
+                .padding(.trailing, self.showsClearButton ? .s8 : .s16)
+                .contentShape(.rect)
+                .onTapGesture(perform: self.onTap)
 
             if self.showsClearButton {
                 self.clearButton
+                    .padding(.trailing, .s16)
             }
         }
         .tint(.brand500)
-        .padding(.horizontal, .s16)
         .frame(height: Layout.height)
         .background(.bgWt, in: RoundedRectangle(cornerRadius: .r8))
         .overlay {
@@ -76,8 +81,6 @@ private struct InputFieldStyle: ViewModifier {
                     lineWidth: self.isFocused ? Layout.focusedBorderWidth : Layout.borderWidth
                 )
         }
-        .contentShape(RoundedRectangle(cornerRadius: .r8))
-        .onTapGesture(perform: self.onTap)
     }
 
     /// 값을 한 번에 지우는 버튼. 자리는 아이콘 크기이고, 눌리는 영역만 더 넓다.
@@ -94,11 +97,11 @@ private struct InputFieldStyle: ViewModifier {
 
 // MARK: - Layout
 
-/// 입력칸의 Figma 값. 지우기 버튼의 눌리는 영역은 아이콘 20에서 사방으로 12씩 넓힌 44다.
+/// 입력칸의 Figma 값. 지우기 버튼의 눌리는 영역은 옆 글자와 겹치지 않게 아이콘 20에서 사방으로 8씩만 넓힌다.
 private enum Layout {
 
     static let height: CGFloat = 56
     static let borderWidth: CGFloat = 1
     static let focusedBorderWidth: CGFloat = 1.5
-    static let clearTouchOutset: CGFloat = 12
+    static let clearTouchOutset: CGFloat = 8
 }
