@@ -18,12 +18,6 @@ struct ContentView: View {
     /// 앱 전체 토스트 목록. 화면 바깥에서 한 번만 그려서 탭이나 화면을 옮겨도 떠 있던 토스트가 이어진다.
     @State private var toasts: [ToastItem] = []
 
-    /// 탭 내용의 아래 안전 영역 높이. 탭바까지 포함한다.
-    @State private var tabBottomInset: CGFloat = 0
-
-    /// 내역추가 화면의 아래 안전 영역 높이. 키보드가 올라오면 키보드까지 포함한다.
-    @State private var addTransactionBottomInset: CGFloat = 0
-
     /// 내역추가 화면을 열 때 넘기는 기록할 날짜. 열지 않았으면 `nil`이다.
     @State private var addTransactionDate: Date?
 
@@ -46,29 +40,27 @@ struct ContentView: View {
         NavigationStack {
             TabView(selection: self.$selectedTab) {
                 Tab(value: AppTab.ledger) {
-                    self.tabContent { LedgerHomeView(viewModel: self.ledgerHomeViewModel) }
+                    LedgerHomeView(viewModel: self.ledgerHomeViewModel)
                 } label: {
                     self.tabLabel("가계부", icon: self.selectedTab == .ledger ? .walletFill : .wallet)
                 }
 
                 Tab(value: AppTab.group) {
-                    self.tabContent {
-                        GroupHomeView(viewModel: self.groupHomeViewModel) {
-                            self.composer = self.makeComposer(false)
-                        }
+                    GroupHomeView(viewModel: self.groupHomeViewModel) {
+                        self.composer = self.makeComposer(false)
                     }
                 } label: {
                     self.tabLabel("그룹", icon: self.selectedTab == .group ? .peopleFill : .people)
                 }
 
                 Tab(value: AppTab.community) {
-                    self.tabContent { CommunityPlaceholderView() }
+                    CommunityPlaceholderView()
                 } label: {
                     self.tabLabel("커뮤니티", icon: .chat)
                 }
 
                 Tab(value: AppTab.my) {
-                    self.tabContent { MyPlaceholderView() }
+                    MyPlaceholderView()
                 } label: {
                     self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
                 }
@@ -85,11 +77,6 @@ struct ContentView: View {
                 AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
                     // 기록한 내역이 바로 보이도록 가계부 홈을 그 날짜로 옮긴다.
                     Task { await self.ledgerHomeViewModel.selectDate(recordDate) }
-                }
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.safeAreaInsets.bottom
-                } action: { bottomInset in
-                    self.addTransactionBottomInset = bottomInset
                 }
             }
         }
@@ -211,24 +198,16 @@ struct ContentView: View {
         self.addTransactionDate = self.selectedTab == .ledger ? self.ledgerHomeViewModel.selectedDate : Date()
     }
 
-    /// 탭 내용에 탭마다 공통으로 붙는 것을 붙인다. 지금은 토스트를 띄울 높이를 재는 일.
-    /// 탭바를 포함한 안전 영역은 탭 안쪽에서만 알 수 있다.
-    private func tabContent(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.safeAreaInsets.bottom
-            } action: { bottomInset in
-                self.tabBottomInset = bottomInset
-            }
-    }
-
-    /// 앱 전체 토스트를 그리는 층. 지금 보이는 화면의 아래 안전 영역 바로 위에 띄운다.
+    /// 앱 전체 토스트를 그리는 층. 화면을 옮겨도 떠 있던 토스트가 움직이지 않게, 탭바가 없는 화면에서도 탭바 위 자리에 띄운다.
+    /// 키보드가 그 자리를 덮을 때만 키보드 위로 올린다.
     private var toastLayer: some View {
-        Color.clear
-            .toastStack(self.$toasts)
-            .padding(.bottom, self.addTransactionDate == nil ? self.tabBottomInset : self.addTransactionBottomInset)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+        GeometryReader { proxy in
+            Color.clear
+                .toastStack(self.$toasts)
+                .padding(.bottom, max(proxy.safeAreaInsets.bottom, Layout.tabBarHeight))
+                .ignoresSafeArea()
+        }
+        .allowsHitTesting(false)
     }
 
     /// 토스트 목록에 문구를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
@@ -285,6 +264,14 @@ private struct MyPlaceholderView: View {
     var body: some View {
         Text("마이")
     }
+}
+
+// MARK: - Layout
+
+/// 토스트 자리를 정하는 값. 탭바 높이는 홈 인디케이터를 포함한다.
+private enum Layout {
+
+    static let tabBarHeight: CGFloat = 83
 }
 
 #Preview {
