@@ -6,5 +6,6 @@ let project = Project.module(
     dependencies: [.designSystem, .userDomain],
     resources: ["Resources/**"],
     resourceSynthesizers: [],
-    hasDemo: true
+    hasDemo: true,
+    demoDependencies: [.userDataProvider]
 )

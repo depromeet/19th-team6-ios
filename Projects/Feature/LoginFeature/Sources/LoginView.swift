@@ -17,8 +17,13 @@ public struct LoginView: View {
     /// 화면이 나타나면 전환을 한 번 시작한다.
     @State private var started = false
 
-    /// 로그인 화면을 만든다.
-    public init() {}
+    /// 인증 방식 선택을 앱에 전달한다.
+    private let onSelect: (LoginProvider) -> Void
+
+    /// 소셜 인증을 연결하는 앱이 로그인 방식을 처리한다.
+    public init(onSelect: @escaping (LoginProvider) -> Void = { _ in }) {
+        self.onSelect = onSelect
+    }
 
     /// 모든 레이어가 같은 재생 시간을 사용해 프레임이 밀려도 동기를 유지한다.
     public var body: some View {
@@ -59,7 +64,7 @@ public struct LoginView: View {
         return ZStack(alignment: .top) {
             Layout.background
             LoginArtwork(time: time, size: size, buttonTop: artworkAnchor, duo: duo)
-            LoginButtons()
+            LoginButtons(onSelect: self.onSelect)
                 .frame(maxWidth: Layout.buttonMaxWidth)
                 .padding(.horizontal, buttonMargin)
                 .opacity(time.buttonOpacity)
