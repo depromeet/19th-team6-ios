@@ -197,6 +197,7 @@ extension DIContainer {
 
 extension DIContainer {
 
+    // TODO: #97에서 로그인을 붙이면 받은 토큰을 공용 AccessTokenProvider에 저장하고, 가입도 공용 client를 쓰게 바꾼다.
     /// 회원가입 화면의 상태를 만든다. 소셜 인증을 마친 쪽이 신규 회원일 때만 부른다.
     /// 앱이 공유하는 저장소는 개발용 고정 토큰을 쓰므로, 방금 인증한 회원의 토큰을 받아 통로를 따로 만든다.
     func makeSignUpViewModel(accessTokenProvider: any AccessTokenProvider) -> SignUpViewModel {
