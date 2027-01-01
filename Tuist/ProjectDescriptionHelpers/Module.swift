@@ -40,6 +40,9 @@ public enum Module: String {
     /// 살까말까 상세 화면을 담는 기능 모듈.
     case shouldIBuyFeature = "ShouldIBuyFeature"
 
+    /// 여러 기능이 띄우는 카테고리 시트(추가와 수정 등)를 담는 기능 모듈.
+    case categoryFeature = "CategoryFeature"
+
     /// 마이 탭 화면을 담는 기능 모듈.
     case myPageFeature = "MyPageFeature"
 
@@ -70,7 +73,8 @@ public enum Module: String {
         switch self {
         case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature, .myPageFeature:
+        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature, .categoryFeature,
+             .myPageFeature:
             "Feature"
         case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
             "DataProvider"
