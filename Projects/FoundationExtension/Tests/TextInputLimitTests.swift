@@ -18,6 +18,12 @@ struct TextInputLimitTests {
         #expect(TextInputLimit.apply("가라나다", previous: "가나다", limit: 3) == "가나다")
     }
 
+    /// 이전 값이 이미 최대 글자 수를 넘었어도 어디를 고치든 최대 글자 수에 맞춘다.
+    @Test func previousOverLimit() {
+        #expect(TextInputLimit.apply("마가나다라", previous: "가나다라", limit: 3) == "나다라")
+        #expect(TextInputLimit.apply("가나다라마", previous: "가나다라", limit: 3) == "가나다")
+    }
+
     /// 사용자가 인식하는 글자 단위로 센다.
     @Test func countsCharacters() {
         let emoji = String(repeating: "👨‍👩‍👧", count: 4)
