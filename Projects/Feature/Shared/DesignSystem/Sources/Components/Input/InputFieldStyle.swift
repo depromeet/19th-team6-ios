@@ -11,18 +11,31 @@ public extension View {
     /// TextField("0", text: $amount)
     ///     .keyboardType(.numberPad)
     ///     .focused($isFocused)
-    ///     .inputFieldStyle(isFocused: isFocused, showsClearButton: !amount.isEmpty) { amount = "" }
+    ///     .inputFieldStyle(isFocused: isFocused, showsClearButton: !amount.isEmpty) {
+    ///         isFocused = true
+    ///     } onClear: {
+    ///         amount = ""
+    ///     }
     /// ```
     /// - Parameters:
     ///   - isFocused: 입력 중인지. 입력 중이면 테두리가 초록이다.
     ///   - showsClearButton: 지우기 버튼을 보일지. 보통 지울 값이 있을 때만 보인다.
+    ///   - onTap: 칸을 눌렀을 때 할 일. 여백을 눌러도 입력할 수 있게 키보드를 올린다.
     ///   - onClear: 지우기 버튼을 눌렀을 때 할 일.
     func inputFieldStyle(
         isFocused: Bool,
         showsClearButton: Bool,
+        onTap: @escaping () -> Void,
         onClear: @escaping () -> Void
     ) -> some View {
-        self.modifier(InputFieldStyle(isFocused: isFocused, showsClearButton: showsClearButton, onClear: onClear))
+        self.modifier(
+            InputFieldStyle(
+                isFocused: isFocused,
+                showsClearButton: showsClearButton,
+                onTap: onTap,
+                onClear: onClear
+            )
+        )
     }
 }
 
@@ -36,6 +49,9 @@ private struct InputFieldStyle: ViewModifier {
 
     /// 지우기 버튼을 보일지.
     let showsClearButton: Bool
+
+    /// 칸을 눌렀을 때 할 일.
+    let onTap: () -> Void
 
     /// 지우기 버튼을 눌렀을 때 할 일.
     let onClear: () -> Void
@@ -61,6 +77,7 @@ private struct InputFieldStyle: ViewModifier {
                 )
         }
         .contentShape(RoundedRectangle(cornerRadius: .r8))
+        .onTapGesture(perform: self.onTap)
     }
 
     /// 값을 한 번에 지우는 버튼. 자리는 아이콘 크기이고, 눌리는 영역만 더 넓다.

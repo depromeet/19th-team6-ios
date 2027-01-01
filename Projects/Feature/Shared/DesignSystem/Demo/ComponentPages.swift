@@ -146,9 +146,10 @@ struct InputFieldPage: View {
                 }
                 .typography(.body3, weight: .semibold)
                 .inputFieldStyle(isFocused: self.isAmountFocused, showsClearButton: !self.amount.isEmpty) {
+                    self.isAmountFocused = true
+                } onClear: {
                     self.amount = ""
                 }
-                .onTapGesture { self.isAmountFocused = true }
             }
         }
     }

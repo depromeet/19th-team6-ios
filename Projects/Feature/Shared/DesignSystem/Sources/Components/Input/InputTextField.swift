@@ -71,8 +71,11 @@ public struct InputTextField: View {
                     .fixedSize()
             }
         }
-        .inputFieldStyle(isFocused: self.isFocused, showsClearButton: !self.text.isEmpty) { self.text = "" }
-        .onTapGesture { self.isFocused = true }
+        .inputFieldStyle(isFocused: self.isFocused, showsClearButton: !self.text.isEmpty) {
+            self.isFocused = true
+        } onClear: {
+            self.text = ""
+        }
         .onChange(of: self.text) { previous, text in
             let limited = TextInputLimit.apply(text, previous: previous, limit: self.limit)
             if limited != text {
