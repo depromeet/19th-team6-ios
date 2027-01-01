@@ -24,6 +24,7 @@ enum TransactionAPI {
         Endpoint(path: "/api/v1/transactions/bulk", method: .post, body: request)
     }
 
+    // TODO: 내역 수정 시트를 만들 때 공유할 그룹(`groupIds`)도 보내기. 지금은 보내지 않는다
     /// 내역 한 건의 모든 값을 바꾸기. 예: `PATCH /api/v1/transactions/100`.
     static func updateTransaction(id: Int64, _ request: TransactionRequest) -> Endpoint<TransactionResponse> {
         Endpoint(path: "/api/v1/transactions/\(id)", method: .patch, body: request)

@@ -46,7 +46,7 @@ struct CategorySheet: View {
         self._selection = State(initialValue: selectedCategory)
     }
 
-    // TODO: 카테고리 추가 화면이 생기면 그리드 끝에 "추가" 칸 넣기
+    // TODO: CategoryFeature에 카테고리 선택 시트가 생기면 이 시트를 지우고 그걸로 바꾸기. "추가" 칸도 거기서 넣는다
 
     var body: some View {
         LedgerSheet(title: self.isChangeMode ? "카테고리 변경" : "카테고리 선택") {

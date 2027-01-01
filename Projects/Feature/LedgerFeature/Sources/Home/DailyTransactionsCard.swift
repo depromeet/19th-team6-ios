@@ -108,6 +108,7 @@ struct DailyTransactionsCard: View {
 
             VStack(spacing: .s20) {
                 ForEach(items) { item in
+                    // TODO: 내역 수정 시트를 만들면 줄을 눌렀을 때 띄우기
                     TransactionRow(item: item)
                 }
             }
