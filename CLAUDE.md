@@ -175,6 +175,9 @@ Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository
 ### View와 공용 모듈
 
 - `body`는 이름 붙인 조각(`self.header`, `self.weekPager`)으로 나눈다. 조각은 같은 타입 안의 `private var`나 `private func … -> some View`로 두고, 반복되는 줄은 같은 파일의 `private struct`로 뺀다.
+- 화면 상단은 직접 그리지 않고 `.toolbar`에 넣는다. 아이폰 듀오에서 상태바를 피하는 배치를 시스템이 해 준다. 유리 배경은 `dsGlassHidden()`으로 끈다.
+- `TabView`를 `NavigationStack`으로 감싸지 않는다. 다른 화면으로 이동하는 탭은 자기 `NavigationStack`을 갖는다.
+- 탭바는 이동한 화면이 아니라 이동을 시작하는 쪽에서 숨긴다. 이동한 화면에서 숨기면 돌아온 뒤에야 탭바가 나타난다. 예: `ContentView`의 `ledgerTab`.
 - 버튼에서 ViewModel의 비동기 메서드를 부를 땐 `Task { await self.viewModel.selectDate(date) }`처럼 쓴다.
 - 아이콘만 있는 버튼에는 `accessibilityLabel`을 붙인다.
 - 직접 그린 버튼에는 `.plain` 대신 `.buttonStyle(.dsPlain)`을 쓴다. 누르는 동안의 효과를 모든 버튼에서 같게 하기 위해서다. 내용 위에 떠 있는 `+` 버튼만 예외다.
