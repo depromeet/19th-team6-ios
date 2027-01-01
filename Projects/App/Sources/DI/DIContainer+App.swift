@@ -6,6 +6,7 @@ import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
+import LoginFeature
 import MoongChiNetwork
 import ShouldIBuyCreateFeature
 import ShouldIBuyDataProvider
@@ -13,6 +14,8 @@ import ShouldIBuyDomain
 import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
+import UserDataProvider
+import UserDomain
 
 extension DIContainer {
 
@@ -193,6 +196,14 @@ extension DIContainer {
 // MARK: - 띄울 때 값을 받는 화면
 
 extension DIContainer {
+
+    /// 회원가입 화면의 상태를 만든다. 소셜 인증을 마친 쪽이 신규 회원일 때만 부른다.
+    /// 앱이 공유하는 저장소는 개발용 고정 토큰을 쓰므로, 방금 인증한 회원의 토큰을 받아 통로를 따로 만든다.
+    func makeSignUpViewModel(accessTokenProvider: any AccessTokenProvider) -> SignUpViewModel {
+        let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: accessTokenProvider)
+        let repository = RemoteSignUpRepository(client: client)
+        return SignUpViewModel(signUpUseCase: SignUpUseCaseImpl(repository: repository))
+    }
 
     /// 내역추가 화면의 상태를 만든다. 띄우는 순간에 정해지는 `recordDate`가 필요해 등록해 두지 않고 부를 때마다 만든다.
     func makeAddTransactionViewModel(recordDate: Date) -> AddTransactionViewModel {
