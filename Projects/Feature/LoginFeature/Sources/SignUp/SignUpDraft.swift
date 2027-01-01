@@ -1,5 +1,4 @@
-import Foundation
-
+import FeatureUtils
 import UserDomain
 
 // MARK: - SignUpDraft
@@ -18,21 +17,12 @@ struct SignUpDraft {
     /// 알림 수신 여부는 다음 단계로 가는 조건에 포함하지 않는다.
     var canContinue: Bool { self.consents.isSuperset(of: SignUpConsent.required) }
 
-    /// 글자 수를 먼저 확인하고 빈 입력에는 오류를 표시하지 않는다.
-    var nameError: String? {
-        if self.name.count > SignUpPolicy.nameLimit {
-            return "프로필 이름은 \(SignUpPolicy.nameLimit)자 이내로 작성해주세요"
-        }
-        if !self.name.unicodeScalars.allSatisfy(SignUpPolicy.allowedCharacters.contains) {
-            return "프로필 이름은 한글, 영어, 숫자만 가능해요"
-        }
-        return nil
-    }
+    /// 이름 칸 아래에 보여 줄 오류 문구다. 빈 입력에는 오류를 표시하지 않는다.
+    var nameError: String? { ProfileNamePolicy.errorMessage(for: self.name) }
 
-    /// 형식 오류나 빈 이름이 있거나 모음을 완성하지 않은 점이 남아 있으면 제출할 수 없다. 예: "뭉ㆍ" → `nil`
+    /// 저장할 수 없는 이름이거나 필수 동의가 빠졌으면 `nil`이다.
     var submission: SignUpSubmission? {
-        let hasComposingDot = self.name.unicodeScalars.contains(where: SignUpPolicy.composingDots.contains)
-        guard self.nameError == nil, !hasComposingDot else {
+        guard ProfileNamePolicy.isValid(self.name) else {
             return nil
         }
 

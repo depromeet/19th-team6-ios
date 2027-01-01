@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 
 // MARK: - SignUpNameView
 
@@ -23,7 +24,7 @@ struct SignUpNameView: View {
             InputTextField(
                 "이름을 입력해주세요",
                 text: Binding(get: { self.viewModel.draft.name }, set: { self.viewModel.edit(name: $0) }),
-                limit: SignUpPolicy.nameLimit,
+                limit: ProfileNamePolicy.limit,
                 showsClearButton: false,
                 isInvalid: draft.nameError != nil,
                 emphasizesFocus: false,
@@ -37,7 +38,7 @@ struct SignUpNameView: View {
             .onSubmit(self.submit)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("이름")
-            Text(draft.nameError ?? "한글, 영어, 숫자로 \(SignUpPolicy.nameLimit)자까지 쓸 수 있어요")
+            Text(draft.nameError ?? "한글, 영어, 숫자로 \(ProfileNamePolicy.limit)자까지 쓸 수 있어요")
                 .typography(.caption2, weight: .medium).foregroundStyle(hint)
         }
         .task {

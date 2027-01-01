@@ -3,7 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .loginFeature,
-    dependencies: [.designSystem, .userDomain],
+    dependencies: [.designSystem, .featureUtils, .userDomain],
     resources: ["Resources/**"],
     resourceSynthesizers: [],
     hasDemo: true,
