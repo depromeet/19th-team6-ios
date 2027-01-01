@@ -75,13 +75,15 @@ public struct AddTransactionView: View {
             self.showCategorySheet()
         }
         .sheet(item: self.$presentedSheet, onDismiss: self.focusAfterSheet, content: self.sheetContent)
-        .alert("아직 기록을 완료하지 않았어요", isPresented: self.$isShowingDiscardConfirmation) {
-            Button("나가기", role: .destructive) {
-                self.dismiss()
-            }
-            Button("계속 작성하기", role: .cancel) {}
-        } message: {
-            Text("지금 나가면 입력한 내역이 사라져요")
+        .dsAlert(
+            isPresented: self.$isShowingDiscardConfirmation,
+            title: "작성을 그만둘까요?",
+            message: "지금까지 쓴 내용이 모두 지워져요",
+            confirmTitle: "나가기",
+            confirmVariant: .danger
+        ) {
+            self.isShowingDiscardConfirmation = false
+            self.dismiss()
         }
         // TODO: 기록 실패 디자인이 나오면 그걸로 바꾸기
         .alert("내역을 기록하지 못했어요", isPresented: self.$isShowingRecordFailure) {
