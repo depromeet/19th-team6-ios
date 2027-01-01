@@ -162,6 +162,24 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 알림 (채움).
     case bellFill = "ui_bell_fill"
 
+    /// 살까말까 투표 (채움).
+    case salkkaThumbsFill = "ui_salkka_thumbs_fill"
+
+    /// 커뮤니티 글 (채움).
+    case communityFill = "ui_community_fill"
+
+    /// 채팅 (채움).
+    case chatFill = "ui_chat_fill"
+
+    /// 차단.
+    case block = "ui_block"
+
+    /// 깃발 (채움).
+    case flagFill = "ui_flag_fill"
+
+    /// 잠금 (채움).
+    case lockFill = "ui_lock_fill"
+
     /// 신고 (색 고정).
     case report = "color_report"
 
