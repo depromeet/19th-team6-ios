@@ -182,6 +182,27 @@ struct InputFieldPage: View {
     }
 }
 
+// MARK: - ScrollPage
+
+/// 스크롤 끝 흐림. 맨 위와 맨 아래에서는 그쪽이 흐려지지 않는다.
+struct ScrollPage: View {
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "scrollEdgeFade") {
+                ScrollView {
+                    VStack(spacing: .s12) {
+                        ForEach(1 ... 20, id: \.self) { Text("\($0)번째 줄").typography(.body3) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollEdgeFade()
+                .frame(height: 240)
+            }
+        }
+    }
+}
+
 // MARK: - ImagePage
 
 /// 원격 이미지와 avatar. 주소가 없을 때의 기본 아이콘도 함께 본다.
