@@ -1,4 +1,4 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let project = Project.module(.categoryFeature)
+let project = Project.module(.categoryFeature, dependencies: [.transactionDomain, .designSystem])
