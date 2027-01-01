@@ -48,6 +48,12 @@ private let appSettings: SettingsDictionary = [
     "SWIFT_VERSION": "5.0"
 ]
 
+/// 메인 앱과 로그인 데모만 같은 시작 화면을 사용한다.
+private let launchSettings: SettingsDictionary = appSettings.merging([
+    "INFOPLIST_KEY_UILaunchScreen_Generation": "NO",
+    "INFOPLIST_KEY_UILaunchStoryboardName": "LaunchScreen"
+]) { _, new in new }
+
 /// 모듈 타깃의 빌드 설정입니다. 앱과 달리 Swift 6 언어 모드로, 기본 actor 격리 없이 컴파일합니다.
 private let moduleSettings: SettingsDictionary = [
     "SWIFT_DEFAULT_ACTOR_ISOLATION": "nonisolated",
@@ -85,7 +91,7 @@ public extension Project {
                     resources: ["Resources/**"],
                     scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                     dependencies: dependencies,
-                    settings: .settings(base: appSettings)
+                    settings: .settings(base: launchSettings)
                 )
             ]
         )
@@ -133,9 +139,10 @@ public extension Project {
                     bundleId: "\(bundleIdPrefix).MoongChi.\(name)Demo",
                     deploymentTargets: deploymentTargets,
                     sources: ["Demo/**/*.swift"],
+                    resources: module == .loginFeature ? ["../../App/Resources/Launch/**", "../../App/Resources/Assets.xcassets"] : nil,
                     scripts: [swiftFormatScript(sourceDirectory: "Demo")],
                     dependencies: [.target(name: name)] + (dependencies + demoDependencies).map { .module($0) },
-                    settings: .settings(base: appSettings)
+                    settings: .settings(base: module == .loginFeature ? launchSettings : appSettings)
                 )
             )
         }

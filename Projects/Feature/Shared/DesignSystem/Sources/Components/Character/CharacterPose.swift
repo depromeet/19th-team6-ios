@@ -11,8 +11,17 @@ public enum CharacterPose: String, CaseIterable, Sendable {
     /// 기다리거나 답을 구하는 포즈. Figma의 Thinking이다.
     case thinking = "character_thinking"
 
+    /// 외곽선이 있는 주황 뭉치다.
+    case thinkingOutlined = "character_thinking_outlined"
+
     /// 윙크하며 잘됐다고 알리거나 첫 시작을 권하는 포즈. Figma의 Ok다.
     case ok = "character_ok"
+
+    /// 검정 뭉치다.
+    case salkka = "character_salkka"
+
+    /// 보라 뭉치다.
+    case stop = "character_stop"
 }
 
 // MARK: - Image + CharacterPose
@@ -30,9 +39,11 @@ public extension Image {
 }
 
 #Preview {
-    HStack(spacing: .s16) {
-        ForEach(CharacterPose.allCases, id: \.self) { pose in
-            Image(character: pose)
+    ScrollView(.horizontal) {
+        HStack(spacing: .s16) {
+            ForEach(CharacterPose.allCases, id: \.self) { pose in
+                Image(character: pose)
+            }
         }
     }
     .padding(.s16)

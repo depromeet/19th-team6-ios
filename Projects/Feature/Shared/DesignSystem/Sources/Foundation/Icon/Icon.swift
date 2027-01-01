@@ -185,6 +185,12 @@ public enum Icon: String, CaseIterable, Sendable {
 
     /// 달성 체크 (색 고정).
     case achievedCheck = "color_achieved_check"
+
+    /// 카카오 로고는 검은색으로 그린다.
+    case kakao = "color_kakao"
+
+    /// Apple 로고는 흰색으로 그린다.
+    case apple = "color_apple"
 }
 
 // MARK: - CategoryIcon
