@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23094" targetRuntime="iOS.CocoaTouch" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="vc0-aa-000">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23084"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="sc0-aa-000">
+            <objects>
+                <viewController id="vc0-aa-000" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="bg0-aa-000">
+                        <rect key="frame" x="0" y="0" width="393" height="852"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LaunchArtwork" translatesAutoresizingMaskIntoConstraints="NO" id="img-aa-000">
+                                <rect key="frame" x="-4.5" y="296" width="402" height="260"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="402" id="wid-aa-000"/>
+                                    <constraint firstAttribute="height" constant="260" id="hgt-aa-000"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.09019607843" green="0.09019607843" blue="0.09019607843" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="img-aa-000" firstAttribute="centerX" secondItem="bg0-aa-000" secondAttribute="centerX" id="cx0-aa-000"/>
+                            <constraint firstItem="img-aa-000" firstAttribute="centerY" secondItem="bg0-aa-000" secondAttribute="centerY" id="cy0-aa-000"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="res-aa-000" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="LaunchArtwork" width="402" height="260"/>
+    </resources>
+</document>

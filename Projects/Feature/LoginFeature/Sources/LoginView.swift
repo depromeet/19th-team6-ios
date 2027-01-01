@@ -49,11 +49,12 @@ public struct LoginView: View {
 
     /// 작은 화면에서도 버튼 높이는 유지하고 아래 여백을 줄인다.
     private func screen(size: CGSize, buttonMargin: CGFloat, time: LoginMotion) -> some View {
-        let bottom = min(Layout.bottom, max(Layout.minimumBottom, size.height - Layout.actionsBottom))
+        let duo = DuoLayout(size: size, sideInset: buttonMargin)
+        let bottom = duo?.bottom ?? min(Layout.bottom, max(Layout.minimumBottom, size.height - Layout.actionsBottom))
         let buttonTop = size.height - bottom - LoginButtons.height
         return ZStack(alignment: .top) {
             Layout.background
-            LoginArtwork(time: time, size: size, buttonTop: buttonTop)
+            LoginArtwork(time: time, size: size, buttonTop: buttonTop, duo: duo)
             LoginButtons()
                 .frame(maxWidth: Layout.buttonMaxWidth)
                 .padding(.horizontal, buttonMargin)
