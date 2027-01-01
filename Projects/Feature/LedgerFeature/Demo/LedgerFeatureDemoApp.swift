@@ -58,12 +58,11 @@ struct LedgerFeatureDemoApp: App {
                 LedgerHomeView(viewModel: self.homeViewModel)
                     .overlay(alignment: .bottomTrailing) {
                         // 앱에서는 탭 화면의 `+` 메뉴가 띄운다.
-                        GlassAddButton(accessibilityLabel: "내역 추가", tint: .brand500) {
+                        GlassAddButton(accessibilityLabel: "내역 추가", tint: .brand600) {
                             self.addTransactionDate = self.homeViewModel.selectedDate
                         }
                         .padding([.bottom, .trailing], .s16)
                     }
-                    .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(item: self.$addTransactionDate) { date in
                         AddTransactionView(viewModel: self.makeAddTransactionViewModel(date)) { recordDate in
                             Task { await self.homeViewModel.selectDate(recordDate) }

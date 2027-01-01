@@ -94,7 +94,7 @@ private struct DSButton: View {
     private var backgroundColor: Color {
         switch self.variant {
         case .primary:
-            self.isEnabled ? .brand500 : .bgDisabled
+            self.isEnabled ? .brand600 : .bgDisabled
         case .secondary:
             .bgSecondary
         case .outlined:

@@ -22,9 +22,6 @@ public final class LedgerHomeViewModel {
     /// 오늘(0시). 미래 날짜를 가리는 기준이다. 날짜가 바뀌면 `updateToday(now:)`로 갱신한다.
     private(set) var today: Date
 
-    /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
-    private(set) var pageableWeekStarts: [Date]
-
     // MARK: 일일 내역
 
     /// 달마다 내역을 어디까지 불러왔는지. 받은 내역은 그날 0시를 키로 묶고, 내역이 없는 날은 키가 없다. 아직 조회한 적 없는 달은 바깥 키가 없다.
@@ -67,17 +64,6 @@ public final class LedgerHomeViewModel {
         let today = Calendar.gregorian.startOfDay(for: now)
         self.today = today
         self.selectedDate = today
-        self.pageableWeekStarts = Self.weekStarts(from: LedgerPolicy.firstSupportedDay, to: today)
-    }
-
-    /// `start`가 있는 주부터 `end`가 있는 주까지 각 주의 일요일(0시).
-    private static func weekStarts(from start: Date, to end: Date) -> [Date] {
-        let firstWeekStart = MonthGrid.startOfWeek(containing: start)
-        let lastWeekStart = MonthGrid.startOfWeek(containing: end)
-        return Array(
-            sequence(first: firstWeekStart) { Calendar.gregorian.date(byAdding: .day, value: 7, to: $0) }
-                .prefix { $0 <= lastWeekStart }
-        )
     }
 }
 
@@ -88,11 +74,11 @@ extension LedgerHomeViewModel {
     /// 선택 날짜가 속한 달.
     var displayedMonth: YearMonth { YearMonth(containing: self.selectedDate) }
 
-    /// 선택 날짜가 있는 주와 그 앞뒤 주에 걸친 달들, 그리고 이번 달의 내역과 목표 중 아직 못 불러온 것만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
-    /// 앞뒤 주는 스와이프하는 동안 옆 주 금액이 비어 보이지 않게 미리 받는다. 펼친 달력의 달도 이 안에 든다. 이번 달은 요약 카드가 늘 쓴다.
+    /// 선택 날짜가 있는 달과 그 앞뒤 달, 그리고 이번 달의 내역과 목표 중 아직 못 불러온 것만 동시에 불러온다. 이미 불러왔거나 불러오는 중인 달은 다시 조회하지 않는다.
+    /// 앞뒤 달은 캘린더를 주나 달로 넘기는 동안 옆 페이지 금액이 비어 보이지 않게 미리 받는다. 이번 달은 요약 카드가 늘 쓴다.
     /// 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부르고, 날짜가 바뀌었을 때와 선택 날짜를 바꾼 뒤에도 부른다. 실패한 달은 여기서 다시 불러온다.
     func loadIfNeeded() async {
-        let months = self.months(aroundWeekContaining: self.selectedDate).union([self.currentMonth])
+        let months = self.months(around: self.displayedMonth).union([self.currentMonth])
 
         // 받는 중에 화면을 나가 뷰의 작업이 취소돼도 조회는 마저 끝나도록 따로 띄운다.
         await Task {
@@ -105,7 +91,7 @@ extension LedgerHomeViewModel {
         }.value
     }
 
-    /// 날짜가 바뀌었을 때 뷰가 부른다. 오늘과 넘겨 볼 수 있는 주를 `now` 기준으로 다시 정한다. 선택 날짜는 그대로 둔다.
+    /// 날짜가 바뀌었을 때 뷰가 부른다. 오늘을 `now` 기준으로 다시 정한다. 선택 날짜는 그대로 둔다.
     func updateToday(now: Date = Date()) {
         let today = Calendar.gregorian.startOfDay(for: now)
         guard today != self.today else {
@@ -113,7 +99,6 @@ extension LedgerHomeViewModel {
         }
 
         self.today = today
-        self.pageableWeekStarts = Self.weekStarts(from: LedgerPolicy.firstSupportedDay, to: today)
     }
 }
 
@@ -121,9 +106,21 @@ extension LedgerHomeViewModel {
 
 extension LedgerHomeViewModel {
 
-    /// 선택 날짜가 있는 달의 모든 주. 펼친 캘린더가 그린다. 한 주는 일요일부터 토요일까지 7칸이고, 그 달이 아닌 칸은 `nil`이다.
-    var weeksOfDisplayedMonth: [[Date?]] {
-        MonthGrid(month: self.displayedMonth).weeks
+    /// 접힌 캘린더가 넘겨 볼 수 있는 주들의 일요일(0시). 최소 지원 연도 1월 1일이 있는 주부터 오늘이 있는 주까지.
+    var pageableWeekStarts: [Date] {
+        sequence(first: MonthGrid.startOfWeek(containing: LedgerPolicy.firstSupportedDay)) {
+            Calendar.gregorian.date(byAdding: .day, value: 7, to: $0)
+        }
+        .prefix { $0 <= self.today }
+    }
+
+    /// 펼친 캘린더가 넘겨 볼 수 있는 달들. 최소 지원 연도 1월부터 이번 달까지.
+    var pageableMonths: [YearMonth] {
+        sequence(first: LedgerPolicy.firstSupportedDay) {
+            Calendar.gregorian.date(byAdding: .month, value: 1, to: $0)
+        }
+        .prefix { $0 <= self.today }
+        .map { YearMonth(containing: $0) }
     }
 
     /// 선택 날짜가 있는 주의 일요일(0시).
@@ -191,14 +188,13 @@ extension LedgerHomeViewModel {
         }
     }
 
-    /// `date`가 있는 주와 그 앞뒤 주에 걸친 달들. 보통 하나, 달이 바뀌는 곳에서는 둘이다. 미래 날짜는 금액을 보이지 않아 빼고 센다.
-    private func months(aroundWeekContaining date: Date) -> Set<YearMonth> {
-        let days = (-1 ... 1).flatMap { offset in
-            Calendar.gregorian.date(byAdding: .day, value: offset * 7, to: date)
-                .map { MonthGrid.week(containing: $0) } ?? []
+    /// `month`와 그 앞뒤 달. 아직 오지 않은 달은 뺀다.
+    private func months(around month: YearMonth) -> Set<YearMonth> {
+        let firstDays = (-1 ... 1).compactMap {
+            Calendar.gregorian.date(byAdding: .month, value: $0, to: month.firstDay)
         }
 
-        return Set(days.filter { !self.isFuture($0) }.map { YearMonth(containing: $0) })
+        return Set(firstDays.filter { !self.isFuture($0) }.map { YearMonth(containing: $0) })
     }
 }
 

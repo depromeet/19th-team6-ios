@@ -15,6 +15,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 아래 화살표. 펼치기.
     case chevronDown = "ui_chevron_down"
 
+    /// 납작한 아래 화살표. 카드 펼치기.
+    case chevronFlatDown = "ui_chevron_flat_down"
+
     /// 답글.
     case reply = "ui_reply"
 
@@ -56,6 +59,9 @@ public enum Icon: String, CaseIterable, Sendable {
 
     /// 통계.
     case reportLine = "ui_report_line"
+
+    /// 막대 그래프. 통계.
+    case stats = "ui_stats"
 
     /// 달력.
     case calendar = "ui_calendar"

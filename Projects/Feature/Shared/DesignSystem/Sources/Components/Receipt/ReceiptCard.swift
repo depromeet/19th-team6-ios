@@ -159,7 +159,7 @@ struct ReceiptShape: Shape {
 /// 영수증 카드의 Figma 값. 카드와 외곽선이 같이 쓴다.
 private enum Layout {
 
-    static let cornerRadius: CGFloat = 24
+    static let cornerRadius: CGFloat = 20
 
     static let perforationHeight: CGFloat = 20
     static let notchRadius: CGFloat = 9.5
@@ -169,8 +169,8 @@ private enum Layout {
     static let scallopGap: CGFloat = 13
     static let scallopMinMargin: CGFloat = 16
 
-    static let shadowOpacity: Double = 0.08
-    static let shadowRadius: CGFloat = 2.5
+    static let shadowOpacity: Double = 0.02
+    static let shadowRadius: CGFloat = 2
     static let shadowY: CGFloat = 4
 }
 
