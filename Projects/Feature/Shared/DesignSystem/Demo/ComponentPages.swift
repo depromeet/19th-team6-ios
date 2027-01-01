@@ -264,6 +264,24 @@ struct CharacterPage: View {
     }
 }
 
+// MARK: - TooltipPage
+
+/// speech_tooltip. 문구 길이와 색별로 본다.
+struct TooltipPage: View {
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "speech_tooltip") {
+                SpeechTooltip("0%", color: .brand600)
+                SpeechTooltip("43% 남음", color: .brand600)
+                SpeechTooltip("16% 남음", color: .bgWarning, textColor: .textIconPrimaryBk)
+                SpeechTooltip("12% 오버", color: .bgDanger)
+                SpeechTooltip("목표를 설정해주세요", color: .bgBk)
+            }
+        }
+    }
+}
+
 // MARK: - CardCarouselPage
 
 /// card_carousel. 카드 수별로 넘겨 본다. 너비가 넓으면 두 장이 또렷하다.

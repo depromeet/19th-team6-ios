@@ -14,7 +14,7 @@ public enum CharacterPose: String, CaseIterable, Sendable {
     /// 외곽선이 있는 주황 뭉치다.
     case thinkingOutlined = "character_thinking_outlined"
 
-    /// 초록 뭉치다.
+    /// 윙크하며 잘됐다고 알리거나 첫 시작을 권하는 포즈. Figma의 Ok다.
     case ok = "character_ok"
 
     /// 검정 뭉치다.

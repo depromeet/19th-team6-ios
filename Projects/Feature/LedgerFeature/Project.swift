@@ -4,6 +4,8 @@ import ProjectDescriptionHelpers
 let project = Project.module(
     .ledgerFeature,
     dependencies: [.transactionDomain, .budgetDomain, .designSystem, .featureUtils, .foundationExtension],
+    resources: ["Resources/**"],
+    resourceSynthesizers: [],
     hasDemo: true,
     demoDependencies: [.transactionDataProvider, .budgetDataProvider]
 )

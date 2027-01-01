@@ -18,7 +18,7 @@ extension TransactionType {
     var amountColor: Color {
         switch self {
         case .expense: .textIconPrimaryBk
-        case .income: .brand600
+        case .income: .brand700
         }
     }
 }

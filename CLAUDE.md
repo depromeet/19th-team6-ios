@@ -175,6 +175,9 @@ Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository
 ### View와 공용 모듈
 
 - `body`는 이름 붙인 조각(`self.header`, `self.weekPager`)으로 나눈다. 조각은 같은 타입 안의 `private var`나 `private func … -> some View`로 두고, 반복되는 줄은 같은 파일의 `private struct`로 뺀다.
+- 화면 상단은 직접 그리지 않고 `.toolbar`에 넣는다. 아이폰 듀오에서 상태바를 피하는 배치를 시스템이 해 준다. 유리 배경은 `dsGlassHidden()`으로 끈다.
+- `TabView`를 `NavigationStack`으로 감싸지 않는다. 다른 화면으로 이동하는 탭은 자기 `NavigationStack`을 갖는다.
+- 탭바는 이동한 화면이 아니라 이동을 시작하는 쪽에서 숨긴다. 이동한 화면에서 숨기면 돌아온 뒤에야 탭바가 나타난다. 예: `ContentView`의 `ledgerTab`.
 - 버튼에서 ViewModel의 비동기 메서드를 부를 땐 `Task { await self.viewModel.selectDate(date) }`처럼 쓴다.
 - 아이콘만 있는 버튼에는 `accessibilityLabel`을 붙인다.
 - 직접 그린 버튼에는 `.plain` 대신 `.buttonStyle(.dsPlain)`을 쓴다. 누르는 동안의 효과를 모든 버튼에서 같게 하기 위해서다. 내용 위에 떠 있는 `+` 버튼만 예외다.
@@ -184,6 +187,11 @@ Combine을 쓸 때는 이렇게 만든다. 예: `PublishingTransactionRepository
 - 새 뷰나 함수를 만들기 전에 DesignSystem과 FeatureUtils에 같은 것이 있는지 본다. 예: `AmountFormat`, `DashedDivider`, `ReceiptShape`.
 - 다른 기능에서도 쓸 만한 뷰는 지금 한 곳에서만 써도 공용 모듈에 둔다. 예: `RemoteImageView`, `PageControl`.
 - DesignSystem 컴포넌트는 기능의 정책을 모른다. 사/사지마를 보일지 A/B를 보일지는 기능 쪽에서 정해서 넘긴다.
+- 피그마 Design System 페이지에 있다고 무조건 DesignSystem 모듈에 넣지 않는다. 그 페이지는 공용 부품만이 아니라 앱의 모든 컴포넌트를 모은 목록이다.
+  - 모양과 값은 어느 모듈에 두든 피그마 컴포넌트를 그대로 따른다.
+  - 둘 곳은 "그 기능을 몰라도 설명되는 부품인가"로 정한다. 그렇다면 DesignSystem, 아니면 그 기능의 Feature에 둔다.
+  - 헷갈리면 기능의 규칙이 바뀔 때 그 코드도 고쳐야 하는지 본다. 고쳐야 하면 Feature다.
+  - 예: 문구와 색만 받는 말풍선(`speech_tooltip`)은 DesignSystem, 목표 달성/초과를 상태로 갖는 날짜 칸(`date_state`)은 LedgerFeature에 둔다.
 - 눌리는 영역은 보이는 영역과 같게 한다. 배경에 패딩을 줬으면 `contentShape`에도 같은 패딩을 준다. 작은 아이콘은 누르기 어려워 `IconButton`이 자리는 24로 두고 눌리는 영역만 넓힌다.
 
 ## 뷰 상수

@@ -35,19 +35,19 @@ struct DailyTransactionsCard: View {
                 }
 
                 if !expenses.isEmpty {
-                    self.rows(expenses)
+                    self.section("지출", items: expenses)
                 }
 
                 if !incomes.isEmpty {
-                    self.rows(incomes)
+                    self.section("수입", items: incomes)
                 }
             }
         }
     }
 
-    /// 머리 오른쪽의 지출 합계. 아직 모르는 합계가 0원으로 보이지 않게, 불러오기 전이면 `nil`이다.
+    /// 머리 오른쪽의 지출 합계. 아직 모르는 합계가 0원으로 보이지 않게, 불러오기 전이거나 내역이 없으면 `nil`이다.
     private var totalExpenseText: String? {
-        guard case let .loaded((expenses, _)) = self.loadState else {
+        guard case let .loaded((expenses, incomes)) = self.loadState, !(expenses.isEmpty && incomes.isEmpty) else {
             return nil
         }
 
@@ -57,17 +57,18 @@ struct DailyTransactionsCard: View {
     /// 카드 맨 위의 선택 날짜와 지출 합계.
     private var head: some View {
         HStack {
-            Text(LedgerDateFormat.day(self.date))
-                .typography(.body3, weight: .medium)
+            Text("\(LedgerDateFormat.day(self.date)) 소비")
+                .typography(.caption1, weight: .medium)
 
             Spacer()
 
             if let totalExpenseText = self.totalExpenseText {
                 Text(totalExpenseText)
-                    .typography(.body2, weight: .semibold)
+                    .typography(.body3, weight: .semibold)
             }
         }
         .foregroundStyle(.textIconPrimaryBk)
+        .frame(height: Layout.headHeight)
         .padding(.horizontal, .s16)
         .padding(.top, .s16)
         .padding(.bottom, .s4)
@@ -75,28 +76,45 @@ struct DailyTransactionsCard: View {
 
     /// 내역이 없을 때 안내.
     private var emptyState: some View {
-        VStack(spacing: .s4) {
-            // TODO: 귀여운 뭉치 에셋이 나오면 안내 문구 위에 넣기!
-            Text("첫 내역을 남겨볼까요?")
-                .typography(.body3, weight: .medium)
-                .foregroundStyle(.textIconPrimaryBk)
+        VStack(spacing: .s16) {
+            Image(character: .ok)
+                .resizable()
+                .scaledToFit()
+                .padding(.s4)
+                .frame(width: Layout.characterSize, height: Layout.characterSize)
+                .accessibilityHidden(true)
 
-            Text("오른쪽 아래 + 버튼으로 기록할 수 있어요")
-                .typography(.caption1)
-                .foregroundStyle(.textIconTertiary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, .s32)
-    }
+            VStack(spacing: .s4) {
+                Text("내역을 남겨볼까요?")
+                    .typography(.body2, weight: .semibold)
+                    .foregroundStyle(.textIconPrimaryBk)
 
-    /// 내역 줄들.
-    private func rows(_ items: [TransactionDomain.Transaction]) -> some View {
-        VStack(spacing: .s20) {
-            ForEach(items) { item in
-                TransactionRow(item: item)
+                Text("오른쪽 아래 + 버튼으로 기록할 수 있어요")
+                    .typography(.caption1, weight: .medium)
+                    .foregroundStyle(.textIconSecondary)
             }
         }
-        .padding(.s16)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, .s24)
+    }
+
+    /// 지출이나 수입 구역. 소제목 아래에 내역 줄들을 놓는다.
+    private func section(_ title: String, items: [TransactionDomain.Transaction]) -> some View {
+        VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
+            Text(title)
+                .typography(.caption1, weight: .medium)
+                .foregroundStyle(.textIconSecondary)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: .s20) {
+                ForEach(items) { item in
+                    TransactionRow(item: item)
+                }
+            }
+        }
+        .padding(.horizontal, .s16)
+        .padding(.top, .s8)
+        .padding(.bottom, .s16)
     }
 }
 
@@ -143,6 +161,10 @@ private struct TransactionRow: View {
 
 /// 일일 내역 카드의 Figma 값.
 private enum Layout {
+
+    static let headHeight: CGFloat = 24
+    static let sectionTitleSpacing: CGFloat = 18
+    static let characterSize: CGFloat = 56
 
     static let iconBubbleSize: CGFloat = 40
 }

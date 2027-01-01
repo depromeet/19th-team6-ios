@@ -23,6 +23,9 @@ public struct Avatar: View {
 
         /// 40pt.
         case s40
+
+        /// 48pt.
+        case s48
     }
 
     /// 이미지 주소. 프로필 이미지가 없으면 `nil`이다.
@@ -55,6 +58,7 @@ private extension Avatar.Size {
         case .s24: 24
         case .s32: 32
         case .s40: 40
+        case .s48: 48
         }
     }
 }

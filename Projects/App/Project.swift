@@ -15,6 +15,7 @@ let project = Project.app(
         .module(.groupHomeFeature),
         .module(.shouldIBuyCreateFeature),
         .module(.shouldIBuyFeature),
+        .module(.myPageFeature),
         .module(.groupDomain),
         .module(.shouldIBuyDomain),
         .module(.groupDataProvider),
