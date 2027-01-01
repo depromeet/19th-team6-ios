@@ -3,6 +3,7 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
+import MyPageFeature
 import ShouldIBuyCreateFeature
 
 // MARK: - ContentView
@@ -59,7 +60,7 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.my) {
-                MyPlaceholderView()
+                MyPageView()
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
@@ -261,16 +262,6 @@ private struct CommunityPlaceholderView: View {
     var body: some View {
         Text("커뮤니티")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-// MARK: - MyPlaceholderView
-
-// TODO: 커뮤니티 화면이 생기면 이 임시 뷰를 교체하기. 지금은 일단 여기 둔다.
-private struct MyPlaceholderView: View {
-
-    var body: some View {
-        Text("마이")
     }
 }
 
