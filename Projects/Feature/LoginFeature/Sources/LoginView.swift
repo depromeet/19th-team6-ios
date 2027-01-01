@@ -22,31 +22,41 @@ public struct LoginView: View {
 
     /// 모든 레이어가 같은 재생 시간을 사용해 프레임이 밀려도 동기를 유지한다.
     public var body: some View {
+        GeometryReader { container in
+            let insets = container.safeAreaInsets
+            // 듀오의 한쪽 상태 표시줄만큼 반대쪽도 비워 버튼을 화면 중앙에 맞춘다.
+            let margin = max(Space.s16.rawValue, insets.leading, insets.trailing)
+            self.animation(buttonMargin: margin)
+                .ignoresSafeArea()
+        }
+        .onAppear { self.started = true }
+        .preferredColorScheme(.dark)
+    }
+
+    private func animation(buttonMargin: CGFloat) -> some View {
         GeometryReader { proxy in
             if self.reduceMotion {
-                self.screen(size: proxy.size, time: .end)
+                self.screen(size: proxy.size, buttonMargin: buttonMargin, time: .end)
             } else {
                 KeyframeAnimator(initialValue: 0.0, trigger: self.started) { elapsed in
-                    self.screen(size: proxy.size, time: LoginMotion(elapsed: elapsed))
+                    self.screen(size: proxy.size, buttonMargin: buttonMargin, time: LoginMotion(elapsed: elapsed))
                 } keyframes: { _ in
                     LinearKeyframe(LoginMotion.end.elapsed, duration: LoginMotion.end.elapsed)
                 }
             }
         }
-        .ignoresSafeArea()
-        .onAppear { self.started = true }
-        .preferredColorScheme(.dark)
     }
 
     /// 작은 화면에서도 버튼 높이는 유지하고 아래 여백을 줄인다.
-    private func screen(size: CGSize, time: LoginMotion) -> some View {
+    private func screen(size: CGSize, buttonMargin: CGFloat, time: LoginMotion) -> some View {
         let bottom = min(Layout.bottom, max(Layout.minimumBottom, size.height - Layout.actionsBottom))
         let buttonTop = size.height - bottom - LoginButtons.height
         return ZStack(alignment: .top) {
             Layout.background
             LoginArtwork(time: time, size: size, buttonTop: buttonTop)
             LoginButtons()
-                .padding(.horizontal, .s16)
+                .frame(maxWidth: Layout.buttonMaxWidth)
+                .padding(.horizontal, buttonMargin)
                 .opacity(time.buttonOpacity)
                 .offset(y: buttonTop + Space.s16.rawValue * (1 - time.buttonProgress))
                 .disabled(!time.canInteract)
@@ -62,6 +72,7 @@ public struct LoginView: View {
 private enum Layout {
 
     static let background = Color(.sRGB, white: 23 / 255, opacity: 1)
+    static let buttonMaxWidth: CGFloat = 440
     static let bottom: CGFloat = 146
     static let minimumBottom: CGFloat = 84
     static let actionsBottom: CGFloat = 728
