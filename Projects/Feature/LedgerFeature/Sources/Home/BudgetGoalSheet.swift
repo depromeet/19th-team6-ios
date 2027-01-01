@@ -80,15 +80,11 @@ struct BudgetGoalSheet: View {
                 .typography(.body2, weight: .medium)
         }
         .foregroundStyle(.textIconPrimaryBk)
-        .tint(.brand500)
-        .padding(.horizontal, .s12)
-        .padding(.vertical, .s16)
-        .overlay {
-            RoundedRectangle(cornerRadius: .r8)
-                .strokeBorder(self.isAmountFocused ? Color.brand500 : Color.borderDefault, lineWidth: 1)
+        .inputFieldStyle(isFocused: self.isAmountFocused, showsClearButton: self.amount != 0) {
+            self.isAmountFocused = true
+        } onClear: {
+            self.amount = 0
         }
-        .contentShape(Rectangle())
-        .onTapGesture { self.isAmountFocused = true }
     }
 
     /// 이달 목표 ÷ 그 달 일수 = 하루 목표.

@@ -76,6 +76,9 @@ struct SelectionPage: View {
     /// 칩이 넘치는 필터 탭 선택.
     @State private var manyFilter = "전체"
 
+    /// 밑줄 탭 선택.
+    @State private var underlineTab = "지출"
+
     var body: some View {
         DemoPage {
             DemoSection(title: "check_box") {
@@ -94,6 +97,59 @@ struct SelectionPage: View {
             DemoSection(title: "filter_tabs") {
                 FilterTabs(selection: self.$fewFilter, options: ["전체", "옵션 1"]) { $0 }
                 FilterTabs(selection: self.$manyFilter, options: ["전체"] + (1 ... 8).map { "옵션 \($0)" }) { $0 }
+            }
+            DemoSection(title: "underline_tab") {
+                UnderlineTabs(selection: self.$underlineTab, options: ["지출", "수입"]) { $0 }
+            }
+        }
+    }
+}
+
+// MARK: - InputFieldPage
+
+/// input_field. 글자 칸 둘과, 테두리만 붙인 금액 칸.
+struct InputFieldPage: View {
+
+    /// 글자 수를 보이는 칸의 글자.
+    @State private var countedText = ""
+
+    /// 글자 수를 숨긴 칸의 글자.
+    @State private var text = ""
+
+    /// 글자 수를 숨긴 칸에서 최대 글자 수를 넘긴 횟수.
+    @State private var exceededCount = 0
+
+    /// 금액 칸의 글자.
+    @State private var amount = "4,500"
+
+    /// 금액 칸이 키보드를 받았는지.
+    @FocusState private var isAmountFocused: Bool
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "글자 수 보임, 최대 20자") {
+                InputTextField("입력해 주세요", text: self.$countedText, limit: 20)
+            }
+            DemoSection(title: "글자 수 숨김, 최대 5자") {
+                InputTextField("입력해 주세요", text: self.$text, limit: 5, showsCount: false) {
+                    self.exceededCount += 1
+                }
+                Text("넘긴 횟수 \(self.exceededCount)")
+                    .typography(.caption2)
+            }
+            DemoSection(title: "inputFieldStyle만 붙인 금액 칸") {
+                HStack(spacing: .s2) {
+                    TextField("0", text: self.$amount)
+                        .keyboardType(.numberPad)
+                        .focused(self.$isAmountFocused)
+                    Text("원")
+                }
+                .typography(.body3, weight: .semibold)
+                .inputFieldStyle(isFocused: self.isAmountFocused, showsClearButton: !self.amount.isEmpty) {
+                    self.isAmountFocused = true
+                } onClear: {
+                    self.amount = ""
+                }
             }
         }
     }

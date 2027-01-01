@@ -2,6 +2,7 @@ import Foundation
 import Observation
 
 import FeatureUtils
+import FoundationExtension
 import GroupDomain
 import ShouldIBuyDomain
 

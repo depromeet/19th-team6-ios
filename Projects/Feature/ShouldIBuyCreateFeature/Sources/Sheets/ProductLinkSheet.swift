@@ -28,9 +28,11 @@ struct ProductLinkSheet: View {
                 LinkAddressField(value: self.viewModel.value, completed: self.viewModel.current != nil,
                                  focused: self.$focused, update: self.viewModel.update,
                                  submit: self.viewModel.submitAddress)
-                    .padding(.horizontal, .s16).frame(height: Layout.field)
-                    .overlay(RoundedRectangle(cornerRadius: .r12)
-                        .strokeBorder(self.editing ? Color.brand500 : .borderDefault))
+                    .inputFieldStyle(isFocused: self.editing, showsClearButton: !self.viewModel.value.isEmpty) {
+                        self.focused = true
+                    } onClear: {
+                        self.viewModel.update("")
+                    }
                 if let current = self.viewModel.current { self.card(current) }
             }
             Button(self.viewModel.removing ? "삭제하기" : "추가하기") {
@@ -105,7 +107,7 @@ private struct LinkAddressField: UIViewRepresentable {
     let value: String
     /// 미리보기가 준비된 동안 커서를 숨긴다.
     let completed: Bool
-    /// 실제 키보드 포커스를 시트에 전달한다.
+    /// 키보드를 받았는지. 키보드가 열리고 닫히면 바뀌고, 시트가 `true`로 바꾸면 키보드를 연다.
     @Binding var focused: Bool
     /// 입력값을 작성 상태에 반영한다.
     let update: (String) -> Void
@@ -142,6 +144,9 @@ private struct LinkAddressField: UIViewRepresentable {
         context.coordinator.field = self
         if input.markedTextRange == nil && input.text != self.value { input.text = self.value }
         input.tintColor = self.completed ? .clear : UIColor(Color.brand500)
+        if self.focused && !input.isFirstResponder {
+            Task { @MainActor in input.becomeFirstResponder() }
+        }
     }
 
     /// 시트가 창에 붙을 때 한 번만 키보드를 연다.
@@ -193,7 +198,6 @@ private struct LinkAddressField: UIViewRepresentable {
 private enum Layout {
 
     static let fontSize: CGFloat = 16
-    static let field: CGFloat = 56
     static let thumbnail: CGFloat = 48
     static let card: CGFloat = 72
     static let compact: CGFloat = 232

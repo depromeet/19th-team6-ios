@@ -21,10 +21,8 @@ struct ChatEntryTests {
         model.edit(name: "  ")
         #expect(!model.canCreate)
         model.edit(name: String(repeating: "👨‍👩‍👧", count: 21))
-        let original = model.name
-        model.edit(name: "앞" + original)
-        #expect(model.name == original)
-        #expect(model.name.count == 20)
+        #expect(!model.canCreate)
+        model.edit(name: String(repeating: "👨‍👩‍👧", count: 20))
         #expect(model.canCreate)
     }
 

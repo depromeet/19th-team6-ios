@@ -1,7 +1,7 @@
 import SwiftUI
 
 import DesignSystem
-import FeatureUtils
+import FoundationExtension
 
 // MARK: - VoteContentSection
 

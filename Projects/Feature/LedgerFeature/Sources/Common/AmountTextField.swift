@@ -6,7 +6,8 @@ import FeatureUtils
 // MARK: - AmountTextField
 
 /// 금액을 입력받는 칸. 숫자와 쉼표만 받고, 받아들인 금액을 쉼표 넣은 숫자로 다시 쓴다.
-/// 최대 금액을 넘으면 이전 금액을 두고 `showToast`로 안내한다. 글꼴, 색, 키보드 포커스는 쓰는 쪽이 붙인다.
+/// 쓰는 쪽이 금액을 바꿔도 칸에 그대로 보인다. 최대 금액을 넘으면 이전 금액을 두고 `showToast`로 안내한다.
+/// 글꼴, 색, 키보드 포커스는 쓰는 쪽이 붙인다.
 struct AmountTextField: View {
 
     /// 받아들인 금액(원). 칸을 비우면 0이다.
@@ -30,6 +31,9 @@ struct AmountTextField: View {
             .onChange(of: self.text) { _, text in
                 self.updateAmount(text: text)
                 self.text = Self.text(for: self.amount)
+            }
+            .onChange(of: self.amount) { _, amount in
+                self.text = Self.text(for: amount)
             }
     }
 

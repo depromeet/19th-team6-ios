@@ -74,12 +74,12 @@ struct ShouldIBuyPostSection: View {
             self.productContent(product)
         case let .choice(products):
             if let selected = products.first(where: { $0.id == self.viewModel.currentOption }) {
-                ShouldIBuyOptionTabs(
+                UnderlineTabs(
                     selection: Binding(get: { selected.id }, set: { self.viewModel.changeCurrentOption($0) }),
-                    options: zip(ShouldIBuyOptionTabs.letters, products).map {
-                        .init(id: $1.id, title: $0)
-                    }
-                )
+                    options: products.map(\.id)
+                ) { id in
+                    products.firstIndex { $0.id == id }.map(ProductLetter.text(at:)) ?? ""
+                }
                 .padding(.bottom, .s16)
                 self.productContent(selected)
             }
