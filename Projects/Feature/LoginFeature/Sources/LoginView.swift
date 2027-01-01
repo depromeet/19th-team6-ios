@@ -50,11 +50,15 @@ public struct LoginView: View {
     /// 작은 화면에서도 버튼 높이는 유지하고 아래 여백을 줄인다.
     private func screen(size: CGSize, buttonMargin: CGFloat, time: LoginMotion) -> some View {
         let duo = DuoLayout(size: size, sideInset: buttonMargin)
-        let bottom = duo?.bottom ?? min(Layout.bottom, max(Layout.minimumBottom, size.height - Layout.actionsBottom))
+        let available = max(Layout.minimumBottom, size.height - Layout.actionsBottom)
+        let bottom = duo?.bottom ?? min(Layout.bottom, available)
+        // 버튼 여백이 바뀌어도 스플래시 일러스트의 도착 위치는 유지한다.
+        let artworkBottom = duo?.bottom ?? min(Layout.artworkBottom, available)
+        let artworkAnchor = size.height - artworkBottom - LoginButtons.height
         let buttonTop = size.height - bottom - LoginButtons.height
         return ZStack(alignment: .top) {
             Layout.background
-            LoginArtwork(time: time, size: size, buttonTop: buttonTop, duo: duo)
+            LoginArtwork(time: time, size: size, buttonTop: artworkAnchor, duo: duo)
             LoginButtons()
                 .frame(maxWidth: Layout.buttonMaxWidth)
                 .padding(.horizontal, buttonMargin)
@@ -74,7 +78,8 @@ private enum Layout {
 
     static let background = Color(.sRGB, white: 23 / 255, opacity: 1)
     static let buttonMaxWidth: CGFloat = 440
-    static let bottom: CGFloat = 146
+    static let bottom: CGFloat = 100
+    static let artworkBottom: CGFloat = 146
     static let minimumBottom: CGFloat = 84
     static let actionsBottom: CGFloat = 728
 }
