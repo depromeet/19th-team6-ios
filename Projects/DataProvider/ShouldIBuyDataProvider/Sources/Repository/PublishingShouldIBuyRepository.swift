@@ -19,7 +19,7 @@ public actor PublishingShouldIBuyRepository {
     private let dataSource: any ShouldIBuyDataSource
 
     /// 글마다 투표나 취소가 성공한 횟수.
-    private var voteCounts: [ShouldIBuy.ID: Int] = [:]
+    private var voteSuccessCounts: [ShouldIBuy.ID: Int] = [:]
 
     /// 목록을 받지 않은 채로 시작한다.
     public init(dataSource: any ShouldIBuyDataSource) {
@@ -40,7 +40,7 @@ public actor PublishingShouldIBuyRepository {
 
     /// 투표나 취소가 성공한 글을 반영하고, 투표 횟수를 올린다.
     private func replaceVoted(_ summary: ShouldIBuySummary) {
-        self.voteCounts[summary.shouldIBuy.id, default: 0] += 1
+        self.voteSuccessCounts[summary.shouldIBuy.id, default: 0] += 1
         self.replace(summary)
     }
 
@@ -51,7 +51,7 @@ public actor PublishingShouldIBuyRepository {
         since startCounts: [ShouldIBuy.ID: Int]
     ) -> ShouldIBuySummary {
         let id = received.shouldIBuy.id
-        let hasVoted = self.voteCounts[id] != startCounts[id]
+        let hasVoted = self.voteSuccessCounts[id] != startCounts[id]
         guard hasVoted, let held = self.summaries.value?.first(where: { $0.shouldIBuy.id == id }) else {
             return received
         }
@@ -76,7 +76,7 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     public func loadSummaries() async throws {
-        let startCounts = self.voteCounts
+        let startCounts = self.voteSuccessCounts
         let summaries = try await self.dataSource.fetchSummaries()
         let received = summaries.map { self.keepingMyChoice(in: $0, since: startCounts) }
         self.summaries.send(Self.merge(received, current: self.summaries.value ?? [], pending: &self.pendingIDs))
@@ -92,7 +92,7 @@ extension PublishingShouldIBuyRepository: ShouldIBuyRepository {
     }
 
     public func loadSummary(id: ShouldIBuy.ID) async throws {
-        let startCounts = self.voteCounts
+        let startCounts = self.voteSuccessCounts
         let summary = try await self.dataSource.fetchSummary(id: id)
         self.replace(self.keepingMyChoice(in: summary, since: startCounts))
     }
