@@ -5,7 +5,7 @@ import TransactionDomain
 // MARK: - MockTransactionCategoryRepository
 
 /// 서버 없이 메모리에 카테고리 목록을 들고 있는 구현. 처음엔 기본 카테고리만 있다.
-/// 카테고리를 지우면 서버가 할 일을 흉내 내 그 내역을 같은 종류의 기타로 옮긴다.
+/// 카테고리를 고치거나 지우면 서버가 할 일을 흉내 내 그 카테고리의 내역도 바꾼다.
 public actor MockTransactionCategoryRepository {
 
     /// 지운 지출 카테고리의 내역이 옮겨 가는 곳.
@@ -34,12 +34,20 @@ public actor MockTransactionCategoryRepository {
     /// 지금 들고 있는 카테고리 전체.
     private var categories = MockTransactionCategoryRepository.defaultCategories
 
-    /// 카테고리를 지울 때 그 내역을 옮길 곳. 내역 Repository에 넣은 것과 같은 인스턴스여야 한다.
+    /// 카테고리를 고치거나 지울 때 그 내역을 바꿀 곳. 내역 Repository에 넣은 것과 같은 인스턴스여야 한다.
     private let transactionDataSource: MockTransactionDataSource
 
     /// 기본 카테고리를 들고 시작한다.
     public init(transactionDataSource: MockTransactionDataSource) {
         self.transactionDataSource = transactionDataSource
+    }
+
+    /// `type`의 기타 카테고리.
+    private func etc(of type: TransactionType) -> TransactionCategory {
+        switch type {
+        case .expense: Self.expenseEtc
+        case .income: Self.incomeEtc
+        }
     }
 }
 
@@ -51,24 +59,37 @@ extension MockTransactionCategoryRepository: TransactionCategoryRepository {
         self.categories
     }
 
-    public func add(_ category: TransactionCategory) async throws {
-        self.categories.append(category)
+    public func add(_ category: TransactionCategorySubmission) async throws {
+        // 서버처럼 저장할 때 `id`를 붙이고, 같은 종류의 기타 앞에 놓는다.
+        let added = TransactionCategory(
+            id: (self.categories.map(\.id).max() ?? 0) + 1,
+            name: category.name,
+            iconKey: category.iconKey,
+            type: category.type,
+            isDefault: false
+        )
+        let etc = self.etc(of: category.type)
+        let index = self.categories.firstIndex { $0.id == etc.id } ?? self.categories.endIndex
+        self.categories.insert(added, at: index)
+    }
+
+    public func update(_ category: TransactionCategory) async throws {
+        // 서버처럼 기본 카테고리는 바꾸지 않는다.
+        guard let index = self.categories.firstIndex(where: { $0.id == category.id && !$0.isDefault }) else {
+            return
+        }
+
+        self.categories[index] = category
+        await self.transactionDataSource.moveTransactions(from: category.id, to: category)
     }
 
     public func delete(id: TransactionCategory.ID) async throws {
         // 서버처럼 기본 카테고리는 지우지 않는다.
-        guard let category = self.categories.first(where: { $0.id == id }),
-              !Self.defaultCategories.contains(where: { $0.id == id })
-        else {
+        guard let category = self.categories.first(where: { $0.id == id && !$0.isDefault }) else {
             return
         }
 
-        let etc = switch category.type {
-        case .expense: Self.expenseEtc
-        case .income: Self.incomeEtc
-        }
-
-        await self.transactionDataSource.moveTransactions(from: id, to: etc)
+        await self.transactionDataSource.moveTransactions(from: id, to: self.etc(of: category.type))
         self.categories.removeAll { $0.id == id }
     }
 }
