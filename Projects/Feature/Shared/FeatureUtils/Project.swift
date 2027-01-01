@@ -1,4 +1,4 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let project = Project.module(.featureUtils)
+let project = Project.module(.featureUtils, dependencies: [.designSystem])
