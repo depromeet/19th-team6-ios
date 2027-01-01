@@ -45,6 +45,27 @@ extension PublishingTransactionRepository: TransactionRepository {
         self.transactionsByMonth.value[month] = transactions
     }
 
+    public func reloadLoadedMonths() async throws {
+        let months = Array(self.transactionsByMonth.value.keys)
+
+        let reloaded = try await withThrowingTaskGroup(of: (YearMonth, [Transaction]).self) { group in
+            for month in months {
+                group.addTask { [dataSource = self.dataSource] in
+                    try await (month, dataSource.fetchMonthlyTransactions(in: month))
+                }
+            }
+
+            var transactionsByMonth: [YearMonth: [Transaction]] = [:]
+            for try await (month, transactions) in group {
+                transactionsByMonth[month] = transactions
+            }
+            return transactionsByMonth
+        }
+
+        // 기다리는 동안 새로 받은 달은 그대로 둔다.
+        self.transactionsByMonth.send(self.transactionsByMonth.value.merging(reloaded) { $1 })
+    }
+
     public func add(_ transactions: [TransactionSubmission]) async throws {
         let added = try await self.dataSource.add(transactions)
 
