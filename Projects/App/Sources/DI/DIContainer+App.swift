@@ -2,11 +2,13 @@ import Foundation
 
 import BudgetDataProvider
 import BudgetDomain
+import CategoryFeature
 import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
 import MoongChiNetwork
+import MyPageFeature
 import ShouldIBuyCreateFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
@@ -105,6 +107,26 @@ extension DIContainer {
             )
         }
 
+        self.register((any AddTransactionCategoryUseCase).self) { container in
+            AddTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
+            )
+        }
+
+        self.register((any UpdateTransactionCategoryUseCase).self) { container in
+            UpdateTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self),
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any DeleteTransactionCategoryUseCase).self) { container in
+            DeleteTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self),
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
         self.register((any ObserveVotingSummariesUseCase).self) { container in
             ObserveVotingSummariesUseCaseImpl(
                 repository: container.resolve((any ShouldIBuyRepository).self),
@@ -200,6 +222,32 @@ extension DIContainer {
             recordDate: recordDate,
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
             fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+        )
+    }
+
+    /// 내 카테고리 화면의 상태를 만든다. 열 때마다 목록을 새로 받도록 등록해 두지 않고 부를 때마다 만든다.
+    func makeCategoryListViewModel() -> CategoryListViewModel {
+        CategoryListViewModel(
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self),
+            makeAddCategoryViewModel: self.makeAddCategoryViewModel(type:),
+            makeEditCategoryViewModel: self.makeEditCategoryViewModel(category:)
+        )
+    }
+
+    /// 카테고리 추가 시트의 상태를 만든다.
+    private func makeAddCategoryViewModel(type: TransactionType) -> AddCategoryViewModel {
+        AddCategoryViewModel(
+            type: type,
+            addTransactionCategoryUseCase: self.resolve((any AddTransactionCategoryUseCase).self)
+        )
+    }
+
+    /// 카테고리 수정 시트의 상태를 만든다.
+    private func makeEditCategoryViewModel(category: TransactionCategory) -> EditCategoryViewModel {
+        EditCategoryViewModel(
+            category: category,
+            updateTransactionCategoryUseCase: self.resolve((any UpdateTransactionCategoryUseCase).self),
+            deleteTransactionCategoryUseCase: self.resolve((any DeleteTransactionCategoryUseCase).self)
         )
     }
 

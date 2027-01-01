@@ -34,6 +34,9 @@ struct ContentView: View {
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
 
+    /// 내 카테고리 화면의 상태를 만든다.
+    let makeCategoryListViewModel: () -> CategoryListViewModel
+
     /// 새 글마다 별도 작성 상태를 만든다.
     let makeComposer: (Bool) -> ShouldIBuyViewModel
 
@@ -60,7 +63,7 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.my) {
-                MyPageView()
+                MyPageView(makeCategoryListViewModel: self.makeCategoryListViewModel)
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
@@ -281,6 +284,7 @@ private enum Layout {
         ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
         groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
         makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
+        makeCategoryListViewModel: container.makeCategoryListViewModel,
         makeComposer: container.makeComposer(comparison:)
     )
 }

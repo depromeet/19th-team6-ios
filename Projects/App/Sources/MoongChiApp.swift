@@ -2,6 +2,7 @@ import SwiftUI
 
 import GroupHomeFeature
 import LedgerFeature
+import MyPageFeature
 import ShouldIBuyCreateFeature
 
 @main
@@ -19,6 +20,9 @@ struct MoongChiApp: App {
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     private let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
 
+    /// 내 카테고리 화면의 상태를 만든다.
+    private let makeCategoryListViewModel: () -> CategoryListViewModel
+
     /// 의존성을 등록하고 첫 화면 상태를 꺼낸다.
     init() {
         let container = DIContainer()
@@ -28,6 +32,7 @@ struct MoongChiApp: App {
         self._ledgerHomeViewModel = State(initialValue: container.resolve(LedgerHomeViewModel.self))
         self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
         self.makeAddTransactionViewModel = { container.makeAddTransactionViewModel(recordDate: $0) }
+        self.makeCategoryListViewModel = container.makeCategoryListViewModel
     }
 
     var body: some Scene {
@@ -36,6 +41,7 @@ struct MoongChiApp: App {
                 ledgerHomeViewModel: self.ledgerHomeViewModel,
                 groupHomeViewModel: self.groupHomeViewModel,
                 makeAddTransactionViewModel: self.makeAddTransactionViewModel,
+                makeCategoryListViewModel: self.makeCategoryListViewModel,
                 makeComposer: self.makeComposer
             )
         }

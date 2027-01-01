@@ -24,8 +24,13 @@ public struct MyPageView: View {
     /// 토스트를 띄운다.
     @Environment(\.showToast) private var showToast
 
+    /// 내 카테고리 화면의 상태를 만든다. 화면을 열 때마다 부른다.
+    private let makeCategoryListViewModel: () -> CategoryListViewModel
+
     /// 마이 홈을 만든다.
-    public init() {}
+    public init(makeCategoryListViewModel: @escaping () -> CategoryListViewModel) {
+        self.makeCategoryListViewModel = makeCategoryListViewModel
+    }
 
     public var body: some View {
         NavigationStack {
@@ -47,10 +52,10 @@ public struct MyPageView: View {
                 self.titleItem
             }
             .navigationDestination(item: self.$destination) { destination in
-                // TODO: 내 즐겨찾기와 내 카테고리 화면을 만들면 교체하기
+                // TODO: 내 즐겨찾기 화면을 만들면 교체하기
                 switch destination {
                 case .favorites: PlaceholderView(menu: .favorites)
-                case .categories: PlaceholderView(menu: .categories)
+                case .categories: CategoryListView(viewModel: self.makeCategoryListViewModel())
                 }
             }
             // 이동한 화면에서 숨기면 돌아온 뒤에야 탭바가 나타나서, 이동 상태를 보고 여기서 숨긴다.
@@ -186,8 +191,4 @@ private struct PlaceholderView: View {
                 }
             }
     }
-}
-
-#Preview {
-    MyPageView()
 }
