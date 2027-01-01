@@ -17,4 +17,9 @@ extension MockSignUpRepository: SignUpRepository {
     public func signUp(_ submission: SignUpSubmission) async throws -> SignUpRegistration {
         SignUpRegistration(name: submission.name, agreesToMarketing: submission.consents.contains(.marketing))
     }
+
+    /// 데모의 가입은 늘 성공해 저장된 정보를 조회할 일이 없다.
+    public func fetchRegistration() async throws -> SignUpRegistration {
+        throw SignUpError.unavailable
+    }
 }

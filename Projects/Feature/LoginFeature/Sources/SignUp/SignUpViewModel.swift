@@ -116,10 +116,12 @@ extension SignUpViewModel {
 
         self.step = .submitting
         do {
-            let registration = try await self.signUpUseCase.execute(submission)
-            self.step = registration.matches(submission)
-                ? .completed(registration.name)
-                : .alreadyRegistered(registration)
+            switch try await self.signUpUseCase.execute(submission) {
+            case let .completed(registration):
+                self.step = .completed(registration.name)
+            case let .alreadyRegistered(registration):
+                self.step = .alreadyRegistered(registration)
+            }
         } catch is CancellationError {
             self.step = .name
         } catch let error as SignUpError {

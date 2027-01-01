@@ -23,22 +23,40 @@ extension RemoteSignUpRepository: SignUpRepository {
     public func signUp(_ submission: SignUpSubmission) async throws -> SignUpRegistration {
         let response: MyInfoResponse
         do {
-            response = try await self.register(submission)
+            response = try await self.client.send(SignUpAPI.completeOnboarding(submission))
         } catch {
             switch error {
             case let .server(400, body) where body?.code == "C001":
                 throw SignUpError.invalidSubmission
-            case .server(401, _):
-                throw SignUpError.authenticationRequired
-            case let .transport(reason) where reason.code == .cancelled:
-                throw CancellationError()
-            case .transport:
-                throw SignUpError.disconnected
+            case let .server(409, body) where body?.code == "M003":
+                throw SignUpError.alreadyRegistered
             default:
-                throw SignUpError.unavailable
+                throw Self.failure(from: error)
             }
         }
 
+        return try Self.registration(from: response)
+    }
+
+    /// 같은 계정에 저장된 회원 정보를 조회한다.
+    public func fetchRegistration() async throws -> SignUpRegistration {
+        let response: MyInfoResponse
+        do {
+            response = try await self.client.send(SignUpAPI.fetchMyInfo())
+        } catch {
+            throw Self.failure(from: error)
+        }
+
+        return try Self.registration(from: response)
+    }
+}
+
+// MARK: - 응답 변환
+
+private extension RemoteSignUpRepository {
+
+    /// 온보딩을 마친 회원의 정보만 가입 정보로 바꾼다.
+    static func registration(from response: MyInfoResponse) throws -> SignUpRegistration {
         guard response.onboardingCompleted else {
             throw SignUpError.unavailable
         }
@@ -46,12 +64,17 @@ extension RemoteSignUpRepository: SignUpRepository {
         return response.toDomain()
     }
 
-    /// 이미 처리된 요청은 다시 등록하지 않고 같은 계정에 저장된 정보를 조회한다.
-    private func register(_ submission: SignUpSubmission) async throws(NetworkError) -> MyInfoResponse {
-        do {
-            return try await self.client.send(SignUpAPI.completeOnboarding(submission))
-        } catch let .server(409, body) where body?.code == "M003" {
-            return try await self.client.send(SignUpAPI.fetchMyInfo())
+    /// 두 요청에 공통인 실패를 나눈다. 취소는 가입 실패가 아니라 `CancellationError`로 바꾼다.
+    static func failure(from error: NetworkError) -> any Error {
+        switch error {
+        case .server(401, _):
+            SignUpError.authenticationRequired
+        case let .transport(reason) where reason.code == .cancelled:
+            CancellationError()
+        case .transport:
+            SignUpError.disconnected
+        default:
+            SignUpError.unavailable
         }
     }
 }
