@@ -39,7 +39,7 @@ struct BudgetGoalSheet: View {
     }
 
     var body: some View {
-        LedgerSheet(title: "\(self.month.month)월 목표 금액 설정") {
+        LedgerSheet(title: "이달 목표 설정") {
             VStack(spacing: .s12) {
                 self.amountField
                 self.calculation
