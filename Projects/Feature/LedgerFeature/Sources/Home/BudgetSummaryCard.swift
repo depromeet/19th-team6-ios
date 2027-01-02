@@ -74,7 +74,7 @@ struct BudgetSummaryCard: View {
         .padding([.leading, .vertical], .s16)
         .padding(.trailing, Layout.contentTrailing)
         .background(alignment: .bottomTrailing) {
-            Image(decorative: "budget_character", bundle: .module)
+            BudgetCharacter(isOver: summary.isOver)
         }
         .clipShape(Self.shape)
         .overlay(alignment: .topTrailing) {
