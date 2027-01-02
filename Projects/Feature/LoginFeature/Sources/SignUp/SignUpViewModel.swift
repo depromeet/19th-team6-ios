@@ -94,9 +94,10 @@ extension SignUpViewModel {
             return
         }
 
-        self.documents[kind] = .loading
+        self.documents[kind, default: .loading].startLoading()
         do {
-            self.documents[kind] = try await .loaded(self.fetchServiceDocumentUseCase.execute(kind))
+            let document = try await self.fetchServiceDocumentUseCase.execute(kind)
+            self.documents[kind, default: .loading].receive(document)
         } catch {
             // 불러오는 중에 닫은 것은 실패가 아니라서 다음에 열 때 처음부터 불러온다.
             guard !Task.isCancelled else {
