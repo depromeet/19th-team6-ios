@@ -3,7 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .myPageFeature,
-    dependencies: [.transactionDomain, .categoryFeature, .designSystem, .featureUtils],
+    dependencies: [.transactionDomain, .userDomain, .categoryFeature, .designSystem, .featureUtils],
     hasDemo: true,
-    demoDependencies: [.transactionDataProvider]
+    demoDependencies: [.transactionDataProvider, .userDataProvider]
 )

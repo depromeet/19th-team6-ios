@@ -35,7 +35,9 @@ struct VoteDeadlineSheet: View {
 
 // MARK: - SheetHeader
 
-/// 작성 시트에서 닫기 동작을 공유한다.
+// TODO: `DSSheetHeader`의 여백을 시안에 맞추면 이 타입을 지우고 바로 쓴다.
+/// 작성 시트가 함께 쓰는 제목과 닫기 버튼. 모양은 `DSSheetHeader`를 따르고 여백만 더한다.
+/// 시안의 여백은 닫기 버튼의 눌리는 영역 32pt가 기준인데, `DSSheetHeader`에서는 24pt만 차지한다.
 struct SheetHeader: View {
 
     /// 설정하려는 항목 이름이다.
@@ -43,13 +45,11 @@ struct SheetHeader: View {
     /// 변경을 취소한다.
     let close: () -> Void
 
-    /// 제목 오른쪽에서 시트를 닫는다.
+    /// 모자란 4pt씩을 위아래와 오른쪽에 더한다.
     var body: some View {
-        HStack {
-            Text(self.title).typography(.body2, weight: .semibold)
-            Spacer()
-            IconButton(.close, touchSize: .small, accessibilityLabel: "닫기") { self.close() }
-        }.foregroundStyle(.textIconPrimaryBk)
+        DSSheetHeader(title: self.title, onClose: self.close)
+            .padding(.vertical, .s4)
+            .padding(.trailing, .s4)
     }
 }
 

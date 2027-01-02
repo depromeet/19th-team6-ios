@@ -42,7 +42,7 @@ extension RemoteSignUpRepository: SignUpRepository {
     public func fetchRegistration() async throws -> SignUpRegistration {
         let response: MyInfoResponse
         do {
-            response = try await self.client.send(SignUpAPI.fetchMyInfo())
+            response = try await self.client.send(MyInfoAPI.fetchMyInfo())
         } catch {
             throw Self.failure(from: error)
         }
@@ -61,7 +61,7 @@ private extension RemoteSignUpRepository {
             throw SignUpError.unavailable
         }
 
-        return response.toDomain()
+        return response.toRegistration()
     }
 
     /// 두 요청에 공통인 실패를 나눈다. 취소는 가입 실패가 아니라 `CancellationError`로 바꾼다.
