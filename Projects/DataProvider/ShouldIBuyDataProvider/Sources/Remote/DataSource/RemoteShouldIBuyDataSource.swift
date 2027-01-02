@@ -24,34 +24,34 @@ extension RemoteShouldIBuyDataSource: ShouldIBuyDataSource {
 
     /// 그룹 글과 내 글을 서버에서 한 번에 받는다. 서버가 투표 중인 글만 준다.
     public func fetchSummaries() async throws -> [ShouldIBuySummary] {
-        let response: ShouldIBuyListResponse = try await self.client.send(ShouldIBuyAPI.fetchSummaries())
+        let response: ShouldIBuyListResponse = try await self.client.sendShouldIBuy(ShouldIBuyAPI.fetchSummaries())
         return try response.toDomain()
     }
 
     public func fetchSummary(id: ShouldIBuy.ID) async throws -> ShouldIBuySummary {
-        let response: ShouldIBuyDetailResponse = try await self.client.send(ShouldIBuyAPI.fetchDetail(id: id))
+        let response: ShouldIBuyDetailResponse = try await self.client.sendShouldIBuy(ShouldIBuyAPI.fetchDetail(id: id))
         return try response.toDomain()
     }
 
     public func vote(id: ShouldIBuy.ID, choice: Vote.Choice) async throws -> ShouldIBuySummary {
         let endpoint = ShouldIBuyAPI.vote(id: id, request: VoteRequest(choice: choice))
-        let response: ShouldIBuyDetailResponse = try await self.client.send(endpoint)
+        let response: ShouldIBuyDetailResponse = try await self.client.sendShouldIBuy(endpoint)
         return try response.toDomain()
     }
 
     public func cancelVote(id: ShouldIBuy.ID) async throws -> ShouldIBuySummary {
-        let response: ShouldIBuyDetailResponse = try await self.client.send(ShouldIBuyAPI.cancelVote(id: id))
+        let response: ShouldIBuyDetailResponse = try await self.client.sendShouldIBuy(ShouldIBuyAPI.cancelVote(id: id))
         return try response.toDomain()
     }
 
     public func closeVote(id: ShouldIBuy.ID, decision: Vote.Decision) async throws -> ShouldIBuySummary {
         let endpoint = ShouldIBuyAPI.decide(id: id, request: DecisionRequest(decision: decision))
-        let response: ShouldIBuyDetailResponse = try await self.client.send(endpoint)
+        let response: ShouldIBuyDetailResponse = try await self.client.sendShouldIBuy(endpoint)
         return try response.toDomain()
     }
 
     public func delete(id: ShouldIBuy.ID) async throws {
-        let _: EmptyResponse = try await self.client.send(ShouldIBuyAPI.delete(id: id))
+        let _: EmptyResponse = try await self.client.sendShouldIBuy(ShouldIBuyAPI.delete(id: id))
     }
 }
 
