@@ -25,9 +25,6 @@ struct FavoriteForm<Buttons: View>: View {
     /// 카테고리 변경 시트의 상태를 만든다. 지금 카테고리를 받는다.
     let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel
 
-    /// 최대 금액을 넘겨 입력했을 때 할 일.
-    let onAmountLimitExceeded: () -> Void
-
     /// 닫기를 눌렀을 때 할 일.
     let onClose: () -> Void
 
@@ -36,6 +33,9 @@ struct FavoriteForm<Buttons: View>: View {
 
     /// 카테고리 변경 시트를 띄웠는지.
     @State private var isShowingCategorySheet = false
+
+    /// 입력 칸들의 스크롤 위치.
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     var body: some View {
         VStack(spacing: .s24) {
@@ -67,11 +67,26 @@ struct FavoriteForm<Buttons: View>: View {
             VStack(spacing: .s16) {
                 self.field("카테고리") { self.categoryButton }
                 self.field("내용") { self.contentField }
-                self.field("금액") { self.amountField }
+                self.field("금액") {
+                    self.amountField
+
+                    if self.draft.hasReachedMaximumAmount {
+                        Text(FavoritePolicy.maximumAmountMessage)
+                            .typography(.caption2, weight: .medium)
+                            .foregroundStyle(.textIconDanger)
+                    }
+                }
             }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .scrollPosition(self.$scrollPosition)
+        // 금액 칸 아래에 생긴 안내 문구가 가려지지 않게 맨 아래로 옮긴다.
+        .onChange(of: self.draft.hasReachedMaximumAmount) { _, hasReached in
+            if hasReached {
+                self.scrollPosition.scrollTo(edge: .bottom)
+            }
+        }
         .scrollEdgeFade()
     }
 
@@ -140,8 +155,7 @@ struct FavoriteForm<Buttons: View>: View {
                 AmountTextField(
                     amount: self.$draft.amount,
                     prompt: Text("입력해 주세요").foregroundStyle(.textIconTertiary),
-                    maximumAmount: FavoritePolicy.maximumAmount,
-                    onLimitExceeded: self.onAmountLimitExceeded
+                    maximumAmount: FavoritePolicy.maximumAmount
                 )
                 .focused(self.focusedField, equals: .amount)
                 .accessibilityLabel("금액")
@@ -155,7 +169,8 @@ struct FavoriteForm<Buttons: View>: View {
         }
         .inputFieldStyle(
             isFocused: self.focusedField.wrappedValue == .amount,
-            showsClearButton: self.draft.amount > 0
+            showsClearButton: self.draft.amount > 0,
+            isInvalid: self.draft.hasReachedMaximumAmount
         ) {
             self.focusedField.wrappedValue = .amount
         } onClear: {

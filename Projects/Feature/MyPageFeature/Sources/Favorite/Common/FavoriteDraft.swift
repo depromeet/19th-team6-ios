@@ -21,6 +21,11 @@ struct FavoriteDraft: Equatable {
         self.content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// 금액이 최댓값에 닿았는지. 더 큰 금액은 입력할 수 없다고 안내할 때 쓴다.
+    var hasReachedMaximumAmount: Bool {
+        self.amount >= FavoritePolicy.maximumAmount
+    }
+
     /// 저장할 만큼 채웠는지. 내용이 비었거나 공백뿐이거나, 금액이 0이면 `false`다.
     var isComplete: Bool {
         !self.trimmedContent.isEmpty && self.amount > 0

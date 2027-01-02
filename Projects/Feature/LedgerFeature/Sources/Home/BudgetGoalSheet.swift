@@ -41,7 +41,16 @@ struct BudgetGoalSheet: View {
     var body: some View {
         LedgerSheet(title: "이달 목표 설정") {
             VStack(spacing: .s12) {
-                self.amountField
+                VStack(alignment: .leading, spacing: .s8) {
+                    self.amountField
+
+                    if self.hasReachedMaximumAmount {
+                        Text(LedgerPolicy.maximumAmountMessage)
+                            .typography(.caption2, weight: .medium)
+                            .foregroundStyle(.textIconDanger)
+                    }
+                }
+
                 self.calculation
                 self.notice
             }
@@ -60,6 +69,11 @@ struct BudgetGoalSheet: View {
         MonthlyBudget(month: self.month, amount: self.amount)
     }
 
+    /// 금액이 최댓값에 닿았는지. 더 큰 금액은 입력할 수 없다고 안내할 때 쓴다.
+    private var hasReachedMaximumAmount: Bool {
+        self.amount >= LedgerPolicy.maximumAmount
+    }
+
     /// 시트 위에 토스트를 띄운다.
     private func showToast(_ message: String) {
         self.toasts.append(ToastItem(message: message))
@@ -68,18 +82,20 @@ struct BudgetGoalSheet: View {
     /// 금액 칸. 칸 어디를 눌러도 키보드가 올라온다.
     private var amountField: some View {
         HStack(spacing: .s2) {
-            AmountTextField(amount: self.$amount, maximumAmount: LedgerPolicy.maximumAmount) {
-                self.showToast(LedgerPolicy.maximumAmountMessage)
-            }
-            .typography(.body3, weight: .semibold)
-            .focused(self.$isAmountFocused)
-            .accessibilityLabel("이달 목표 금액")
+            AmountTextField(amount: self.$amount, maximumAmount: LedgerPolicy.maximumAmount)
+                .typography(.body3, weight: .semibold)
+                .focused(self.$isAmountFocused)
+                .accessibilityLabel("이달 목표 금액")
 
             Text("원")
                 .typography(.body2, weight: .medium)
         }
         .foregroundStyle(.textIconPrimaryBk)
-        .inputFieldStyle(isFocused: self.isAmountFocused, showsClearButton: self.amount != 0) {
+        .inputFieldStyle(
+            isFocused: self.isAmountFocused,
+            showsClearButton: self.amount != 0,
+            isInvalid: self.hasReachedMaximumAmount
+        ) {
             self.isAmountFocused = true
         } onClear: {
             self.amount = 0

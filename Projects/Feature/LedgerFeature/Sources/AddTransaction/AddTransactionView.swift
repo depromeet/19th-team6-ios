@@ -386,10 +386,14 @@ private struct DraftInputRow: View {
                             set: { self.viewModel.updateAmount($0) }
                         ),
                         maximumAmount: LedgerPolicy.maximumAmount
-                    ) {
-                        self.showToast(LedgerPolicy.maximumAmountMessage)
-                    }
+                    )
                     .focused(self.focusedField, equals: .amount)
+                    // TODO: 이 줄의 최대 금액 안내 디자인이 나오면 토스트를 그걸로 바꾸기
+                    .onChange(of: self.draft.hasReachedMaximumAmount) { _, hasReached in
+                        if hasReached {
+                            self.showToast(LedgerPolicy.maximumAmountMessage)
+                        }
+                    }
                 }
                 .fixedSize()
 

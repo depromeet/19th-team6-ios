@@ -47,6 +47,11 @@ struct TransactionDraft: Identifiable {
         self.category != nil && !self.trimmedContent.isEmpty
     }
 
+    /// 금액이 최댓값에 닿았는지. 더 큰 금액은 입력할 수 없다고 안내할 때 쓴다.
+    var hasReachedMaximumAmount: Bool {
+        self.amount >= LedgerPolicy.maximumAmount
+    }
+
     /// 쌓을 수 있는지. 카테고리, 내용, 0보다 큰 금액이 모두 있어야 한다.
     var isComplete: Bool {
         self.canProceedToAmount && self.amount > 0

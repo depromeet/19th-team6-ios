@@ -14,6 +14,6 @@ enum FavoritePolicy {
     /// 금액의 최댓값(원).
     static let maximumAmount = 99_999_999
 
-    /// 최대 금액을 넘겨 입력했을 때 보여 줄 안내.
+    /// 금액이 최댓값에 닿았을 때 보여 줄 안내.
     static let maximumAmountMessage = "최대 \(AmountFormat.number(maximumAmount))원까지 입력할 수 있어요"
 }

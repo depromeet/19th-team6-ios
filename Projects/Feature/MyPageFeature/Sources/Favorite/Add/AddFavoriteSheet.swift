@@ -41,9 +41,6 @@ struct AddFavoriteSheet: View {
             isSubmitting: self.viewModel.isSubmitting,
             focusedField: self.$focusedField,
             makeSelectCategoryViewModel: self.viewModel.makeSelectCategoryViewModel,
-            onAmountLimitExceeded: {
-                self.toasts.append(ToastItem(message: FavoritePolicy.maximumAmountMessage))
-            },
             onClose: {
                 self.focusedField = nil
                 self.isShowingDiscardConfirmation = true
