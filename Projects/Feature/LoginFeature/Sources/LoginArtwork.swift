@@ -17,10 +17,11 @@ struct LoginArtwork: View {
     let duo: DuoLayout?
 
     /// 로그인 화면에서 일러스트가 버튼과 겹치지 않도록 배율을 정한다.
-    private var scale: CGFloat { self.duo?.characterScale ?? min(
+    /// 화면 크기가 정해지기 전에는 버튼 위치가 음수라 0으로 둔다.
+    private var scale: CGFloat { self.duo?.characterScale ?? max(0, min(
         self.size.width / Layout.width,
         self.buttonTop / Layout.minimumTop
-    ) }
+    )) }
     /// 가로 중앙을 기준으로 정렬한다.
     private var center: CGFloat { self.size.width / 2 }
     /// 로고의 도착 위치를 화면 높이에 맞춘다.
