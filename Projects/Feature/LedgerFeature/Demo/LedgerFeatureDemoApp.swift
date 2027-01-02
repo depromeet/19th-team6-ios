@@ -32,17 +32,6 @@ struct LedgerFeatureDemoApp: App {
         let favoriteRepository = MockFavoriteTransactionRepository()
         let budgetRepository = MockBudgetRepository()
 
-        self._homeViewModel = State(initialValue: LedgerHomeViewModel(
-            observeMonthlyTransactionsUseCase: ObserveMonthlyTransactionsUseCaseImpl(
-                transactionRepository: transactionRepository
-            ),
-            loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
-                transactionRepository: transactionRepository
-            ),
-            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository),
-            saveMonthlyBudgetUseCase: SaveMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
-        ))
-
         let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel = { selectedCategory in
             SelectCategoryViewModel(
                 selectedCategory: selectedCategory,
@@ -59,6 +48,29 @@ struct LedgerFeatureDemoApp: App {
                 }
             )
         }
+
+        self._homeViewModel = State(initialValue: LedgerHomeViewModel(
+            observeMonthlyTransactionsUseCase: ObserveMonthlyTransactionsUseCaseImpl(
+                transactionRepository: transactionRepository
+            ),
+            loadMonthlyTransactionsUseCase: LoadMonthlyTransactionsUseCaseImpl(
+                transactionRepository: transactionRepository
+            ),
+            fetchMonthlyBudgetUseCase: FetchMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository),
+            saveMonthlyBudgetUseCase: SaveMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository),
+            makeEditTransactionViewModel: { transaction in
+                EditTransactionViewModel(
+                    transaction: transaction,
+                    updateTransactionUseCase: UpdateTransactionUseCaseImpl(
+                        transactionRepository: transactionRepository
+                    ),
+                    deleteTransactionUseCase: DeleteTransactionUseCaseImpl(
+                        transactionRepository: transactionRepository
+                    ),
+                    makeSelectCategoryViewModel: makeSelectCategoryViewModel
+                )
+            }
+        ))
 
         self.makeAddTransactionViewModel = { recordDate in
             AddTransactionViewModel(

@@ -34,6 +34,9 @@ public final class LedgerHomeViewModel {
     /// 한 달의 내역을 받아 오게 하는 곳. 결과는 구독으로 받는다.
     @ObservationIgnored private let loadMonthlyTransactionsUseCase: any LoadMonthlyTransactionsUseCase
 
+    /// 내역 수정 시트의 상태를 만든다. 누른 내역을 넘기고, 시트를 띄울 때 부른다.
+    @ObservationIgnored let makeEditTransactionViewModel: (Transaction) -> EditTransactionViewModel
+
     /// 달마다의 내역 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
@@ -54,12 +57,14 @@ public final class LedgerHomeViewModel {
         loadMonthlyTransactionsUseCase: any LoadMonthlyTransactionsUseCase,
         fetchMonthlyBudgetUseCase: any FetchMonthlyBudgetUseCase,
         saveMonthlyBudgetUseCase: any SaveMonthlyBudgetUseCase,
+        makeEditTransactionViewModel: @escaping (Transaction) -> EditTransactionViewModel,
         now: Date = Date()
     ) {
         self.observeMonthlyTransactionsUseCase = observeMonthlyTransactionsUseCase
         self.loadMonthlyTransactionsUseCase = loadMonthlyTransactionsUseCase
         self.fetchMonthlyBudgetUseCase = fetchMonthlyBudgetUseCase
         self.saveMonthlyBudgetUseCase = saveMonthlyBudgetUseCase
+        self.makeEditTransactionViewModel = makeEditTransactionViewModel
 
         let today = Calendar.gregorian.startOfDay(for: now)
         self.today = today

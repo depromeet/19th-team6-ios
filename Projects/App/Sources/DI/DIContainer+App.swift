@@ -114,6 +114,14 @@ extension DIContainer {
             AddTransactionsUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
         }
 
+        self.register((any UpdateTransactionUseCase).self) { container in
+            UpdateTransactionUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
+        }
+
+        self.register((any DeleteTransactionUseCase).self) { container in
+            DeleteTransactionUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
+        }
+
         self.register((any FetchTransactionCategoriesUseCase).self) { container in
             FetchTransactionCategoriesUseCaseImpl(
                 categoryRepository: container.resolve((any TransactionCategoryRepository).self)
@@ -220,7 +228,8 @@ extension DIContainer {
                 observeMonthlyTransactionsUseCase: container.resolve((any ObserveMonthlyTransactionsUseCase).self),
                 loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self),
                 fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
-                saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
+                saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self),
+                makeEditTransactionViewModel: container.makeEditTransactionViewModel(transaction:)
             )
         }
 
@@ -276,6 +285,16 @@ extension DIContainer {
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
             fetchFavoriteTransactionsUseCase: self.resolve((any FetchFavoriteTransactionsUseCase).self),
             fetchRecentTransactionsUseCase: self.resolve((any FetchRecentTransactionsUseCase).self),
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
+        )
+    }
+
+    /// 내역 수정 시트의 상태를 만든다.
+    private func makeEditTransactionViewModel(transaction: Transaction) -> EditTransactionViewModel {
+        EditTransactionViewModel(
+            transaction: transaction,
+            updateTransactionUseCase: self.resolve((any UpdateTransactionUseCase).self),
+            deleteTransactionUseCase: self.resolve((any DeleteTransactionUseCase).self),
             makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
         )
     }
