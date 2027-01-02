@@ -3,12 +3,13 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
+import MoongChiNetwork
 import MyPageFeature
 import ShouldIBuyCreateFeature
 
 // MARK: - ContentView
 
-/// 앱의 루트 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
+/// 로그인한 회원이 보는 탭 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
 struct ContentView: View {
 
     /// 지금 보이는 탭.
@@ -283,15 +284,15 @@ private enum Layout {
 }
 
 #Preview {
-    let container = DIContainer()
-    container.registerAppDependencies()
+    // 로그인하지 않은 통로라 서버 데이터는 보이지 않는다.
+    let home = HomeDependencies(client: APIClient(baseURL: AppServer.baseURL))
 
     return ContentView(
-        ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
-        groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
-        makeCategoryListViewModel: container.makeCategoryListViewModel,
-        makeFavoriteListViewModel: container.makeFavoriteListViewModel,
-        makeComposer: container.makeComposer(comparison:)
+        ledgerHomeViewModel: home.ledgerHomeViewModel,
+        groupHomeViewModel: home.groupHomeViewModel,
+        makeAddTransactionViewModel: home.makeAddTransactionViewModel,
+        makeCategoryListViewModel: home.makeCategoryListViewModel,
+        makeFavoriteListViewModel: home.makeFavoriteListViewModel,
+        makeComposer: home.makeComposer
     )
 }
