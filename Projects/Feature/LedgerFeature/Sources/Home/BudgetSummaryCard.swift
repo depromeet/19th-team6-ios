@@ -36,9 +36,8 @@ struct BudgetSummaryCard: View {
             case .loading:
                 LoadingNotice()
             case .failed:
-                LoadFailureNotice(message: "예산을 불러오지 못했어요") {
-                    Task { await self.viewModel.loadIfNeeded() }
-                }
+                LoadFailureView { await self.viewModel.loadIfNeeded() }
+                    .padding(.vertical, .s16)
             case let .loaded(summary):
                 self.content(summary)
                     .onAppear { self.isRevealed = true }

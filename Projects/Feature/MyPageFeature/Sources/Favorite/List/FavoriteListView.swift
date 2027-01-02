@@ -77,9 +77,8 @@ private extension FavoriteListView {
         case .loading, nil:
             LoadingNotice()
         case .failed:
-            LoadFailureNotice(message: "즐겨찾기를 불러오지 못했어요") {
-                Task { await self.viewModel.loadIfNeeded() }
-            }
+            LoadFailureView { await self.viewModel.loadIfNeeded() }
+                .frame(maxHeight: .infinity)
         case let .loaded(favorites) where favorites.isEmpty:
             VStack(spacing: 0) {
                 self.addSection
