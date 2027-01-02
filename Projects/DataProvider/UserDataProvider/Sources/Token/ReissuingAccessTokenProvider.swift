@@ -1,3 +1,5 @@
+import Combine
+
 import Network
 
 // MARK: - ReissuingAccessTokenProvider
@@ -17,11 +19,18 @@ public actor ReissuingAccessTokenProvider {
     private let tokenStore: any AuthTokenStore
     /// 진행 중인 재발급이다. 재발급하고 있지 않으면 `nil`이다.
     private var reissuing: Task<Result<String?, NetworkError>, Never>?
+    /// 토큰을 지웠을 때 알리는 곳이다.
+    private nonisolated(unsafe) let expirations = PassthroughSubject<Void, Never>()
 
     /// 재발급을 요청할 클라이언트와 토큰을 저장한 곳을 받는다.
     public init(client: APIClient, tokenStore: any AuthTokenStore) {
         self.client = client
         self.tokenStore = tokenStore
+    }
+
+    /// 서버가 재발급을 거절해 다시 로그인해야 할 때마다 내보낸다. 어느 스레드에서 나갈지 정해져 있지 않다.
+    nonisolated var expirationPublisher: AnyPublisher<Void, Never> {
+        self.expirations.eraseToAnyPublisher()
     }
 }
 
@@ -89,6 +98,7 @@ private extension ReissuingAccessTokenProvider {
             }
 
             try? self.tokenStore.delete()
+            self.expirations.send()
             return .success(nil)
         }
     }

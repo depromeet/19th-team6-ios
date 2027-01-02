@@ -8,10 +8,13 @@ public struct RemoteSignUpRepository: Sendable {
 
     /// 앱이 공유하는 인증 클라이언트다.
     private let client: APIClient
+    /// 가입을 마쳤다고 기록할 곳이다. 다음에 앱을 켜면 바로 홈을 열 수 있다.
+    private let completionRecord: SignUpCompletionRecord
 
-    /// 회원의 접근 토큰을 제공하는 클라이언트를 받는다.
-    public init(client: APIClient) {
+    /// 회원의 접근 토큰을 제공하는 클라이언트와, 로그인할 때와 같은 가입 기록을 받는다.
+    public init(client: APIClient, completionRecord: SignUpCompletionRecord) {
         self.client = client
+        self.completionRecord = completionRecord
     }
 }
 
@@ -35,7 +38,7 @@ extension RemoteSignUpRepository: SignUpRepository {
             }
         }
 
-        return try Self.registration(from: response)
+        return try self.completedRegistration(from: response)
     }
 
     /// 같은 계정에 저장된 회원 정보를 조회한다.
@@ -47,7 +50,7 @@ extension RemoteSignUpRepository: SignUpRepository {
             throw Self.failure(from: error)
         }
 
-        return try Self.registration(from: response)
+        return try self.completedRegistration(from: response)
     }
 }
 
@@ -55,12 +58,13 @@ extension RemoteSignUpRepository: SignUpRepository {
 
 private extension RemoteSignUpRepository {
 
-    /// 온보딩을 마친 회원의 정보만 가입 정보로 바꾼다.
-    static func registration(from response: MyInfoResponse) throws -> SignUpRegistration {
+    /// 온보딩을 마친 회원의 정보만 가입 정보로 바꾸고, 가입을 마쳤다고 기록한다.
+    func completedRegistration(from response: MyInfoResponse) throws -> SignUpRegistration {
         guard response.onboardingCompleted else {
             throw SignUpError.unavailable
         }
 
+        self.completionRecord.update(isCompleted: true)
         return response.toDomain()
     }
 

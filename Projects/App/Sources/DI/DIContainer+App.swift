@@ -256,7 +256,7 @@ extension DIContainer {
     /// 앱이 공유하는 저장소는 개발용 고정 토큰을 쓰므로, 방금 인증한 회원의 토큰을 받아 통로를 따로 만든다.
     func makeSignUpViewModel(accessTokenProvider: any AccessTokenProvider) -> SignUpViewModel {
         let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: accessTokenProvider)
-        let repository = RemoteSignUpRepository(client: client)
+        let repository = RemoteSignUpRepository(client: client, completionRecord: SignUpCompletionRecord())
         return SignUpViewModel(
             signUpUseCase: SignUpUseCaseImpl(repository: repository),
             fetchServiceDocumentUseCase: self.resolve((any FetchServiceDocumentUseCase).self)

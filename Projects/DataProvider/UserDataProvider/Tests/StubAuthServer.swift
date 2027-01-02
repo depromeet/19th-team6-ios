@@ -3,7 +3,7 @@ import Synchronization
 
 // MARK: - StubAuthServer
 
-/// 테스트에서 서버 대신 답한다. `validToken`을 붙인 요청만 받아들이고, 재발급에는 정해 둔 답을 준다.
+/// 테스트에서 서버 대신 답한다. `validToken`을 붙인 요청만 받아들이고, 재발급과 카카오 로그인에는 정해 둔 답을 준다.
 /// 테스트를 동시에 돌려도 섞이지 않게 서버마다 주소가 다르다.
 final class StubAuthServer: Sendable {
 
@@ -21,8 +21,8 @@ final class StubAuthServer: Sendable {
     /// 받은 요청의 경로를 받은 순서대로 담는다.
     private let receivedPaths = Mutex<[String]>([])
 
-    /// 받아들일 accessToken과 재발급 요청에 줄 답을 정한다.
-    init(validToken: String, reissueReply: Reply) {
+    /// 받아들일 accessToken과 로그인, 재발급 요청에 줄 답을 정한다. 테스트에서 부르지 않을 요청은 답을 생략한다.
+    init(validToken: String, loginReply: Reply = .failure(.badURL), reissueReply: Reply = .failure(.badURL)) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         self.session = URLSession(configuration: configuration)
@@ -30,8 +30,13 @@ final class StubAuthServer: Sendable {
         StubURLProtocol.register(host: self.baseURL.host() ?? "") { [weak self] request in
             let path = request.url?.path() ?? ""
             self?.receivedPaths.withLock { $0.append(path) }
-            if path == "/api/v1/auth/reissue" {
+            switch path {
+            case "/api/v1/auth/kakao":
+                return loginReply
+            case "/api/v1/auth/reissue":
                 return reissueReply
+            default:
+                break
             }
 
             let isValid = request.value(forHTTPHeaderField: "Authorization") == "Bearer \(validToken)"
