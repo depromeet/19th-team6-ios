@@ -322,7 +322,7 @@ private struct DraftInputRow: View {
             .accessibilityLabel(self.draft.category?.name ?? "카테고리 선택")
 
             ZStack {
-                TextField("내용을 입력해주세요", text: self.$contentText)
+                TextField("내용을 입력해 주세요", text: self.$contentText)
                     .typography(.body3, weight: .medium)
                     .foregroundStyle(.textIconPrimaryBk)
                     .focused(self.focusedField, equals: .content)

@@ -379,7 +379,7 @@ struct TooltipPage: View {
                 SpeechTooltip("43% 남음", color: .brand600)
                 SpeechTooltip("16% 남음", color: .bgWarning, textColor: .textIconPrimaryBk)
                 SpeechTooltip("12% 오버", color: .bgDanger)
-                SpeechTooltip("목표를 설정해주세요", color: .bgBk)
+                SpeechTooltip("목표를 설정해 주세요", color: .bgBk)
             }
         }
     }
