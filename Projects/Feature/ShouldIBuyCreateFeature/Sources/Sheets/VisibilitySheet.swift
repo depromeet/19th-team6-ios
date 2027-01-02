@@ -51,8 +51,7 @@ struct VisibilitySheet: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .layoutPriority(-1)
                 }
-                Toggle("커뮤니티에도 올리기", isOn: self.$selection.community)
-                    .tint(.brand500)
+                // TODO: 커뮤니티를 출시할 때 "커뮤니티에도 올리기" 토글을 다시 넣는다. MVP에서는 그룹에만 올린다.
             }
             .layoutPriority(-1)
             Button("선택하기") {
