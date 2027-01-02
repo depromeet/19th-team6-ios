@@ -13,6 +13,9 @@ struct ItemRow: View {
     /// 아이콘 옆 글자.
     let title: String
 
+    /// 화살표 앞에 보일 금액. 색은 쓰는 쪽이 정한다. 보일 금액이 없으면 `nil`이다.
+    var amount: Text?
+
     /// 오른쪽 화살표를 보일지. 누를 수 있는 줄만 보인다.
     var showsChevron = false
 
@@ -20,10 +23,16 @@ struct ItemRow: View {
         ItemRowLayout(title: self.title, bubbleColor: self.icon.backgroundColor) {
             IconView(self.icon, size: .s24)
         } trailing: {
-            if self.showsChevron {
-                IconView(.chevronRight, size: .s16)
-                    .foregroundStyle(.textIconTertiary)
+            HStack(spacing: .s4) {
+                self.amount
+                    .typography(.body3, weight: .semibold)
+
+                if self.showsChevron {
+                    IconView(.chevronRight, size: .s16)
+                        .foregroundStyle(.textIconTertiary)
+                }
             }
+            .fixedSize()
         }
     }
 }
