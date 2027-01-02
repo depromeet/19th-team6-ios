@@ -186,14 +186,11 @@ private extension AddTransactionView {
         Group {
             if draft.category != nil, hasTyped || self.viewModel.addedDrafts.isEmpty {
                 self.stepButton(draft)
-                    .padding(.vertical, .s16)
             } else if !self.viewModel.addedDrafts.isEmpty {
-                self.recordButtons
-                    .padding(.top, .s24)
-                    .padding(.bottom, .s8)
+                self.recordButton
             }
         }
-        .padding(.horizontal, .s16)
+        .padding(.s16)
     }
 
     /// 내용 단계면 "금액 입력하기", 금액 단계면 "추가하기".
@@ -219,19 +216,14 @@ private extension AddTransactionView {
         self.focusedField = self.viewModel.currentDraft.step
     }
 
-    /// "공유하지 않고 기록하기"와 "N개 공유하기".
-    var recordButtons: some View {
-        VStack(spacing: .s12) {
-            Button("공유하지 않고 기록하기") {
-                Task { await self.record() }
-            }
-            .buttonStyle(.dsText(.small))
-
-            // TODO: 그룹에 공유 시트가 생기면 연결하기
-            Button("\(self.viewModel.addedDrafts.count)개 공유하기") {}
-                .buttonStyle(.ds(.primary))
-                .disabled(true)
+    // TODO: 공유한 내역을 볼 수 있는 화면(채팅)이 생기면 "N개 공유하기"와 "공유하지 않고 기록하기"로 나누기.
+    // 지금은 공유해도 볼 곳이 없어서 기록만 한다.
+    /// 쌓아 둔 줄을 모두 기록하는 버튼. 예: "2개 기록하기".
+    var recordButton: some View {
+        Button("\(self.viewModel.addedDrafts.count)개 기록하기") {
+            Task { await self.record() }
         }
+        .buttonStyle(.ds(.primary))
     }
 
     /// 쌓아 둔 줄을 기록하고, 성공하면 토스트를 띄우고 닫는다.
