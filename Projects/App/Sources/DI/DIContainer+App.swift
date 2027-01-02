@@ -2,50 +2,59 @@ import Foundation
 
 import BudgetDataProvider
 import BudgetDomain
+import CategoryFeature
 import GroupDataProvider
 import GroupDomain
 import GroupHomeFeature
 import LedgerFeature
 import MoongChiNetwork
+import MyPageFeature
 import ShouldIBuyCreateFeature
 import ShouldIBuyDataProvider
 import ShouldIBuyDomain
 import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
+import UserDataProvider
+import UserDomain
 
 extension DIContainer {
 
-    /// 앱이 쓰는 의존성을 모두 등록한다.
-    func registerAppDependencies() {
-        self.registerRepositories()
+    /// 로그인한 회원이 쓰는 의존성을 모두 등록한다. `client`는 그 회원의 토큰을 붙여 보내는 통로다.
+    /// `loginRepository`는 로그인할 때 쓴 것을 넘긴다. 그래야 로그아웃할 때 같은 토큰을 지운다.
+    func registerAppDependencies(client: APIClient, loginRepository: any LoginRepository) {
+        self.register((any LoginRepository).self) { _ in loginRepository }
+        self.registerRepositories(client: client)
         self.registerUseCases()
         self.registerViewModels()
     }
 
-    /// 저장소를 등록한다. 앱 전체가 한 벌을 함께 쓴다.
-    private func registerRepositories() {
-        let client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: FixedAccessTokenProvider())
+    /// 저장소를 등록한다. 모든 탭이 한 벌을 함께 쓴다.
+    private func registerRepositories(client: APIClient) {
         let transactionRepository = PublishingTransactionRepository(
             dataSource: RemoteTransactionDataSource(client: client)
         )
         let categoryRepository = RemoteTransactionCategoryRepository(client: client)
+        let favoriteRepository = RemoteFavoriteTransactionRepository(client: client)
         let budgetRepository = RemoteBudgetRepository(client: client)
         let groupRepository = RemoteGroupRepository(client: client)
         let shouldIBuyRepository = PublishingShouldIBuyRepository(
             dataSource: RemoteShouldIBuyDataSource(client: client)
         )
         let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
+        let myProfileRepository = RemoteMyProfileRepository(client: client)
 
         self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any VoteCreationRepository).self) { _ in shouldIBuyRepository }
         self.register((any TransactionRepository).self) { _ in transactionRepository }
         self.register((any TransactionCategoryRepository).self) { _ in categoryRepository }
+        self.register((any FavoriteTransactionRepository).self) { _ in favoriteRepository }
         self.register((any BudgetRepository).self) { _ in budgetRepository }
         self.register((any GroupEntryRepository).self) { _ in groupRepository }
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
+        self.register((any MyProfileRepository).self) { _ in myProfileRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -105,6 +114,50 @@ extension DIContainer {
             )
         }
 
+        self.register((any AddTransactionCategoryUseCase).self) { container in
+            AddTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self)
+            )
+        }
+
+        self.register((any UpdateTransactionCategoryUseCase).self) { container in
+            UpdateTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self),
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any DeleteTransactionCategoryUseCase).self) { container in
+            DeleteTransactionCategoryUseCaseImpl(
+                categoryRepository: container.resolve((any TransactionCategoryRepository).self),
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
+        self.register((any FetchFavoriteTransactionsUseCase).self) { container in
+            FetchFavoriteTransactionsUseCaseImpl(
+                favoriteRepository: container.resolve((any FavoriteTransactionRepository).self)
+            )
+        }
+
+        self.register((any AddFavoriteTransactionUseCase).self) { container in
+            AddFavoriteTransactionUseCaseImpl(
+                favoriteRepository: container.resolve((any FavoriteTransactionRepository).self)
+            )
+        }
+
+        self.register((any UpdateFavoriteTransactionUseCase).self) { container in
+            UpdateFavoriteTransactionUseCaseImpl(
+                favoriteRepository: container.resolve((any FavoriteTransactionRepository).self)
+            )
+        }
+
+        self.register((any DeleteFavoriteTransactionUseCase).self) { container in
+            DeleteFavoriteTransactionUseCaseImpl(
+                favoriteRepository: container.resolve((any FavoriteTransactionRepository).self)
+            )
+        }
+
         self.register((any ObserveVotingSummariesUseCase).self) { container in
             ObserveVotingSummariesUseCaseImpl(
                 repository: container.resolve((any ShouldIBuyRepository).self),
@@ -148,6 +201,14 @@ extension DIContainer {
         self.register((any DeleteCommentUseCase).self) { container in
             DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
+
+        self.register((any FetchMyProfileUseCase).self) { container in
+            FetchMyProfileUseCaseImpl(repository: container.resolve((any MyProfileRepository).self))
+        }
+
+        self.register((any LogOutUseCase).self) { container in
+            LogOutUseCaseImpl(repository: container.resolve((any LoginRepository).self))
+        }
     }
 
     /// 화면 상태를 등록한다.
@@ -158,6 +219,13 @@ extension DIContainer {
                 loadMonthlyTransactionsUseCase: container.resolve((any LoadMonthlyTransactionsUseCase).self),
                 fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
                 saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
+            )
+        }
+
+        self.register(MyPageViewModel.self) { container in
+            MyPageViewModel(
+                fetchMyProfileUseCase: container.resolve((any FetchMyProfileUseCase).self),
+                logOutUseCase: container.resolve((any LogOutUseCase).self)
             )
         }
 
@@ -199,7 +267,71 @@ extension DIContainer {
         AddTransactionViewModel(
             recordDate: recordDate,
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
-            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
+        )
+    }
+
+    /// 내 카테고리 화면의 상태를 만든다. 열 때마다 목록을 새로 받도록 등록해 두지 않고 부를 때마다 만든다.
+    func makeCategoryListViewModel() -> CategoryListViewModel {
+        CategoryListViewModel(
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self),
+            makeAddCategoryViewModel: self.makeAddCategoryViewModel(type:),
+            makeEditCategoryViewModel: self.makeEditCategoryViewModel(category:)
+        )
+    }
+
+    /// 카테고리 추가 시트의 상태를 만든다.
+    private func makeAddCategoryViewModel(type: TransactionType) -> AddCategoryViewModel {
+        AddCategoryViewModel(
+            type: type,
+            addTransactionCategoryUseCase: self.resolve((any AddTransactionCategoryUseCase).self)
+        )
+    }
+
+    /// 카테고리 수정 시트의 상태를 만든다.
+    private func makeEditCategoryViewModel(category: TransactionCategory) -> EditCategoryViewModel {
+        EditCategoryViewModel(
+            category: category,
+            updateTransactionCategoryUseCase: self.resolve((any UpdateTransactionCategoryUseCase).self),
+            deleteTransactionCategoryUseCase: self.resolve((any DeleteTransactionCategoryUseCase).self)
+        )
+    }
+
+    /// 카테고리 선택 시트의 상태를 만든다. 처음 고르는 거면 `selectedCategory`는 `nil`이다.
+    private func makeSelectCategoryViewModel(selectedCategory: TransactionCategory?) -> SelectCategoryViewModel {
+        SelectCategoryViewModel(
+            selectedCategory: selectedCategory,
+            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self),
+            makeAddCategoryViewModel: self.makeAddCategoryViewModel(type:)
+        )
+    }
+
+    /// 내 즐겨찾기 화면의 상태를 만든다. 열 때마다 목록을 새로 받도록 등록해 두지 않고 부를 때마다 만든다.
+    func makeFavoriteListViewModel() -> FavoriteListViewModel {
+        FavoriteListViewModel(
+            fetchFavoriteTransactionsUseCase: self.resolve((any FetchFavoriteTransactionsUseCase).self),
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:),
+            makeAddFavoriteViewModel: self.makeAddFavoriteViewModel(category:),
+            makeEditFavoriteViewModel: self.makeEditFavoriteViewModel(favorite:)
+        )
+    }
+
+    /// 즐겨찾기 추가 시트의 상태를 만든다.
+    private func makeAddFavoriteViewModel(category: TransactionCategory) -> AddFavoriteViewModel {
+        AddFavoriteViewModel(
+            category: category,
+            addFavoriteTransactionUseCase: self.resolve((any AddFavoriteTransactionUseCase).self),
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
+        )
+    }
+
+    /// 즐겨찾기 수정 시트의 상태를 만든다.
+    private func makeEditFavoriteViewModel(favorite: FavoriteTransaction) -> EditFavoriteViewModel {
+        EditFavoriteViewModel(
+            favorite: favorite,
+            updateFavoriteTransactionUseCase: self.resolve((any UpdateFavoriteTransactionUseCase).self),
+            deleteFavoriteTransactionUseCase: self.resolve((any DeleteFavoriteTransactionUseCase).self),
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
         )
     }
 

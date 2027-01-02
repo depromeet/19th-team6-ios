@@ -98,10 +98,10 @@ public struct ShouldIBuyDetailView: View {
     /// 뒤로가기 버튼과 제목, 오른쪽의 더보기 버튼.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            self.navigationLeading
+        BackTitleToolbarItem(title: self.viewModel.post.screenTitle) {
+            self.viewModel.close()
         }
-        .dsGlassHidden()
+
         ToolbarItem(placement: .topBarTrailing) {
             self.moreButton
         }
@@ -115,19 +115,6 @@ public struct ShouldIBuyDetailView: View {
             IconButton(.more, accessibilityLabel: "더보기") {
                 self.viewModel.showPostMenu()
             }
-        }
-    }
-
-    /// 뒤로가기 버튼과 그 옆의 화면 제목.
-    private var navigationLeading: some View {
-        HStack(spacing: .s8) {
-            IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
-                self.viewModel.close()
-            }
-            Text(self.viewModel.post.screenTitle)
-                .typography(.body3, weight: .semibold)
-                .foregroundStyle(.textIconPrimaryBk)
-                .fixedSize()
         }
     }
 

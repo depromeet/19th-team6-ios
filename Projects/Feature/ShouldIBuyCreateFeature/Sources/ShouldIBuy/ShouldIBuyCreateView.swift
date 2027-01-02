@@ -29,38 +29,26 @@ public struct ShouldIBuyCreateView: View {
         self.onPublished = onPublished
     }
 
-    /// 상단 제목과 등록 버튼을 고정하고 영수증만 스크롤한다.
+    /// 등록 버튼을 아래에 고정하고 영수증만 스크롤한다. 전체 화면으로 띄우므로 내비게이션 바를 직접 갖는다.
     public var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: .s4) {
-                IconButton(.chevronLeft, accessibilityLabel: "뒤로") {
-                    self.editing = false
-                    guard self.viewModel.draft.hasDraft else {
-                        self.dismiss()
-                        return
-                    }
-
-                    self.showingDiscardDialog = true
-                }
-                Text("\(self.voteTitle) 작성하기").typography(.body2, weight: .semibold)
-                Spacer()
-            }.frame(height: Layout.header).background(.bgWt)
-            ScrollView {
-                self.receipt.padding(.s16).focused(self.$editing)
-            }.scrollDismissesKeyboard(.interactively)
-            Button(self.viewModel.isPublishing ? "올리는 중…" : "투표 올리기") {
-                Task {
-                    if await self.viewModel.publish() {
-                        self.onPublished()
-                        self.dismiss()
+        NavigationStack {
+            self.form
+                .background(.bgPrimary)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    BackTitleToolbarItem(
+                        title: "\(self.voteTitle) 작성하기",
+                        isBackDisabled: self.viewModel.isPublishing
+                    ) {
+                        self.close()
                     }
                 }
-            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish)
-                .padding(.horizontal, .s16).padding(.vertical, .s12)
+                .toolbarBackground(Color.bgWt, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         }
         .disabled(self.viewModel.isPublishing)
         .interactiveDismissDisabled(self.viewModel.isPublishing)
-        .background(.bgPrimary).foregroundStyle(.textIconPrimaryBk).tint(.brand500)
+        .foregroundStyle(.textIconPrimaryBk).tint(.brand500)
         .allowsHitTesting(!self.showingDiscardDialog)
         .accessibilityHidden(self.showingDiscardDialog)
         .overlay {
@@ -97,6 +85,24 @@ public struct ShouldIBuyCreateView: View {
             )
         ) {
             Button("확인") {}
+        }
+    }
+
+    /// 스크롤되는 영수증과 등록 버튼이다.
+    private var form: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                self.receipt.padding(.s16).focused(self.$editing)
+            }.scrollDismissesKeyboard(.interactively)
+            Button(self.viewModel.isPublishing ? "올리는 중…" : "투표 올리기") {
+                Task {
+                    if await self.viewModel.publish() {
+                        self.onPublished()
+                        self.dismiss()
+                    }
+                }
+            }.buttonStyle(.ds(.primary)).disabled(!self.viewModel.canPublish)
+                .padding(.horizontal, .s16).padding(.vertical, .s12)
         }
     }
 
@@ -144,6 +150,17 @@ public struct ShouldIBuyCreateView: View {
             self.editing = false
             return self.viewModel.makeLinkEditor(product)
         }
+    }
+
+    /// 작성 화면을 닫는다. 쓰던 내용이 있으면 버릴지 먼저 묻는다.
+    private func close() {
+        self.editing = false
+        guard self.viewModel.draft.hasDraft else {
+            self.dismiss()
+            return
+        }
+
+        self.showingDiscardDialog = true
     }
 
     /// 작성 화면과 이탈 안내에서 같은 이름을 쓴다.
@@ -225,14 +242,6 @@ private enum Constant {
 
     static let dimOpacity = 0.5
     static let danger = Color(red: 197 / 255, green: 49 / 255, blue: 61 / 255)
-}
-
-// MARK: - Layout
-
-/// 안전 영역 아래 헤더 크기다.
-private enum Layout {
-
-    static let header: CGFloat = 54
 }
 
 #if DEBUG

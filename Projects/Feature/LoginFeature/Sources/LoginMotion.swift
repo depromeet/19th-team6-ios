@@ -28,7 +28,7 @@ struct LoginMotion {
 
     /// 캐릭터별 출발 시각에 맞춰 이동과 회전, 확대를 동기화한다.
     func movement(after start: Double) -> CGFloat {
-        self.progress(start ... (start + Constant.travel), curve: Constant.move)
+        self.move(start ... (start + Constant.travel))
     }
 
     /// 말풍선이 커지는 첫 구간에만 투명도를 바꾼다.
@@ -45,6 +45,16 @@ struct LoginMotion {
             + (Constant.peak - Constant.initial) * self.progress(start ... peak, curve: Constant.pop)
             + (Constant.dip - Constant.peak) * self.progress(peak ... dip, curve: Constant.bounce)
             + (1 - Constant.dip) * self.progress(dip ... finish, curve: Constant.bounce)
+    }
+
+    /// 가입 완료에서도 로그인과 같은 이동 곡선을 사용한다.
+    func move(_ range: ClosedRange<Double>) -> Double {
+        self.progress(range, curve: Constant.move)
+    }
+
+    /// 가입 문구와 버튼에 로그인과 같은 감속 곡선을 사용한다.
+    func fade(_ range: ClosedRange<Double>) -> Double {
+        self.progress(range, curve: Constant.ease)
     }
 
     /// 구간 밖에서는 첫 값이나 끝 값을 유지한다.

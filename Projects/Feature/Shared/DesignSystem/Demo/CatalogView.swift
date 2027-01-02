@@ -57,8 +57,14 @@ enum CatalogItem: String, CaseIterable {
     /// 버튼 묶음.
     case button
 
+    /// 내비게이션 바의 뒤로 가기와 제목.
+    case toolbar
+
     /// 선택과 토글 묶음.
     case selection
+
+    /// 입력칸.
+    case inputField
 
     /// 원격 이미지와 프로필 이미지.
     case image
@@ -84,6 +90,9 @@ enum CatalogItem: String, CaseIterable {
     /// 카드 캐러셀.
     case cardCarousel
 
+    /// 스크롤 끝 흐림.
+    case scroll
+
     /// 알럿.
     case alert
 
@@ -96,7 +105,9 @@ enum CatalogItem: String, CaseIterable {
     /// Components 항목들.
     static let components: [CatalogItem] = [
         .button,
+        .toolbar,
         .selection,
+        .inputField,
         .image,
         .character,
         .vote,
@@ -105,6 +116,7 @@ enum CatalogItem: String, CaseIterable {
         .skeleton,
         .emptyState,
         .cardCarousel,
+        .scroll,
         .alert,
         .sheet
     ]
@@ -126,8 +138,12 @@ enum CatalogItem: String, CaseIterable {
             "글래스"
         case .button:
             "버튼"
+        case .toolbar:
+            "상단 바"
         case .selection:
             "선택과 토글"
+        case .inputField:
+            "입력칸"
         case .image:
             "이미지"
         case .character:
@@ -144,6 +160,8 @@ enum CatalogItem: String, CaseIterable {
             "빈 화면 안내"
         case .cardCarousel:
             "카드 캐러셀"
+        case .scroll:
+            "스크롤"
         case .alert:
             "알럿"
         case .sheet:
@@ -167,7 +185,9 @@ extension CatalogItem {
         case .motion: MotionPage()
         case .glass: GlassPage()
         case .button: ButtonPage()
+        case .toolbar: ToolbarPage()
         case .selection: SelectionPage()
+        case .inputField: InputFieldPage()
         case .image: ImagePage()
         case .character: CharacterPage()
         case .vote: VotePage()
@@ -176,6 +196,7 @@ extension CatalogItem {
         case .skeleton: SkeletonPage()
         case .emptyState: EmptyStatePage()
         case .cardCarousel: CardCarouselPage()
+        case .scroll: ScrollPage()
         case .alert: AlertPage()
         case .sheet: SheetPage()
         }

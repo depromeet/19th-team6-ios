@@ -26,7 +26,7 @@ struct ShouldIBuyCloseVoteDraft {
             products.enumerated().map { index, product in
                 Option(
                     outcome: .bought(product.id),
-                    title: "\(ShouldIBuyOptionTabs.letter(at: index)) 샀어요",
+                    title: "\(ProductLetter.text(at: index)) 샀어요",
                     symbol: .product(product.imageURLs.first)
                 )
             }

@@ -11,16 +11,11 @@ struct CreateChatView: View {
     /// 입력 정책과 생성 요청을 담당한다.
     let viewModel: CreateChatViewModel
 
-    @State private var editingName = ""
-
     /// 시스템 사진 선택기의 표시 여부다.
     @State private var showingPicker = false
 
     /// 새로 선택한 항목이다. 기본 이미지일 때는 nil이다.
     @State private var selection: PhotosPickerItem?
-
-    /// 이름 입력란의 테두리 색을 결정한다.
-    @FocusState private var focused: Bool
 
     /// 키보드 위에 만들기 버튼을 고정한다.
     var body: some View {
@@ -30,7 +25,11 @@ struct CreateChatView: View {
                 Text("채팅방 이름")
                     .typography(.caption1)
                     .foregroundStyle(Color.textIconSecondary)
-                self.nameField
+                InputTextField(
+                    "예) 우리의 절약방",
+                    text: Binding(get: { self.viewModel.name }, set: { self.viewModel.edit(name: $0) }),
+                    limit: ChatEntryPolicy.nameLimit
+                )
             }
             .padding(.top, .s32)
             .padding(.top, .s4)
@@ -51,37 +50,6 @@ struct CreateChatView: View {
             }
         }
         .padding(.horizontal, .s16)
-    }
-
-    /// 입력한 이름과 남은 분량을 확인할 수 있다.
-    private var nameField: some View {
-        HStack {
-            TextField(
-                "예) 우리의 절약방",
-                text: self.$editingName,
-                prompt: Text("예) 우리의 절약방").foregroundColor(.textIconTertiary)
-            )
-            .typography(.body3)
-            .tint(Color.brand500)
-            .onChange(of: self.viewModel.name, initial: true) { _, name in
-                self.editingName = name
-            }
-            .onChange(of: self.editingName) { _, value in
-                self.viewModel.edit(name: value)
-                if self.viewModel.name != value { self.editingName = self.viewModel.name }
-            }
-            .focused(self.$focused)
-            Text("\(self.viewModel.name.count)/\(ChatEntryPolicy.nameLimit)")
-                .typography(.caption2)
-                .foregroundStyle(Color.textIconTertiary)
-        }
-        .padding(.horizontal, .s16)
-        .frame(height: Layout.fieldHeight)
-        .background(Color.bgWt, in: RoundedRectangle(cornerRadius: .r8))
-        .overlay {
-            RoundedRectangle(cornerRadius: .r8)
-                .strokeBorder(self.focused ? Color.brand500 : Color.borderDefault)
-        }
     }
 
     /// 선택한 사진이 없으면 디자인 시스템의 캐릭터를 보여 준다.
@@ -152,10 +120,9 @@ struct CreateChatView: View {
 
 // MARK: - Layout
 
-/// 그룹 사진과 입력란의 크기다.
+/// 그룹 사진의 크기다.
 private enum Layout {
 
-    static let fieldHeight: CGFloat = 56
     static let diameter: CGFloat = 80
     static let characterWidth: CGFloat = 52
     static let badge: CGFloat = 28

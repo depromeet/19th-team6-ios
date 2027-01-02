@@ -5,7 +5,7 @@ import TransactionDomain
 
 // MARK: - RemoteTransactionCategoryRepository
 
-/// 서버 API로 카테고리 목록을 가져오는 구현.
+/// 서버 API로 카테고리를 가져오고 저장하는 구현.
 public struct RemoteTransactionCategoryRepository: Sendable {
 
     /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 Repository가 같이 쓴다.
@@ -27,13 +27,17 @@ extension RemoteTransactionCategoryRepository: TransactionCategoryRepository {
         return response.expense.map { $0.toDomain(type: .expense) } + response.income.map { $0.toDomain(type: .income) }
     }
 
-    public func add(_: TransactionCategory) async throws {
-        // TODO: 카테고리 추가 화면을 서버에 연결할 때 `POST /api/v1/categories`로 구현한다.
-        throw TransactionRemoteError.notImplemented
+    public func add(_ category: TransactionCategorySubmission) async throws {
+        let endpoint = CategoryAPI.addCategory(CategoryCreateRequest(category))
+        let _: CategoryResponse = try await self.client.send(endpoint)
     }
 
-    public func delete(id _: TransactionCategory.ID) async throws {
-        // TODO: 카테고리 삭제를 서버에 연결할 때 `DELETE /api/v1/categories/{id}`로 구현한다.
-        throw TransactionRemoteError.notImplemented
+    public func update(_ category: TransactionCategory) async throws {
+        let endpoint = CategoryAPI.updateCategory(id: category.id, CategoryUpdateRequest(category))
+        let _: CategoryResponse = try await self.client.send(endpoint)
+    }
+
+    public func delete(id: TransactionCategory.ID) async throws {
+        let _: EmptyResponse = try await self.client.send(CategoryAPI.deleteCategory(id: id))
     }
 }

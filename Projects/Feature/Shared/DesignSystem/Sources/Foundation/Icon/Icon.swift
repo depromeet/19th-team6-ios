@@ -42,6 +42,9 @@ public enum Icon: String, CaseIterable, Sendable {
     /// 더보기.
     case more = "ui_more"
 
+    /// 작은 점 세 개. 아직 고르지 않은 항목의 동그라미 안에 둔다.
+    case moreCircle = "ui_more_circle"
+
     /// 사람.
     case person = "ui_person"
 
@@ -309,5 +312,10 @@ public extension CategoryIcon {
     /// 예: `food` → `.food`(`cat_food`)
     init(iconKey: String?) {
         self = iconKey.flatMap { CategoryIcon(rawValue: "cat_\($0)") } ?? .etc
+    }
+
+    /// 서버에 보낼 아이콘 키. 예: `.food` → `food`
+    var iconKey: String {
+        String(self.rawValue.dropFirst("cat_".count))
     }
 }

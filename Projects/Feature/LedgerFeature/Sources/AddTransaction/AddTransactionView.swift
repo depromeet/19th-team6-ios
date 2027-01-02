@@ -1,5 +1,6 @@
 import SwiftUI
 
+import CategoryFeature
 import DesignSystem
 import FeatureUtils
 import FoundationExtension
@@ -70,10 +71,6 @@ public struct AddTransactionView: View {
         .toolbar {
             self.toolbarContent
         }
-        // 하나는 꼭 입력하는 화면이라, 들어오면 첫 단계인 카테고리 선택부터 연다.
-        .task {
-            self.showCategorySheet()
-        }
         .sheet(item: self.$presentedSheet, onDismiss: self.focusAfterSheet, content: self.sheetContent)
         .dsAlert(
             isPresented: self.$isShowingDiscardConfirmation,
@@ -99,20 +96,12 @@ private extension AddTransactionView {
     /// 뒤로 가기, 기록할 날짜, 날짜 수정 버튼.
     @ToolbarContentBuilder
     var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: .s4) {
-                IconButton(.chevronLeft, accessibilityLabel: "뒤로 가기") {
-                    self.close()
-                }
-                .disabled(self.viewModel.isRecording)
-
-                Text(LedgerDateFormat.day(self.viewModel.recordDate))
-                    .typography(.body2, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .fixedSize()
-            }
+        BackTitleToolbarItem(
+            title: LedgerDateFormat.day(self.viewModel.recordDate),
+            isBackDisabled: self.viewModel.isRecording
+        ) {
+            self.close()
         }
-        .dsGlassHidden()
 
         ToolbarItem(placement: .topBarTrailing) {
             Button {
@@ -149,7 +138,7 @@ private extension AddTransactionView {
                 viewModel: self.viewModel,
                 focusedField: self.$focusedField,
                 onContentSubmit: self.proceedToAmount,
-                onCategoryTap: self.showCategorySheet
+                onCategoryTap: { self.presentedSheet = .category }
             )
             // 줄을 쌓고 새 입력 줄이 되면 칸에 남은 글자도 비운다.
             .id(self.viewModel.currentDraft.id)
@@ -194,14 +183,11 @@ private extension AddTransactionView {
         Group {
             if draft.category != nil, hasTyped || self.viewModel.addedDrafts.isEmpty {
                 self.stepButton(draft)
-                    .padding(.vertical, .s16)
             } else if !self.viewModel.addedDrafts.isEmpty {
-                self.recordButtons
-                    .padding(.top, .s24)
-                    .padding(.bottom, .s8)
+                self.recordButton
             }
         }
-        .padding(.horizontal, .s16)
+        .padding(.s16)
     }
 
     /// 내용 단계면 "금액 입력하기", 금액 단계면 "추가하기".
@@ -227,19 +213,14 @@ private extension AddTransactionView {
         self.focusedField = self.viewModel.currentDraft.step
     }
 
-    /// "공유하지 않고 기록하기"와 "N개 공유하기".
-    var recordButtons: some View {
-        VStack(spacing: .s12) {
-            Button("공유하지 않고 기록하기") {
-                Task { await self.record() }
-            }
-            .buttonStyle(.dsText(.small))
-
-            // TODO: 그룹에 공유 시트가 생기면 연결하기
-            Button("\(self.viewModel.addedDrafts.count)개 공유하기") {}
-                .buttonStyle(.ds(.primary))
-                .disabled(true)
+    // TODO: 공유한 내역을 볼 수 있는 화면(채팅)이 생기면 "N개 공유하기"와 "공유하지 않고 기록하기"로 나누기.
+    // 지금은 공유해도 볼 곳이 없어서 기록만 한다.
+    /// 쌓아 둔 줄을 모두 기록하는 버튼. 예: "2개 기록하기".
+    var recordButton: some View {
+        Button("\(self.viewModel.addedDrafts.count)개 기록하기") {
+            Task { await self.record() }
         }
+        .buttonStyle(.ds(.primary))
     }
 
     /// 쌓아 둔 줄을 기록하고, 성공하면 토스트를 띄우고 닫는다.
@@ -267,13 +248,12 @@ private extension AddTransactionView {
     func sheetContent(_ sheet: Sheet) -> some View {
         switch sheet {
         case .category:
-            CategorySheet(
-                loadState: self.viewModel.categoriesLoadState,
-                selectedCategory: self.viewModel.currentDraft.category,
-                isChangeMode: self.viewModel.currentDraft.step == .amount,
-                onRetry: { Task { await self.viewModel.loadIfNeeded() } },
-                onSelect: self.viewModel.selectCategory
-            )
+            SelectCategorySheet(
+                viewModel: self.viewModel.makeSelectCategoryViewModel(self.viewModel.currentDraft.category)
+            ) { category in
+                self.viewModel.selectCategory(category)
+                self.presentedSheet = nil
+            }
         case .date:
             DateWheelSheet(
                 selectedDate: self.viewModel.recordDate,
@@ -281,12 +261,6 @@ private extension AddTransactionView {
                 onSelect: self.viewModel.selectDate
             )
         }
-    }
-
-    /// 카테고리 시트를 띄운다. 카테고리를 불러오지 못했으면 여기서 다시 불러온다.
-    func showCategorySheet() {
-        self.presentedSheet = .category
-        Task { await self.viewModel.loadIfNeeded() }
     }
 
     /// 시트가 닫힌 뒤 입력 줄의 단계에 맞는 칸에 키보드를 올린다. 카테고리가 없으면 올리지 않는다.
@@ -320,22 +294,23 @@ private struct DraftInputRow: View {
     /// 내용 칸에 보이는 글자. 입력할 때마다 받아들인 내용으로 다시 쓴다. 받지 않은 글자가 칸에 남지 않게 한다.
     @State private var contentText = ""
 
+    /// 토스트를 띄운다.
+    @Environment(\.showToast) private var showToast
+
     /// 입력 중인 줄.
     private var draft: TransactionDraft { self.viewModel.currentDraft }
 
     var body: some View {
         HStack(spacing: self.draft.category == nil ? .s8 : .s12) {
             Button(action: self.onCategoryTap) {
-                self.categoryIcon
-                    .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                    .background(Circle().fill(.bgPrimary))
+                CategoryIconBubble(self.draft.category.map { CategoryIcon(iconKey: $0.iconKey) })
                     .contentShape(Circle())
             }
             .buttonStyle(.dsPlain)
             .accessibilityLabel(self.draft.category?.name ?? "카테고리 선택")
 
             ZStack {
-                TextField("내용을 입력해주세요", text: self.$contentText)
+                TextField("내용을 입력해 주세요", text: self.$contentText)
                     .typography(.body3, weight: .medium)
                     .foregroundStyle(.textIconPrimaryBk)
                     .focused(self.focusedField, equals: .content)
@@ -361,18 +336,6 @@ private struct DraftInputRow: View {
         .tint(.brand500)
     }
 
-    /// 고른 카테고리 아이콘. 고르기 전엔 회색 더보기 아이콘이다.
-    @ViewBuilder
-    private var categoryIcon: some View {
-        if let category = self.draft.category {
-            IconView(CategoryIcon(iconKey: category.iconKey), size: .s24)
-        } else {
-            IconView(.more, size: .s24)
-                .rotationEffect(.degrees(90))
-                .foregroundStyle(.textIconTertiary)
-        }
-    }
-
     /// 금액 칸. 내용 단계에선 회색 "0원"만 보인다.
     @ViewBuilder
     private var amountField: some View {
@@ -385,11 +348,20 @@ private struct DraftInputRow: View {
             HStack(spacing: .s2) {
                 HStack(spacing: 0) {
                     Text(self.draft.type.amountSign)
-                    AmountTextField(amount: Binding(
-                        get: { self.draft.amount },
-                        set: { self.viewModel.updateAmount($0) }
-                    ))
+                    AmountTextField(
+                        amount: Binding(
+                            get: { self.draft.amount },
+                            set: { self.viewModel.updateAmount($0) }
+                        ),
+                        maximumAmount: LedgerPolicy.maximumAmount
+                    )
                     .focused(self.focusedField, equals: .amount)
+                    // TODO: 이 줄의 최대 금액 안내 디자인이 나오면 토스트를 그걸로 바꾸기
+                    .onChange(of: self.draft.hasReachedMaximumAmount) { _, hasReached in
+                        if hasReached {
+                            self.showToast(LedgerPolicy.maximumAmountMessage)
+                        }
+                    }
                 }
                 .fixedSize()
 
@@ -417,9 +389,7 @@ private struct AddedDraftRow: View {
 
     var body: some View {
         HStack(spacing: .s12) {
-            IconView(CategoryIcon(iconKey: self.draft.category?.iconKey), size: .s24)
-                .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(Circle().fill(.bgPrimary))
+            CategoryIconBubble(self.draft.category.map { CategoryIcon(iconKey: $0.iconKey) })
 
             Text(self.draft.trimmedContent)
                 .typography(.body3, weight: .medium)
@@ -434,7 +404,7 @@ private struct AddedDraftRow: View {
             Button(action: self.onRemove) {
                 IconView(.close, size: .s16)
                     .foregroundStyle(.textIconTertiary)
-                    .frame(width: Layout.removeButtonWidth, height: Layout.iconBubbleSize)
+                    .frame(width: Layout.removeButtonWidth, height: Layout.removeButtonHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.dsPlain)
@@ -448,6 +418,6 @@ private struct AddedDraftRow: View {
 /// 내역추가 화면의 Figma 값.
 private enum Layout {
 
-    static let iconBubbleSize: CGFloat = 40
     static let removeButtonWidth: CGFloat = 24
+    static let removeButtonHeight: CGFloat = 40
 }

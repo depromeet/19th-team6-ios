@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-import FeatureUtils
+import CategoryFeature
 import FoundationExtension
 import TransactionDomain
 
@@ -15,9 +15,6 @@ public final class AddTransactionViewModel {
     /// 기록할 날짜(0시). 처음엔 화면을 띄운 쪽이 정하고, 날짜 선택 시트에서 바꾼다.
     private(set) var recordDate: Date
 
-    /// 고를 수 있는 카테고리를 어디까지 불러왔는지. 아직 조회한 적 없으면 `nil`이다.
-    private(set) var categoriesLoadState: LoadState<[TransactionCategory]>?
-
     /// 맨 위에서 입력 중인 줄.
     private(set) var currentDraft = TransactionDraft()
 
@@ -30,43 +27,18 @@ public final class AddTransactionViewModel {
     /// 쌓아 둔 줄을 저장하는 곳.
     @ObservationIgnored private let addTransactionsUseCase: any AddTransactionsUseCase
 
-    /// 카테고리 목록을 가져오는 곳.
-    @ObservationIgnored private let fetchTransactionCategoriesUseCase: any FetchTransactionCategoriesUseCase
+    /// 카테고리 선택 시트의 상태를 만든다. 이미 고른 카테고리를 받고, 처음 고르는 거면 `nil`을 받는다.
+    @ObservationIgnored let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel
 
     /// 내역추가 상태를 만든다. `recordDate`는 처음 기록할 날짜이고, 고를 수 있는 날이어야 한다.
     public init(
         recordDate: Date,
         addTransactionsUseCase: any AddTransactionsUseCase,
-        fetchTransactionCategoriesUseCase: any FetchTransactionCategoriesUseCase
+        makeSelectCategoryViewModel: @escaping (TransactionCategory?) -> SelectCategoryViewModel
     ) {
         self.recordDate = Calendar.gregorian.startOfDay(for: recordDate)
         self.addTransactionsUseCase = addTransactionsUseCase
-        self.fetchTransactionCategoriesUseCase = fetchTransactionCategoriesUseCase
-    }
-}
-
-// MARK: - 불러오기
-
-extension AddTransactionViewModel {
-
-    /// 카테고리를 아직 못 불러왔고 불러오는 중도 아니면 불러온다.
-    /// 화면이 나타날 때와 카테고리 시트를 열 때, "다시 시도"를 누를 때 뷰가 부른다.
-    func loadIfNeeded() async {
-        switch self.categoriesLoadState {
-        case .loading, .loaded:
-            return
-        case .failed, nil:
-            break
-        }
-
-        self.categoriesLoadState = .loading
-
-        do {
-            let categories = try await self.fetchTransactionCategoriesUseCase.execute()
-            self.categoriesLoadState?.receive(categories)
-        } catch {
-            self.categoriesLoadState?.fail()
-        }
+        self.makeSelectCategoryViewModel = makeSelectCategoryViewModel
     }
 }
 

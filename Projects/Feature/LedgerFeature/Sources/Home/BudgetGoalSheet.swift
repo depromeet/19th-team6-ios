@@ -41,7 +41,16 @@ struct BudgetGoalSheet: View {
     var body: some View {
         LedgerSheet(title: "이달 목표 설정") {
             VStack(spacing: .s12) {
-                self.amountField
+                VStack(alignment: .leading, spacing: .s8) {
+                    self.amountField
+
+                    if self.hasReachedMaximumAmount {
+                        Text(LedgerPolicy.maximumAmountMessage)
+                            .typography(.caption2, weight: .medium)
+                            .foregroundStyle(.textIconDanger)
+                    }
+                }
+
                 self.calculation
                 self.notice
             }
@@ -52,13 +61,17 @@ struct BudgetGoalSheet: View {
             .buttonStyle(.ds(.primary))
             .disabled(self.amount == 0 || self.isSaving)
         }
-        .environment(\.showToast, self.showToast)
         .toastStack(self.$toasts)
     }
 
     /// 입력한 금액으로 만든 목표. 하루 목표를 보여 주고 저장할 때 쓴다.
     private var budget: MonthlyBudget {
         MonthlyBudget(month: self.month, amount: self.amount)
+    }
+
+    /// 금액이 최댓값에 닿았는지. 더 큰 금액은 입력할 수 없다고 안내할 때 쓴다.
+    private var hasReachedMaximumAmount: Bool {
+        self.amount >= LedgerPolicy.maximumAmount
     }
 
     /// 시트 위에 토스트를 띄우는 함수. 시트 안의 금액 칸도 `@Environment(\.showToast)`로 꺼내 쓴다.
@@ -71,7 +84,7 @@ struct BudgetGoalSheet: View {
     /// 금액 칸. 칸 어디를 눌러도 키보드가 올라온다.
     private var amountField: some View {
         HStack(spacing: .s2) {
-            AmountTextField(amount: self.$amount)
+            AmountTextField(amount: self.$amount, maximumAmount: LedgerPolicy.maximumAmount)
                 .typography(.body3, weight: .semibold)
                 .focused(self.$isAmountFocused)
                 .accessibilityLabel("이달 목표 금액")
@@ -80,15 +93,15 @@ struct BudgetGoalSheet: View {
                 .typography(.body2, weight: .medium)
         }
         .foregroundStyle(.textIconPrimaryBk)
-        .tint(.brand500)
-        .padding(.horizontal, .s12)
-        .padding(.vertical, .s16)
-        .overlay {
-            RoundedRectangle(cornerRadius: .r8)
-                .strokeBorder(self.isAmountFocused ? Color.brand500 : Color.borderDefault, lineWidth: 1)
+        .inputFieldStyle(
+            isFocused: self.isAmountFocused,
+            showsClearButton: self.amount != 0,
+            isInvalid: self.hasReachedMaximumAmount
+        ) {
+            self.isAmountFocused = true
+        } onClear: {
+            self.amount = 0
         }
-        .contentShape(Rectangle())
-        .onTapGesture { self.isAmountFocused = true }
     }
 
     /// 이달 목표 ÷ 그 달 일수 = 하루 목표.
@@ -151,7 +164,7 @@ struct BudgetGoalSheet: View {
             try await self.onSave(self.budget)
             self.dismiss()
         } catch {
-            self.showToast("목표를 저장하지 못했어요. 다시 시도해주세요", kind: .failure)
+            self.showToast("목표를 저장하지 못했어요. 다시 시도해 주세요", kind: .failure)
         }
     }
 }

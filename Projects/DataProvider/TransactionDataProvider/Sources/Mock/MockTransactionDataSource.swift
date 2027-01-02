@@ -78,7 +78,7 @@ public actor MockTransactionDataSource {
         return result
     }
 
-    /// `categoryID` 카테고리의 내역을 모두 `newCategory`로 옮긴다. 카테고리를 지울 때 쓴다.
+    /// `categoryID` 카테고리의 내역을 모두 `newCategory`로 옮긴다. 카테고리를 지우거나, 같은 ID의 새 값으로 고칠 때 쓴다.
     func moveTransactions(from categoryID: TransactionCategory.ID, to newCategory: TransactionCategory) {
         self.transactions = self.transactions.map { transaction in
             guard transaction.category.id == categoryID else {

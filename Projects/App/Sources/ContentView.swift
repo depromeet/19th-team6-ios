@@ -3,12 +3,14 @@ import SwiftUI
 import DesignSystem
 import GroupHomeFeature
 import LedgerFeature
+import MoongChiNetwork
 import MyPageFeature
 import ShouldIBuyCreateFeature
+import UserDataProvider
 
 // MARK: - ContentView
 
-/// 앱의 루트 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
+/// 로그인한 회원이 보는 탭 화면. 탭을 나누고 받은 화면 상태로 기능 화면을 그린다.
 struct ContentView: View {
 
     /// 지금 보이는 탭.
@@ -31,11 +33,23 @@ struct ContentView: View {
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
 
+    /// 마이 홈 상태.
+    let myPageViewModel: MyPageViewModel
+
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
 
+    /// 내 카테고리 화면의 상태를 만든다.
+    let makeCategoryListViewModel: () -> CategoryListViewModel
+
+    /// 내 즐겨찾기 화면의 상태를 만든다.
+    let makeFavoriteListViewModel: () -> FavoriteListViewModel
+
     /// 새 글마다 별도 작성 상태를 만든다.
     let makeComposer: (Bool) -> ShouldIBuyViewModel
+
+    /// 로그아웃을 마쳤을 때 할 일.
+    let onLogOut: () -> Void
 
     var body: some View {
         TabView(selection: self.$selectedTab) {
@@ -60,7 +74,12 @@ struct ContentView: View {
             }
 
             Tab(value: AppTab.my) {
-                MyPageView()
+                MyPageView(
+                    viewModel: self.myPageViewModel,
+                    makeCategoryListViewModel: self.makeCategoryListViewModel,
+                    makeFavoriteListViewModel: self.makeFavoriteListViewModel,
+                    onLogOut: self.onLogOut
+                )
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
             }
@@ -274,13 +293,20 @@ private enum Layout {
 }
 
 #Preview {
-    let container = DIContainer()
-    container.registerAppDependencies()
+    // 로그인하지 않은 통로라 서버 데이터는 보이지 않는다.
+    let home = HomeDependencies(
+        client: APIClient(baseURL: AppServer.baseURL),
+        loginRepository: MockLoginRepository()
+    )
 
     return ContentView(
-        ledgerHomeViewModel: container.resolve(LedgerHomeViewModel.self),
-        groupHomeViewModel: container.resolve(GroupHomeViewModel.self),
-        makeAddTransactionViewModel: { container.makeAddTransactionViewModel(recordDate: $0) },
-        makeComposer: container.makeComposer(comparison:)
+        ledgerHomeViewModel: home.ledgerHomeViewModel,
+        groupHomeViewModel: home.groupHomeViewModel,
+        myPageViewModel: home.myPageViewModel,
+        makeAddTransactionViewModel: home.makeAddTransactionViewModel,
+        makeCategoryListViewModel: home.makeCategoryListViewModel,
+        makeFavoriteListViewModel: home.makeFavoriteListViewModel,
+        makeComposer: home.makeComposer,
+        onLogOut: {}
     )
 }

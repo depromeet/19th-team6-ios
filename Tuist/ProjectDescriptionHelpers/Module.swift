@@ -26,10 +26,10 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
-    /// 사용자 프로필의 모델.
+    /// 사용자 프로필과 로그인, 회원가입, 약관 문서의 모델과 규약.
     case userDomain = "UserDomain"
 
-    /// 스플래시와 로그인 화면을 담는 기능 모듈.
+    /// 스플래시, 로그인, 회원가입 화면을 담는 기능 모듈.
     case loginFeature = "LoginFeature"
 
     /// 그룹 홈 화면을 담는 기능 모듈.
@@ -40,6 +40,9 @@ public enum Module: String {
     /// 살까말까 상세 화면을 담는 기능 모듈.
     case shouldIBuyFeature = "ShouldIBuyFeature"
 
+    /// 여러 기능이 띄우는 카테고리 시트(추가와 수정 등)를 담는 기능 모듈.
+    case categoryFeature = "CategoryFeature"
+
     /// 마이 탭 화면을 담는 기능 모듈.
     case myPageFeature = "MyPageFeature"
 
@@ -48,6 +51,12 @@ public enum Module: String {
 
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
+
+    /// UserDomain의 로그인과 회원, 약관 문서 저장소를 구현한다.
+    case userDataProvider = "UserDataProvider"
+
+    /// UserDomain의 소셜 인증 규약의 구현. 카카오 SDK처럼 로그인에만 쓰는 외부 라이브러리는 이 모듈만 안다.
+    case socialAuthProvider = "SocialAuthProvider"
 
     /// 여러 DataProvider가 같이 쓰는, 우리 서버의 값 형식과 앱 값 사이의 변환(날짜 문자열 등).
     /// 도메인 모델은 모른다. 서버 응답을 도메인 모델로 바꾸는 일은 각 DataProvider가 맡는다.
@@ -70,9 +79,11 @@ public enum Module: String {
         switch self {
         case .transactionDomain, .budgetDomain, .groupDomain, .shouldIBuyDomain, .userDomain:
             "Domain"
-        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature, .myPageFeature:
+        case .loginFeature, .ledgerFeature, .groupHomeFeature, .shouldIBuyCreateFeature, .shouldIBuyFeature, .categoryFeature,
+             .myPageFeature:
             "Feature"
-        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider:
+        case .transactionDataProvider, .budgetDataProvider, .shouldIBuyDataProvider, .groupDataProvider,
+             .userDataProvider, .socialAuthProvider:
             "DataProvider"
         case .designSystem, .featureUtils:
             "Feature/Shared"

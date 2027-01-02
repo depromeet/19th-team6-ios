@@ -78,6 +78,8 @@ public struct SegmentedControl<Value: Hashable & Sendable>: View {
         .padding(.s4)
         .frame(maxWidth: self.size == .large ? .infinity : nil)
         .background(Capsule().fill(self.trackColor))
+        // 컨트롤이 통째로 움직일 때 선택 표시와 글자가 따로 늦게 따라오지 않게 한다.
+        .geometryGroup()
     }
 
     /// 컨트롤 배경색.

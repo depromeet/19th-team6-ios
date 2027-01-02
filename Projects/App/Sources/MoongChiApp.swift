@@ -1,43 +1,28 @@
 import SwiftUI
 
-import GroupHomeFeature
-import LedgerFeature
-import ShouldIBuyCreateFeature
+import SocialAuthProvider
 
 @main
 struct MoongChiApp: App {
 
-    /// 작성할 때마다 빈 화면 상태를 만든다.
-    private let makeComposer: (Bool) -> ShouldIBuyViewModel
+    /// 로그인에 필요한 의존성. 앱이 하나만 만든다.
+    private let loginDependencies: LoginDependencies
 
-    /// 가계부 홈 상태.
-    @State private var ledgerHomeViewModel: LedgerHomeViewModel
+    /// 첫 화면을 정하는 상태.
+    @State private var rootViewModel: RootViewModel
 
-    /// 그룹 홈 상태.
-    @State private var groupHomeViewModel: GroupHomeViewModel
-
-    /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
-    private let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
-
-    /// 의존성을 등록하고 첫 화면 상태를 꺼낸다.
+    /// 로그인 의존성을 만들고 첫 화면 상태를 꺼낸다.
     init() {
-        let container = DIContainer()
-        container.registerAppDependencies()
-        self.makeComposer = container.makeComposer(comparison:)
-
-        self._ledgerHomeViewModel = State(initialValue: container.resolve(LedgerHomeViewModel.self))
-        self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
-        self.makeAddTransactionViewModel = { container.makeAddTransactionViewModel(recordDate: $0) }
+        let loginDependencies = LoginDependencies()
+        self.loginDependencies = loginDependencies
+        self._rootViewModel = State(initialValue: loginDependencies.makeRootViewModel())
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(
-                ledgerHomeViewModel: self.ledgerHomeViewModel,
-                groupHomeViewModel: self.groupHomeViewModel,
-                makeAddTransactionViewModel: self.makeAddTransactionViewModel,
-                makeComposer: self.makeComposer
-            )
+            // 카카오톡에서 로그인하고 돌아올 때 주소를 받는다.
+            RootView(viewModel: self.rootViewModel)
+                .onOpenURL { self.loginDependencies.kakaoAuthenticator.handleOpenURL($0) }
         }
     }
 }

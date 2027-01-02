@@ -2,7 +2,7 @@ import SwiftUI
 
 public extension View {
 
-    /// 붙인 뷰 바닥(안전 영역에서 12pt 위)에 토스트를 쌓아 그린다.
+    /// 붙인 뷰 하단에서 지정한 간격만큼 위에 토스트를 쌓는다. 기본 간격은 12pt다.
     /// 새 토스트는 맨 위에 붙고, 토스트마다 따로 사라지며, 사라진 자리는 위 토스트들이 내려와 메운다.
     /// 다 보여 준 토스트는 `items`에서 뺀다. 같은 목록은 한 곳에만 붙인다. 여러 화면에 붙이면 가려진 화면의 토스트가 멈춰 있다가 그 화면을 열 때 다시 보인다.
     ///
@@ -12,8 +12,8 @@ public extension View {
     /// NavigationStack { LedgerHomeView() }
     ///     .toastStack(self.$toasts)
     /// ```
-    func toastStack(_ items: Binding<[ToastItem]>) -> some View {
-        modifier(ToastStackModifier(items: items))
+    func toastStack(_ items: Binding<[ToastItem]>, bottomSpacing: Space = .s12) -> some View {
+        modifier(ToastStackModifier(items: items, bottomSpacing: bottomSpacing))
     }
 }
 
@@ -24,6 +24,9 @@ struct ToastStackModifier: ViewModifier {
 
     /// 그릴 토스트 목록. 먼저 들어온 것이 앞에 있다.
     @Binding var items: [ToastItem]
+
+    /// 기준 뷰의 하단과 가장 아래 토스트 사이의 간격이다.
+    let bottomSpacing: Space
 
     /// 시스템 "동작 줄이기" 설정.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,8 +42,9 @@ struct ToastStackModifier: ViewModifier {
                         }
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, .s20)
-                .padding(.bottom, .s12)
+                .padding(.bottom, self.bottomSpacing)
                 .allowsHitTesting(false)
             }
     }

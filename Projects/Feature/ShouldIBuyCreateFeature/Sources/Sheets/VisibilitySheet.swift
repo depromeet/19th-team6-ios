@@ -35,10 +35,12 @@ struct VisibilitySheet: View {
 
     /// 칩이 늘면 위로 확장하고 화면을 넘을 때만 목록을 스크롤한다.
     var body: some View {
-        VStack(spacing: .s20) {
+        VStack(spacing: .s24) {
             SheetHeader(title: "공개범위 선택") { self.dismiss() }
             VStack(spacing: .s24) {
-                if !self.groups.isEmpty {
+                if self.groups.isEmpty {
+                    self.emptyNotice
+                } else {
                     ScrollView {
                         ChipLayout {
                             ForEach(self.groups) { group in self.chip(group) }
@@ -51,19 +53,31 @@ struct VisibilitySheet: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .layoutPriority(-1)
                 }
-                Toggle("커뮤니티에도 올리기", isOn: self.$selection.community)
-                    .tint(.brand500)
+                // TODO: 커뮤니티를 출시할 때 "커뮤니티에도 올리기" 토글을 다시 넣는다. MVP에서는 그룹에만 올린다.
             }
             .layoutPriority(-1)
-            Button("선택하기") {
-                self.confirm(self.selection)
-                self.dismiss()
-            }.buttonStyle(.ds(.primary)).disabled(!self.selection.isValid)
+            if self.groups.isEmpty {
+                Button("확인") { self.dismiss() }
+                    .buttonStyle(.ds(.primary))
+            } else {
+                Button("선택하기") {
+                    self.confirm(self.selection)
+                    self.dismiss()
+                }.buttonStyle(.ds(.primary)).disabled(!self.selection.isValid)
+            }
         }.padding(.horizontal, .s16).padding(.top, .s24).padding(.bottom, .s12)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.panelHeight = $0 }
             .presentationDetents([.height(self.sheetHeight)])
             .presentationDragIndicator(.hidden)
             .foregroundStyle(.textIconPrimaryBk)
+    }
+
+    /// 참여한 채팅방이 없어 고를 것이 없을 때 칩 자리에 보인다.
+    private var emptyNotice: some View {
+        Text("참여한 채팅방이 없어요")
+            .typography(.body3)
+            .foregroundStyle(.textIconSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 선택된 그룹은 초록색으로 표시한다.
@@ -133,4 +147,13 @@ private struct ChipLayout: SwiftUI.Layout {
 private enum Layout {
 
     static let initialHeight: CGFloat = 324
+}
+
+#Preview("참여한 채팅방 없음") {
+    Color.bgSecondary
+        .ignoresSafeArea()
+        .sheet(isPresented: .constant(true)) {
+            VisibilitySheet(groups: [], selection: VoteAudience()) { _ in }
+                .presentationBackground(Color.bgWt)
+        }
 }

@@ -76,6 +76,39 @@ enum Primitive {
     /// 상태 노랑 600 #BE8D01.
     static let statusYellow600 = color("statusYellow600")
 
+    /// 카테고리 주황 100 #FFEBE3.
+    static let categoryOrange100 = color("categoryOrange100")
+
+    /// 카테고리 갈색 100 #F5EAE3.
+    static let categoryBrown100 = color("categoryBrown100")
+
+    /// 카테고리 초록 100 #E4F5E3.
+    static let categoryGreen100 = color("categoryGreen100")
+
+    /// 카테고리 노랑 100 #FCF3E1.
+    static let categoryYellow100 = color("categoryYellow100")
+
+    /// 카테고리 빨강 100 #FFE7E5.
+    static let categoryRed100 = color("categoryRed100")
+
+    /// 카테고리 하늘 100 #E3F3FE.
+    static let categorySky100 = color("categorySky100")
+
+    /// 카테고리 청록 100 #E3F5F2.
+    static let categoryTeal100 = color("categoryTeal100")
+
+    /// 카테고리 파랑 100 #E3EDFF.
+    static let categoryBlue100 = color("categoryBlue100")
+
+    /// 카테고리 보라 100 #F3E7FF.
+    static let categoryPurple100 = color("categoryPurple100")
+
+    /// 카테고리 남색 100 #E6E9FF.
+    static let categoryIndigo100 = color("categoryIndigo100")
+
+    /// 카테고리 분홍 100 #FFE8ED.
+    static let categoryPink100 = color("categoryPink100")
+
     /// 이름으로 `Colors.xcassets`의 색을 읽는다.
     private static func color(_ name: String) -> Color {
         Color(name, bundle: .module)
