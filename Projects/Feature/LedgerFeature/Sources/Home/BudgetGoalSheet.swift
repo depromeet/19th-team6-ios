@@ -74,9 +74,11 @@ struct BudgetGoalSheet: View {
         self.amount >= LedgerPolicy.maximumAmount
     }
 
-    /// 시트 위에 토스트를 띄운다.
-    private func showToast(_ message: String) {
-        self.toasts.append(ToastItem(message: message))
+    /// 시트 위에 토스트를 띄우는 함수. 시트 안의 금액 칸도 `@Environment(\.showToast)`로 꺼내 쓴다.
+    private var showToast: ShowToastAction {
+        ShowToastAction { [toasts = self.$toasts] item in
+            toasts.wrappedValue.append(item)
+        }
     }
 
     /// 금액 칸. 칸 어디를 눌러도 키보드가 올라온다.
@@ -162,7 +164,7 @@ struct BudgetGoalSheet: View {
             try await self.onSave(self.budget)
             self.dismiss()
         } catch {
-            self.showToast("목표를 저장하지 못했어요. 다시 시도해 주세요")
+            self.showToast("목표를 저장하지 못했어요. 다시 시도해 주세요", kind: .failure)
         }
     }
 }

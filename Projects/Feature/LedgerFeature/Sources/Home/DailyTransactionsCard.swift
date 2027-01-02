@@ -28,7 +28,8 @@ struct DailyTransactionsCard: View {
             case .loading:
                 LoadingNotice()
             case .failed:
-                LoadFailureNotice(message: "내역을 불러오지 못했어요", onRetry: self.onRetry)
+                LoadFailureView { self.onRetry() }
+                    .padding(.vertical, .s32)
             case let .loaded((expenses, incomes)):
                 if expenses.isEmpty, incomes.isEmpty {
                     self.emptyState

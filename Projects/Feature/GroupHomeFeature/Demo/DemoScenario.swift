@@ -24,6 +24,9 @@ enum DemoScenario: CaseIterable, Hashable {
     /// 둘 다 없음.
     case empty
 
+    /// 목록 불러오기가 끝나지 않음. 로딩 화면을 확인한다.
+    case loading
+
     /// 구성에 해당하는 살까말까. 그룹 글 다음에 내 고민을 둔다.
     var summaries: [ShouldIBuySummary] {
         let samples = MockShouldIBuyDataSource.sampleSummaries
@@ -33,14 +36,18 @@ enum DemoScenario: CaseIterable, Hashable {
         case .seven: group + mine
         case .three: Array(group.prefix(3) + mine.suffix(1))
         case .single: Array(group.prefix(1) + mine.prefix(1))
-        case .empty: []
+        case .empty, .loading: []
         }
     }
 
     /// 목록과 내비게이션 바에 보이는 이름.
     var title: String {
         let mineCount = self.summaries.count(where: \.isMine)
-        return self == .empty ? "카드 없음" : "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
+        return switch self {
+        case .empty: "카드 없음"
+        case .loading: "로딩 중"
+        case .seven, .three, .single: "그룹 \(self.summaries.count - mineCount)개 · 내 고민 \(mineCount)개"
+        }
     }
 
     /// 이 구성의 더미 데이터로 그룹 홈 ViewModel을 만든다.
@@ -54,8 +61,12 @@ enum DemoScenario: CaseIterable, Hashable {
 
         let groups = InMemoryGroupRepository()
         return GroupHomeViewModel(
-            observeVotingSummariesUseCase: ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore),
-            loadVotingSummariesUseCase: LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
+            observeVotingSummariesUseCase: self == .loading
+                ? EndlessLoadingUseCase()
+                : ObserveVotingSummariesUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore),
+            loadVotingSummariesUseCase: self == .loading
+                ? EndlessLoadingUseCase()
+                : LoadVotingSummariesUseCaseImpl(repository: shouldIBuyRepository),
             voteUseCase: voteUseCase,
             makeCreateChatViewModel: {
                 CreateChatViewModel(createGroupUseCase: CreateGroupUseCaseImpl(repository: groups))
@@ -66,7 +77,10 @@ enum DemoScenario: CaseIterable, Hashable {
             makeShouldIBuyDetailViewModel: { id in
                 ShouldIBuyDetailViewModel(
                     id: id,
-                    observeSummaryUseCase: ObserveSummaryUseCaseImpl(repository: shouldIBuyRepository, pendingVotes: pendingVoteStore),
+                    observeSummaryUseCase: ObserveSummaryUseCaseImpl(
+                        repository: shouldIBuyRepository,
+                        pendingVotes: pendingVoteStore
+                    ),
                     loadSummaryUseCase: LoadSummaryUseCaseImpl(repository: shouldIBuyRepository),
                     voteUseCase: voteUseCase,
                     fetchCommentsUseCase: FetchCommentsUseCaseImpl(repository: commentRepository),

@@ -55,7 +55,7 @@ public struct LoginFlowView: View {
                 return
             }
 
-            self.toasts.append(ToastItem(message: notice))
+            self.toasts.append(ToastItem(message: notice.message, kind: notice == .failed ? .failure : .success))
         }
         .alert("다시 로그인해 주세요", isPresented: self.needsLogin) {
             Button("확인", role: .cancel) {}

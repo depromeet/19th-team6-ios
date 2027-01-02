@@ -20,7 +20,7 @@ public enum CharacterPose: String, CaseIterable, Sendable {
     /// 검정 뭉치다.
     case salkka = "character_salkka"
 
-    /// 보라 뭉치다.
+    /// 막혀서 더 진행할 수 없는 보라 뭉치다. 네트워크 오류에도 쓴다.
     case stop = "character_stop"
 }
 

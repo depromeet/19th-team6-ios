@@ -10,17 +10,22 @@ import ShouldIBuyFeature
 /// 그룹 홈 화면. 투표 중인 살까말까를 그룹 글과 내 고민으로 나눠 보여 준다.
 public struct GroupHomeView: View {
 
-    @State private var showingChatEntry = false
-    @Environment(\.showToast) private var showToast
-    private let onCreate: () -> Void
-
     /// 화면의 상태와 액션. 밖에서 만들어 넣어 준다.
     private let viewModel: GroupHomeViewModel
 
-    /// ViewModel을 받아 화면을 만든다.
+    /// 새 고민 올리기를 눌렀을 때 할 일.
+    private let onCreate: () -> Void
+
+    /// 채팅방 만들기와 들어가기를 고르는 시트를 띄웠는지.
+    @State private var showingChatEntry = false
+
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
+    /// ViewModel과 새 고민을 올릴 때 할 일을 받아 화면을 만든다.
     public init(viewModel: GroupHomeViewModel, onCreate: @escaping () -> Void = {}) {
-        self.onCreate = onCreate
         self.viewModel = viewModel
+        self.onCreate = onCreate
     }
 
     /// 뷰 본문.
@@ -33,12 +38,7 @@ public struct GroupHomeView: View {
             .frame(maxWidth: .infinity)
             .background(.bgSecondary)
             .task {
-                await self.viewModel.loadIfNeeded()
-            }
-            .onChange(of: self.viewModel.errorMessage) {
-                guard let message = self.viewModel.errorMessage else { return }
-                self.showToast(message)
-                self.viewModel.dismissError()
+                await self.load { try await self.viewModel.loadIfNeeded() }
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(item: self.destination) { destination in
@@ -52,19 +52,7 @@ public struct GroupHomeView: View {
             isPresented: self.$showingChatEntry,
             makeCreate: self.viewModel.makeCreateChatViewModel,
             makeJoin: self.viewModel.makeJoinChatViewModel,
-            onJoin: { Task { await self.viewModel.reloadAfterJoining() } }
-        )
-    }
-
-    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
-    private var destination: Binding<GroupHomeViewModel.Destination?> {
-        Binding(
-            get: { self.viewModel.destination },
-            set: { destination in
-                if destination == nil {
-                    self.viewModel.closeDestination()
-                }
-            }
+            onJoin: { Task { await self.load { try await self.viewModel.reloadAfterJoining() } } }
         )
     }
 
@@ -77,35 +65,38 @@ public struct GroupHomeView: View {
         .background(.bgWt)
     }
 
-    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
-    private var selectedTab: Binding<ShouldIBuyTab> {
-        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
-    }
-
-    /// 탭 이름. 글이 없거나 받아 오기 전이면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
-    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
-        let name = switch tab {
-        case .group: "그룹"
-        case .mine: "내 고민"
-        }
-        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else { return name }
-
-        return "\(name) \(count.formatted())"
-    }
-
-    /// 탭 아래 영역. 목록을 받아 오기 전이면 비워 둔다.
+    /// 탭 아래 영역. 목록의 상태에 따라 통째로 바뀐다.
     @ViewBuilder
     private var content: some View {
-        if let summaries = self.viewModel.summaries {
-            self.scrollContent(summaries).refreshable { await self.viewModel.reload() }
-        } else if self.viewModel.loadState.isFailed {
-            Spacer()
-            Button("목록 다시 불러오기") { Task { await self.viewModel.reload() } }
-            Spacer()
-        } else {
-            Spacer()
-            ProgressView()
-            Spacer()
+        switch self.viewModel.loadState {
+        case .loading:
+            self.loadingView
+        case let .loaded(summaries):
+            self.scrollContent(summaries)
+                .refreshable { await self.load { try await self.viewModel.reload() } }
+        case let .failed(reason):
+            LoadFailureView(reason: reason) { await self.load { try await self.viewModel.reload() } }
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    /// 목록을 처음 불러오는 동안 보이는 배너와 회색 카드.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
+        self.scrollLayout {
+            CardCarousel(
+                Array(repeating: .placeholder, count: Layout.skeletonCardCount),
+                id: \.shouldIBuy.id,
+                selection: .constant(nil),
+                hidesPageControl: true
+            ) { summary in
+                ShouldIBuyCardView(summary: summary) { _ in }
+                    .skeleton()
+            }
+            .padding(.top, .s24)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("로딩 중")
         }
     }
 
@@ -113,12 +104,22 @@ public struct GroupHomeView: View {
     private func scrollContent(_ summaries: [ShouldIBuySummary]) -> some View {
         let tab = self.viewModel.selectedTab
 
-        return ScrollView {
+        return self.scrollLayout {
+            self.cardDeck(summaries.filter(tab.contains), tab: tab)
+        }
+    }
+
+    /// 배너 아래에 카드를 놓고 함께 스크롤하는 틀. 불러오는 동안에도 같은 자리에 놓이게 같이 쓴다.
+    private func scrollLayout(@ViewBuilder cards: () -> some View) -> some View {
+        ScrollView {
             VStack(spacing: 0) {
-                Button(action: self.onCreate) { WritePostBannerView() }.buttonStyle(.plain)
-                    .padding(.horizontal, .s16)
-                    .padding(.vertical, .s12)
-                self.cardDeck(summaries.filter(tab.contains), tab: tab)
+                Button(action: self.onCreate) {
+                    WritePostBannerView()
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, .s16)
+                .padding(.vertical, .s12)
+                cards()
             }
             .padding(.bottom, .s24)
         }
@@ -147,18 +148,10 @@ public struct GroupHomeView: View {
         }
     }
 
-    /// 탭에서 보고 있는 글 ID의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
-    private func currentSummaryID(_ tab: ShouldIBuyTab) -> Binding<ShouldIBuy.ID?> {
-        Binding(
-            get: { self.viewModel.currentSummaryIDs[tab] },
-            set: { self.viewModel.currentSummaryIDs[tab] = $0 }
-        )
-    }
-
     /// 살까말까 카드 하나. 카드 전체가 상세로 가는 버튼이고, 안의 투표 버튼은 자기 탭을 먼저 받는다.
     private func card(_ summary: ShouldIBuySummary) -> some View {
         ShouldIBuyCardView(summary: summary) { choice in
-            Task { await self.viewModel.selectVoteOption(choice, id: summary.shouldIBuy.id) }
+            Task { await self.vote(choice, id: summary.shouldIBuy.id) }
         }
         .contentShape(.rect(cornerRadius: .r20))
         .onTapGesture {
@@ -167,10 +160,79 @@ public struct GroupHomeView: View {
     }
 }
 
+// MARK: - 실패 알림
+
+extension GroupHomeView {
+
+    /// 목록을 불러오고, 실패하면 토스트로 알린다.
+    private func load(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+        } catch {
+            self.showToast(FailureReason(shouldIBuy: error).toastMessage, kind: .failure)
+        }
+    }
+
+    /// 투표하고, 실패하면 토스트로 알린다.
+    private func vote(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
+        do {
+            try await self.viewModel.selectVoteOption(choice, id: id)
+        } catch {
+            self.showToast("투표하지 못했어요", kind: .failure)
+        }
+    }
+}
+
+// MARK: - 탭과 이동 바인딩
+
+extension GroupHomeView {
+
+    /// 이동 상태의 바인딩. 화면이 닫히면 ViewModel에 알린다.
+    private var destination: Binding<GroupHomeViewModel.Destination?> {
+        Binding(
+            get: { self.viewModel.destination },
+            set: { destination in
+                if destination == nil {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
+    }
+
+    /// 고른 탭의 바인딩. 탭을 누르면 ViewModel에 알린다.
+    private var selectedTab: Binding<ShouldIBuyTab> {
+        Binding(get: { self.viewModel.selectedTab }, set: { self.viewModel.selectTab($0) })
+    }
+
+    /// 탭에서 보고 있는 글 ID의 바인딩. ViewModel이 들고 있어 탭을 바꿨다 돌아와도 유지된다.
+    private func currentSummaryID(_ tab: ShouldIBuyTab) -> Binding<ShouldIBuy.ID?> {
+        Binding(
+            get: { self.viewModel.currentSummaryIDs[tab] },
+            set: { self.viewModel.currentSummaryIDs[tab] = $0 }
+        )
+    }
+
+    /// 탭 이름. 글이 없거나 받은 목록이 없으면 개수를 뺀다. 예: 글 3개 → `그룹 3`, 글 없음 → `그룹`
+    private func tabTitle(_ tab: ShouldIBuyTab) -> String {
+        let name = switch tab {
+        case .group: "그룹"
+        case .mine: "내 고민"
+        }
+
+        guard let count = self.viewModel.summaryCount(in: tab), count > 0 else {
+            return name
+        }
+
+        return "\(name) \(count.formatted())"
+    }
+}
+
 // MARK: - Layout
 
-/// 그룹 홈 화면의 Figma 값.
+/// 그룹 홈 화면의 Figma 값과 불러오는 동안 보일 카드 수.
 private enum Layout {
 
     static let pageControlSpacing: CGFloat = 57
+
+    static let skeletonCardCount = 3
 }

@@ -139,7 +139,7 @@ extension ShouldIBuyViewModel {
             return true
         } catch VoteCreationError.membershipChanged {
             self.draft.visibility = VoteAudience()
-            self.groupState = .failed
+            self.groupState = .failed(.unavailable)
             self.errorMessage = "참여 중인 그룹이 변경됐어요. 공개범위를 다시 선택해주세요."
         } catch VoteCreationError.confirmationUnavailable {
             self.errorMessage = "등록 결과를 확인하지 못했어요. 다시 올리기 전에 그룹 채팅방을 확인해주세요."

@@ -11,9 +11,13 @@ public struct ToastItem: Identifiable, Equatable, Sendable {
     /// 보여 줄 문구.
     public let message: String
 
-    /// 보여 줄 문구로 토스트를 만든다.
-    public init(message: String) {
+    /// 성공을 알리는지 실패를 알리는지.
+    public let kind: ToastKind
+
+    /// 보여 줄 문구로 토스트를 만든다. 종류를 정하지 않으면 성공이다.
+    public init(message: String, kind: ToastKind = .success) {
         self.id = UUID()
         self.message = message
+        self.kind = kind
     }
 }

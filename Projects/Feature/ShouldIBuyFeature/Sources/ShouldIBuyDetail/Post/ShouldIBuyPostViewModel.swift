@@ -12,11 +12,14 @@ import ShouldIBuyDomain
 @Observable
 final class ShouldIBuyPostViewModel {
 
-    /// 보여 줄 살까말까. 구독으로만 받고, 받기 전이면 `nil`이다.
-    private(set) var summary: ShouldIBuySummary?
+    /// 글의 상태. 값은 구독으로만 받고, 홈에서 받아 둔 글이 있으면 조회 전에도 로드됨이 된다.
+    private(set) var loadState: LoadState<ShouldIBuySummary> = .loading
 
     /// A/B에서 지금 보는 상품. A/B가 아니거나 글을 받기 전이면 `nil`이다.
     private(set) var currentOption: Vote.Product.ID?
+
+    /// 마지막 글 조회 작업. 조회한 적이 없으면 `nil`이다.
+    @ObservationIgnored private var summaryTask: Task<Void, any Error>?
 
     /// 살까말까 구독. ViewModel이 사라지면 함께 해제된다.
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
@@ -56,6 +59,38 @@ final class ShouldIBuyPostViewModel {
         self.deleteShouldIBuyUseCase = deleteShouldIBuyUseCase
         self.bind()
     }
+}
+
+// MARK: - 불러오기
+
+extension ShouldIBuyPostViewModel {
+
+    /// 글을 불러온다. 진행 중인 조회는 취소한다. 보던 글이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
+        self.summaryTask?.cancel()
+        self.loadState.startLoading()
+        let task = Task {
+            try await self.fetchSummary()
+        }
+        self.summaryTask = task
+        try await task.value
+    }
+
+    /// 글을 받아 온다. 받은 글은 구독으로 오므로 실패만 상태에 반영하고, 취소된 조회의 실패는 버린다.
+    private func fetchSummary() async throws {
+        do {
+            try await self.loadSummaryUseCase.execute(id: self.id)
+        } catch {
+            guard !Task.isCancelled else {
+                return
+            }
+
+            self.loadState.fail(FailureReason(shouldIBuy: error))
+            if !self.loadState.isFailed {
+                throw error
+            }
+        }
+    }
 
     /// 살까말까 구독을 시작한다.
     private func bind() {
@@ -72,18 +107,8 @@ final class ShouldIBuyPostViewModel {
         if self.currentOption == nil, case let .choice(products) = summary.shouldIBuy.vote.kind {
             self.currentOption = products.first?.id
         }
-        self.summary = summary
-    }
-}
 
-// MARK: - 불러오기
-
-extension ShouldIBuyPostViewModel {
-
-    /// 글을 받아 오게 한다. 받은 글은 구독으로 온다.
-    func reload() async {
-        // TODO: 화면 상태와 에러 처리 PR에서 조회 실패를 처리한다.
-        try? await self.loadSummaryUseCase.execute(id: self.id)
+        self.loadState.receive(summary)
     }
 }
 
@@ -93,21 +118,20 @@ extension ShouldIBuyPostViewModel {
 
     /// A/B 중 지금 보는 상품을 바꾼다. 투표와는 무관하다.
     func changeCurrentOption(_ option: Vote.Product.ID) {
-        guard self.currentOption != nil else { return }
+        guard self.currentOption != nil else {
+            return
+        }
 
         self.currentOption = option
     }
 
-    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 온다.
-    func selectVoteOption(_ choice: Vote.Choice) async {
-        guard let summary = self.summary else { return }
-
-        do {
-            try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
-        } catch {
-            // TODO: 실패 안내 디자인이 정해지면 토스트로 알린다.
-            print("투표에 실패했다")
+    /// 투표 선택지를 고른다. 바뀐 글은 구독으로 먼저 오고, 실패하면 누르기 전 글이 다시 오고 던진다.
+    func selectVoteOption(_ choice: Vote.Choice) async throws {
+        guard let summary = self.loadState.value else {
+            return
         }
+
+        try await self.voteUseCase.execute(id: self.id, choice: choice, currentChoice: summary.myChoice)
     }
 }
 
@@ -117,7 +141,9 @@ extension ShouldIBuyPostViewModel {
 
     /// 내 글을 마감하거나 지울 수 있는지. 내 글이고 투표가 끝나기 전일 때만 `true`다.
     func canManage(now: Date) -> Bool {
-        guard let summary = self.summary else { return false }
+        guard let summary = self.loadState.value else {
+            return false
+        }
 
         return summary.isMine && !summary.shouldIBuy.vote.isClosed(at: now)
     }
@@ -139,7 +165,7 @@ extension ShouldIBuyPostViewModel {
 
     /// 화면 위쪽 제목. A/B 투표는 "뭐살까", 단품이거나 글을 받기 전이면 "살까말까"다.
     var screenTitle: String {
-        switch self.summary?.shouldIBuy.vote.kind {
+        switch self.loadState.value?.shouldIBuy.vote.kind {
         case .choice:
             "뭐살까"
         case .single, nil:
@@ -147,9 +173,11 @@ extension ShouldIBuyPostViewModel {
         }
     }
 
-    /// 마감까지 남은 시간. 마감했거나 글을 받기 전이면 `nil`이다.
-    var remainingTimeText: String? {
-        guard let vote = self.summary?.shouldIBuy.vote, !vote.isClosed(at: Date()) else { return nil }
+    /// 투표 마감까지 남은 시간. 마감했으면 `nil`이다.
+    func remainingTimeText(of vote: Vote) -> String? {
+        guard !vote.isClosed(at: Date()) else {
+            return nil
+        }
 
         return RemainingTimeFormat.text(until: vote.closesAt)
     }

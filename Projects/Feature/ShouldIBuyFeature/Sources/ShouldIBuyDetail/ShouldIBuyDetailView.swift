@@ -1,6 +1,7 @@
 import SwiftUI
 
 import DesignSystem
+import FeatureUtils
 import ShouldIBuyDomain
 
 // MARK: - ShouldIBuyDetailView
@@ -14,6 +15,9 @@ public struct ShouldIBuyDetailView: View {
     /// 댓글 입력칸에 커서가 있는지. 글 영역을 누르면 내린다.
     @FocusState private var isCommentFocused: Bool
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// ViewModel을 받아 화면을 만든다.
     public init(viewModel: ShouldIBuyDetailViewModel) {
         self.viewModel = viewModel
@@ -22,11 +26,13 @@ public struct ShouldIBuyDetailView: View {
     /// 뷰 본문.
     public var body: some View {
         Group {
-            if let summary = self.viewModel.post.summary {
+            switch self.viewModel.post.loadState {
+            case .loading:
+                self.loadingView
+            case let .loaded(summary):
                 self.content(summary)
-            } else {
-                // TODO: 화면 상태와 에러 처리 PR에서 로딩과 실패 화면을 넣는다.
-                Color.clear
+            case let .failed(reason):
+                self.failureView(reason)
             }
         }
         .background(Color.bgWt)
@@ -49,7 +55,7 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.viewModel.confirmDeletePost()
+            Task { await self.perform { try await self.viewModel.confirmDeletePost() } }
         }
         .dsAlert(
             isPresented: self.isPresentingDeleteCommentAlert,
@@ -58,39 +64,33 @@ public struct ShouldIBuyDetailView: View {
             confirmTitle: "삭제하기",
             confirmVariant: .danger
         ) {
-            self.viewModel.confirmDeleteComment()
+            Task { await self.perform { try await self.viewModel.confirmDeleteComment() } }
         }
         .task {
-            await self.viewModel.loadIfNeeded()
+            await self.perform { try await self.viewModel.loadIfNeeded() }
         }
         .refreshable {
-            await self.viewModel.reload()
+            await self.perform { try await self.viewModel.reload() }
         }
     }
 
-    // MARK: 글과 댓글
+    // MARK: 로딩과 실패
 
-    /// 글과 댓글, 아래에 고정된 댓글 입력창.
-    private func content(_ summary: ShouldIBuySummary) -> some View {
+    /// 글을 처음 불러오는 동안 보이는 회색 글 자리. 댓글 영역은 글을 받은 뒤에 보인다.
+    private var loadingView: some View {
+        // TODO: 확정되지 않은 디자인이다. 로딩 화면이 정해지면 바꾼다.
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
-                Color.bgSecondary
-                    .frame(height: Layout.sectionDividerHeight)
-                ShouldIBuyCommentSection(
-                    viewModel: self.viewModel.comments,
-                    voteKind: summary.shouldIBuy.vote.kind,
-                    onMore: self.viewModel.showCommentMenu
-                )
-            }
+            ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: .placeholder)
+                .skeleton()
         }
-        .scrollDismissesKeyboard(.interactively)
-        .simultaneousGesture(TapGesture().onEnded {
-            self.isCommentFocused = false
-        })
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
-        }
+        .scrollDisabled(true)
+    }
+
+    /// 글을 받지 못했을 때 화면 한가운데에 보이는 안내. 다시 시도해도 댓글은 다시 받지 않는다.
+    private func failureView(_ reason: FailureReason) -> some View {
+        LoadFailureView(reason: reason) { await self.perform { try await self.viewModel.post.reload() } }
+            .frame(maxHeight: .infinity)
+            .ignoresSafeArea()
     }
 
     // MARK: 툴바
@@ -140,11 +140,50 @@ public struct ShouldIBuyDetailView: View {
             ShouldIBuyCloseVoteSheet(
                 kind: kind,
                 onConfirm: { decision in
-                    Task { await self.viewModel.confirmCloseVote(decision) }
+                    Task { await self.perform { try await self.viewModel.confirmCloseVote(decision) } }
                 },
                 onDismiss: self.viewModel.closeDestination
             )
             .dsFittedSheet()
+        }
+    }
+
+    // MARK: 글과 댓글
+
+    /// 글과 댓글, 아래에 고정된 댓글 입력창.
+    private func content(_ summary: ShouldIBuySummary) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ShouldIBuyPostSection(viewModel: self.viewModel.post, summary: summary)
+                Color.bgSecondary
+                    .frame(height: Layout.sectionDividerHeight)
+                ShouldIBuyCommentSection(
+                    viewModel: self.viewModel.comments,
+                    voteKind: summary.shouldIBuy.vote.kind,
+                    onMore: self.viewModel.showCommentMenu
+                )
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(TapGesture().onEnded {
+            self.isCommentFocused = false
+        })
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ShouldIBuyCommentInput(viewModel: self.viewModel.comments, isFocused: self.$isCommentFocused)
+        }
+    }
+}
+
+// MARK: - 실패 알림
+
+extension ShouldIBuyDetailView {
+
+    /// 동작을 하고, 실패하면 토스트로 알린다.
+    private func perform(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+        } catch {
+            self.showToast(FailureReason(shouldIBuy: error).toastMessage, kind: .failure)
         }
     }
 }
@@ -152,20 +191,6 @@ public struct ShouldIBuyDetailView: View {
 // MARK: - 시트와 알럿 바인딩
 
 extension ShouldIBuyDetailView {
-
-    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 ViewModel에 알린다.
-    private func binding(
-        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool
-    ) -> Binding<Bool> {
-        Binding(
-            get: { matches(self.viewModel.destination) },
-            set: { isPresented in
-                if !isPresented, matches(self.viewModel.destination) {
-                    self.viewModel.closeDestination()
-                }
-            }
-        )
-    }
 
     /// 더보기 메뉴를 띄웠는지.
     private var isPresentingMenu: Binding<Bool> {
@@ -185,6 +210,20 @@ extension ShouldIBuyDetailView {
     /// 댓글 삭제 알럿을 띄웠는지. 취소하면 알럿만 닫힌다.
     private var isPresentingDeleteCommentAlert: Binding<Bool> {
         self.binding { if case .deleteCommentAlert = $0 { true } else { false } }
+    }
+
+    /// 지금 띄운 화면이 `matches`에 맞는지에 묶은 값. 사용자가 끌어내리거나 취소해 닫으면 ViewModel에 알린다.
+    private func binding(
+        _ matches: @escaping (ShouldIBuyDetailViewModel.Destination?) -> Bool
+    ) -> Binding<Bool> {
+        Binding(
+            get: { matches(self.viewModel.destination) },
+            set: { isPresented in
+                if !isPresented, matches(self.viewModel.destination) {
+                    self.viewModel.closeDestination()
+                }
+            }
+        )
     }
 }
 

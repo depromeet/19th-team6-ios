@@ -12,14 +12,20 @@ import ShouldIBuyDomain
 @Observable
 final class ShouldIBuyCommentsViewModel {
 
-    /// 댓글 목록. 오래된 순이고, 불러오기 전이면 `nil`이다.
-    private(set) var comments: [ShouldIBuyComment]?
+    /// 댓글 목록의 상태. 댓글은 오래된 순이다.
+    private(set) var loadState: LoadState<[ShouldIBuyComment]> = .loading
 
     /// 입력창에 쓰고 있는 댓글.
     private(set) var commentText = ""
 
     /// 입력창에서 고른 댓글 공개 범위.
     private(set) var commentVisibility: ShouldIBuyComment.Visibility = .everyone
+
+    /// 댓글을 보내고 응답을 기다리는 중인지.
+    private(set) var isSendingComment = false
+
+    /// 마지막 댓글 조회 작업. 조회한 적이 없으면 `nil`이다.
+    @ObservationIgnored private var commentsTask: Task<Void, any Error>?
 
     /// 댓글이 달린 살까말까의 식별자.
     private let shouldIBuyID: ShouldIBuy.ID
@@ -51,14 +57,36 @@ final class ShouldIBuyCommentsViewModel {
 
 extension ShouldIBuyCommentsViewModel {
 
-    /// 댓글을 불러온다. 실패하면 보던 댓글을 그대로 둔다.
-    func reload() async {
-        // TODO: 화면 상태와 에러 처리 PR에서 조회 실패를 처리한다.
-        guard let comments = try? await self.fetchCommentsUseCase.execute(shouldIBuyID: self.shouldIBuyID) else {
-            return
+    /// 댓글을 불러온다. 진행 중인 조회는 취소한다. 보던 댓글이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
+        self.commentsTask?.cancel()
+        self.loadState.startLoading()
+        let task = Task {
+            try await self.fetchComments()
         }
+        self.commentsTask = task
+        try await task.value
+    }
 
-        self.comments = comments
+    /// 댓글을 가져와 상태에 반영한다. 취소된 조회는 반영하지 않는다.
+    private func fetchComments() async throws {
+        do {
+            let comments = try await self.fetchCommentsUseCase.execute(shouldIBuyID: self.shouldIBuyID)
+            guard !Task.isCancelled else {
+                return
+            }
+
+            self.loadState.receive(comments)
+        } catch {
+            guard !Task.isCancelled else {
+                return
+            }
+
+            self.loadState.fail(FailureReason(shouldIBuy: error))
+            if !self.loadState.isFailed {
+                throw error
+            }
+        }
     }
 }
 
@@ -71,9 +99,9 @@ extension ShouldIBuyCommentsViewModel {
         self.commentText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// 댓글을 올릴 수 있는지. 입력창이 비어 있거나 공백뿐이면 `false`다.
+    /// 댓글을 올릴 수 있는지. 입력창이 비어 있거나 공백뿐일 때, 이미 보내는 중일 때 `false`다.
     var canSendComment: Bool {
-        !self.trimmedCommentText.isEmpty
+        !self.isSendingComment && !self.trimmedCommentText.isEmpty
     }
 
     /// 쓰고 있는 댓글을 `text`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 글을 둔다.
@@ -90,20 +118,28 @@ extension ShouldIBuyCommentsViewModel {
         self.commentVisibility = self.commentVisibility == .everyone ? .members : .everyone
     }
 
-    /// 앞뒤 공백을 뺀 글을 댓글로 올리고 입력창을 비운다.
-    func sendComment() async {
-        guard self.canSendComment else { return }
-
-        let text = self.trimmedCommentText
-        self.commentText.clear()
-
-        // TODO: 화면 상태와 에러 처리 PR에서 전송 실패를 처리한다.
-        guard let postedComment = try? await self.postCommentUseCase.execute(
-            shouldIBuyID: self.shouldIBuyID,
-            text: text,
-            visibility: self.commentVisibility
-        ) else {
+    /// 앞뒤 공백을 뺀 글을 댓글로 올린다. 성공하면 입력창을 비우고, 실패하면 쓴 글을 두고 던진다.
+    func sendComment() async throws {
+        guard self.canSendComment else {
             return
+        }
+
+        let sentText = self.commentText
+        self.isSendingComment = true
+
+        let postedComment: ShouldIBuyComment
+        do {
+            defer { self.isSendingComment = false }
+            postedComment = try await self.postCommentUseCase.execute(
+                shouldIBuyID: self.shouldIBuyID,
+                text: self.trimmedCommentText,
+                visibility: self.commentVisibility
+            )
+        }
+
+        // 보내는 동안 고쳐 쓴 글은 지우지 않는다.
+        if self.commentText == sentText {
+            self.commentText.clear()
         }
 
         await self.append(postedComment)
@@ -111,12 +147,13 @@ extension ShouldIBuyCommentsViewModel {
 
     /// 올라간 댓글을 목록 끝에 붙인다. 받아 둔 목록이 없으면 목록을 다시 받는다.
     private func append(_ postedComment: ShouldIBuyComment) async {
-        guard let comments = self.comments else {
-            await self.reload()
+        guard let comments = self.loadState.value else {
+            // 댓글은 이미 올라갔으니, 목록을 못 받아도 댓글 실패로 알리지 않는다.
+            try? await self.reload()
             return
         }
 
-        self.comments = comments.filter { $0.id != postedComment.id } + [postedComment]
+        self.loadState.receive(comments.filter { $0.id != postedComment.id } + [postedComment])
     }
 }
 
@@ -125,13 +162,13 @@ extension ShouldIBuyCommentsViewModel {
 extension ShouldIBuyCommentsViewModel {
 
     /// 내 댓글이나 대댓글을 지운다. 서버에서 지워지면 목록에서 뺀다.
-    func delete(id commentID: ShouldIBuyComment.ID) async {
-        do {
-            try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
-            self.comments = self.comments.map { self.removing(id: commentID, from: $0) }
-        } catch {
-            // TODO: 화면 상태와 에러 처리 PR에서 삭제 실패를 처리한다.
+    func delete(id commentID: ShouldIBuyComment.ID) async throws {
+        try await self.deleteCommentUseCase.execute(id: commentID, shouldIBuyID: self.shouldIBuyID)
+        guard let comments = self.loadState.value else {
+            return
         }
+
+        self.loadState.receive(self.removing(id: commentID, from: comments))
     }
 
     /// 댓글이나 대댓글 하나를 뺀 목록. 댓글을 빼면 그 대댓글도 빠진다.
@@ -154,7 +191,7 @@ extension ShouldIBuyCommentsViewModel {
 
     /// 대댓글을 포함한 댓글 수. 불러오기 전이면 `nil`이다.
     var commentCount: Int? {
-        self.comments?.reduce(0) { $0 + 1 + $1.replies.count }
+        self.loadState.value?.reduce(0) { $0 + 1 + $1.replies.count }
     }
 
     /// 댓글을 화면에 보일 줄로 바꾼다. 대댓글은 부모 댓글 바로 뒤에 온다.
@@ -188,7 +225,10 @@ extension ShouldIBuyCommentsViewModel {
         case .notBuy:
             return .notBuy
         case let .product(productID):
-            guard case let .choice(products) = kind else { return nil }
+            guard case let .choice(products) = kind else {
+                return nil
+            }
+
             return products.firstIndex { $0.id == productID }.map { .option(index: $0) }
         case nil:
             return nil

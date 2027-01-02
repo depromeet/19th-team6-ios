@@ -67,6 +67,9 @@ enum Primitive {
     /// 상태 빨강 500 #D91F2B.
     static let statusRed500 = color("statusRed500")
 
+    /// 상태 빨강 600 #A50017. 실패 토스트 아이콘.
+    static let statusRed600 = color("statusRed600")
+
     /// 상태 노랑 500 #FFBF1A.
     static let statusYellow500 = color("statusYellow500")
 

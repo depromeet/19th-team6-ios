@@ -65,9 +65,8 @@ struct SignUpDocumentView: View {
                 }
             }
         case .failed:
-            LoadFailureNotice(message: "내용을 불러오지 못했어요") {
-                Task { await self.viewModel.loadDocument(self.kind) }
-            }
+            LoadFailureView { await self.viewModel.loadDocument(self.kind) }
+                .frame(maxHeight: .infinity)
         }
     }
 }

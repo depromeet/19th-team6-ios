@@ -2,16 +2,18 @@ import SwiftUI
 
 // MARK: - ToastView
 
-/// Figma `toast`. 체크 아이콘과 문구가 든 글래스 캡슐. 띄울 때는 `toastStack(_:)`이 그린다.
+/// Figma `toast`(state=success, fail). 결과 아이콘과 문구가 든 글래스 캡슐. 띄울 때는 `toastStack(_:)`이 그린다.
 struct ToastView: View {
 
     /// 보여 줄 문구.
     let message: String
 
+    /// 아이콘을 정하는 토스트 종류.
+    let kind: ToastKind
+
     var body: some View {
         HStack(spacing: .s6) {
-            IconView(.checkCircleFill, size: .s24)
-                .foregroundStyle(.brand600)
+            self.icon
             Text(self.message)
                 .typography(.body3, weight: .medium)
                 .multilineTextAlignment(.leading)
@@ -23,6 +25,18 @@ struct ToastView: View {
         .dsGlass(in: .capsule, isClear: false, tint: .white.opacity(Layout.tintOpacity))
         .shadow(color: .black.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, y: Layout.shadowY)
         .accessibilityElement(children: .combine)
+    }
+
+    /// 종류에 맞는 아이콘.
+    private var icon: some View {
+        switch self.kind {
+        case .success:
+            IconView(.checkCircleFill, size: .s24)
+                .foregroundStyle(.brand600)
+        case .failure:
+            IconView(.closeCircleFill, size: .s24)
+                .foregroundStyle(Primitive.statusRed600)
+        }
     }
 }
 
@@ -40,8 +54,8 @@ private enum Layout {
 
 #Preview {
     VStack(spacing: .s8) {
-        ToastView(message: "내역을 기록했어요")
-        ToastView(message: "2개 내역을 채팅방에 공유했어요")
+        ToastView(message: "내역을 기록했어요", kind: .success)
+        ToastView(message: "잠시 후 다시 시도해 주세요", kind: .failure)
     }
     .padding(.s20)
 }

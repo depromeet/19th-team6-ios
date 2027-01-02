@@ -84,8 +84,8 @@ struct CategoryFeatureDemoApp: App {
                 }
             }
             .toastStack(self.$toasts)
-            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
-                toasts.wrappedValue.append(ToastItem(message: message))
+            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] item in
+                toasts.wrappedValue.append(item)
             })
         }
     }

@@ -8,21 +8,22 @@ import SwiftUI
 /// @Environment(\.showToast) private var showToast
 ///
 /// self.showToast("내역을 기록했어요")
+/// self.showToast("잠시 후 다시 시도해 주세요", kind: .failure)
 /// ```
 public struct ShowToastAction: Sendable {
 
-    /// 문구를 받아 토스트 목록에 넣는 일.
-    private let handler: @MainActor @Sendable (String) -> Void
+    /// 토스트를 받아 목록에 넣는 일.
+    private let handler: @MainActor @Sendable (ToastItem) -> Void
 
-    /// 문구를 받았을 때 할 일로 만든다.
-    public init(_ handler: @escaping @MainActor @Sendable (String) -> Void) {
+    /// 토스트를 받았을 때 할 일로 만든다.
+    public init(_ handler: @escaping @MainActor @Sendable (ToastItem) -> Void) {
         self.handler = handler
     }
 
-    /// 토스트를 띄운다.
+    /// 토스트를 띄운다. 종류를 정하지 않으면 성공이다.
     @MainActor
-    public func callAsFunction(_ message: String) {
-        self.handler(message)
+    public func callAsFunction(_ message: String, kind: ToastKind = .success) {
+        self.handler(ToastItem(message: message, kind: kind))
     }
 }
 

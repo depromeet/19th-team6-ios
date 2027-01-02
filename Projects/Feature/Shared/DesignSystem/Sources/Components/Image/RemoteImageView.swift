@@ -20,6 +20,9 @@ public struct RemoteImageView: View {
     /// 이미지를 자리에 맞추는 방식. `.fit`이면 잘리지 않게 맞추고 배경과 곱하기 합성한다.
     var contentMode = ContentMode.fill
 
+    /// 자리 표시로 가려졌는지 알려 주는 환경 값.
+    @Environment(\.redactionReasons) private var redactionReasons
+
     /// 주소, 기본 아이콘, 맞추는 방식을 받아 만든다.
     public init(url: URL?, placeholderIcon: Icon = .image, contentMode: ContentMode = .fill) {
         self.url = url
@@ -27,8 +30,17 @@ public struct RemoteImageView: View {
         self.contentMode = contentMode
     }
 
-    /// 뷰 본문.
+    /// 뷰 본문. 자리 표시로 가려졌으면 이미지를 받지 않고 회색 바탕만 보여 준다.
     public var body: some View {
+        if self.redactionReasons.contains(.placeholder) {
+            Color.bgTertiary
+        } else {
+            self.remoteImage
+        }
+    }
+
+    /// 주소에서 불러온 이미지. 불러오기 전에는 기본 아이콘이다.
+    private var remoteImage: some View {
         Color.bgSecondary
             .overlay {
                 AsyncImage(url: self.url) { image in

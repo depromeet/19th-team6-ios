@@ -113,8 +113,8 @@ struct MyPageFeatureDemoApp: App {
                 onLogOut: { self.toasts.append(ToastItem(message: "로그아웃했어요")) }
             )
             .toastStack(self.$toasts)
-            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
-                toasts.wrappedValue.append(ToastItem(message: message))
+            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] item in
+                toasts.wrappedValue.append(item)
             })
         }
     }

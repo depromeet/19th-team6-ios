@@ -34,7 +34,7 @@ struct LoginViewModelTests {
 
         let failed = self.makeViewModel { throw LoginFailure() }
         #expect(await !failed.logIn(with: .kakao))
-        #expect(failed.notice == "로그인하지 못했어요")
+        #expect(failed.notice == .failed)
     }
 
     /// 카카오톡에서 답 없이 돌아온 뒤 다시 누르면, 앞의 로그인을 취소하고 새로 시작한 결과만 쓴다.

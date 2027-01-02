@@ -9,6 +9,9 @@ struct GroupHomeHeaderView: View {
 
     let onAddChat: () -> Void
 
+    /// 토스트를 띄우는 함수.
+    @Environment(\.showToast) private var showToast
+
     /// 뷰 본문.
     var body: some View {
         HStack(spacing: 0) {
@@ -25,10 +28,11 @@ struct GroupHomeHeaderView: View {
                 self.icon(.chatPlusFill).contentShape(Rectangle())
             }
             .accessibilityLabel("채팅방 만들기 또는 들어가기")
-            self.icon(.bellFill)
-                .overlay(alignment: .topLeading) {
-                    self.alarmDot
-                }
+            // TODO: 알림 화면이 생기면 연결한다.
+            IconButton(.bellFill, touchSize: .small, accessibilityLabel: "알림") {
+                self.showToast("준비 중인 기능이에요")
+            }
+            .frame(width: Layout.iconAreaSize, height: Layout.iconAreaSize)
         }
         .lineLimit(1)
         .padding(.horizontal, .s16)
@@ -41,20 +45,6 @@ struct GroupHomeHeaderView: View {
             .foregroundStyle(.textIconPrimaryBk)
             .frame(width: Layout.iconAreaSize, height: Layout.iconAreaSize)
     }
-
-    /// 알림 아이콘 오른쪽 위의 점. 흰 테두리로 아이콘과 떼어 놓는다.
-    private var alarmDot: some View {
-        Circle()
-            .fill(.brand500)
-            .frame(width: Layout.alarmDotSize, height: Layout.alarmDotSize)
-            .background {
-                Circle()
-                    .fill(.bgWt)
-                    .padding(-Layout.alarmDotBorderWidth)
-            }
-            .offset(x: Layout.alarmDotOffset.width, y: Layout.alarmDotOffset.height)
-            .accessibilityHidden(true)
-    }
 }
 
 // MARK: - Layout
@@ -64,10 +54,6 @@ private enum Layout {
 
     static let height: CGFloat = 54
     static let iconAreaSize: CGFloat = 40
-
-    static let alarmDotSize: CGFloat = 8
-    static let alarmDotBorderWidth: CGFloat = 1.5
-    static let alarmDotOffset = CGSize(width: 26, height: 6)
 }
 
 #Preview {

@@ -13,34 +13,26 @@ import ShouldIBuyFeature
 @Observable
 public final class GroupHomeViewModel {
 
-    var currentSummaryIDs: [ShouldIBuyTab: ShouldIBuy.ID] = [:]
-
-    /// 투표 중인 살까말까. 받아 오기 전이면 `nil`이다.
+    /// 투표 중인 살까말까 목록의 상태.
     private(set) var loadState: LoadState<[ShouldIBuySummary]> = .loading
-    private(set) var errorMessage: String?
-    @ObservationIgnored private var loadTask: Task<Void, Never>?
+
+    /// 지금 고른 탭.
     private(set) var selectedTab = ShouldIBuyTab.group
 
-    var summaries: [ShouldIBuySummary]? {
-        self.loadState.value
-    }
-
-    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
-        self.loadState.value?.count(where: tab.contains)
-    }
-
-    func selectTab(_ tab: ShouldIBuyTab) {
-        self.selectedTab = tab
-    }
+    /// 탭마다 보고 있는 카드의 글 식별자. 아직 넘겨 보지 않은 탭은 값이 없다.
+    var currentSummaryIDs: [ShouldIBuyTab: ShouldIBuy.ID] = [:]
 
     /// 이동할 화면. 이동하지 않았으면 `nil`이다.
     private(set) var destination: Destination?
 
-    /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
-    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
-
     /// 처음 받아 오기를 시작했는지.
     @ObservationIgnored private var didStartLoading = false
+
+    /// 진행 중인 목록 조회 작업. 조회하고 있지 않으면 `nil`이다.
+    @ObservationIgnored private var loadTask: Task<Void, any Error>?
+
+    /// 살까말까 목록 구독. ViewModel이 사라지면 함께 해제된다.
+    @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
 
     /// 투표 중인 살까말까 목록을 구독하는 UseCase.
     private let observeVotingSummariesUseCase: any ObserveVotingSummariesUseCase
@@ -51,7 +43,10 @@ public final class GroupHomeViewModel {
     /// 투표 버튼의 투표 정책(투표, 바꾸기, 취소)을 가진 UseCase.
     private let voteUseCase: any VoteUseCase
 
+    /// 채팅방 만들기 ViewModel을 만드는 클로저.
     let makeCreateChatViewModel: @MainActor () -> CreateChatViewModel
+
+    /// 채팅방 들어가기 ViewModel을 만드는 클로저.
     let makeJoinChatViewModel: @MainActor () -> JoinChatViewModel
 
     /// 식별자로 상세 ViewModel을 만드는 클로저.
@@ -74,34 +69,31 @@ public final class GroupHomeViewModel {
         self.makeShouldIBuyDetailViewModel = makeShouldIBuyDetailViewModel
         self.bind()
     }
+}
 
-    /// 목록 구독을 시작한다.
-    private func bind() {
-        self.observeVotingSummariesUseCase.execute()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] summaries in
-                guard let self else { return }
-                self.loadState.receive(summaries)
-            }
-            .store(in: &self.cancellables)
-    }
+// MARK: - 불러오기
+
+extension GroupHomeViewModel {
 
     /// 처음 진입하거나 이전 조회가 실패했을 때 다시 요청한다.
-    func loadIfNeeded() async {
-        guard !self.didStartLoading || self.loadState.isFailed else { return }
-        await self.reload()
+    func loadIfNeeded() async throws {
+        guard !self.didStartLoading || self.loadState.isFailed else {
+            return
+        }
+
+        try await self.reload()
     }
 
     /// 입장 전에 시작한 조회가 끝난 뒤 새 그룹까지 다시 받는다.
-    func reloadAfterJoining() async {
-        await self.loadTask?.value
-        await self.reload()
+    func reloadAfterJoining() async throws {
+        _ = await self.loadTask?.result
+        try await self.reload()
     }
 
-    /// 응답은 Combine 구독으로 받는다. 새로고침 실패 시 기존 목록은 유지한다.
-    func reload() async {
+    /// 목록을 불러온다. 응답은 Combine 구독으로 받는다. 보던 목록이 남아 있는데 실패했을 때만 던진다.
+    func reload() async throws {
         if let loadTask {
-            await loadTask.value
+            try await loadTask.value
             return
         }
 
@@ -112,28 +104,79 @@ public final class GroupHomeViewModel {
             do {
                 try await self.loadVotingSummariesUseCase.execute()
             } catch {
-                self.loadState.fail()
-                if self.loadState.value != nil {
-                    self.errorMessage = "목록을 새로고침하지 못했어요."
+                self.loadState.fail(FailureReason(shouldIBuy: error))
+                if !self.loadState.isFailed {
+                    throw error
                 }
             }
         }
         self.loadTask = task
-        await task.value
+        try await task.value
     }
 
-    func dismissError() {
-        self.errorMessage = nil
+    /// 목록 구독을 시작한다.
+    private func bind() {
+        self.observeVotingSummariesUseCase.execute()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] summaries in
+                guard let self else {
+                    return
+                }
+
+                self.loadState.receive(summaries)
+            }
+            .store(in: &self.cancellables)
+    }
+}
+
+// MARK: - 탭
+
+extension GroupHomeViewModel {
+
+    /// 탭을 고른다.
+    func selectTab(_ tab: ShouldIBuyTab) {
+        self.selectedTab = tab
+    }
+
+    /// 탭에 든 글 수. 목록을 받아 오기 전이면 `nil`이다.
+    func summaryCount(in tab: ShouldIBuyTab) -> Int? {
+        self.loadState.value?.count(where: tab.contains)
+    }
+}
+
+// MARK: - 투표
+
+extension GroupHomeViewModel {
+
+    /// 투표 선택지(사 / 사지마, A / B)를 고른다.
+    /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
+    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 오고 던진다.
+    func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async throws {
+        guard let summary = self.summary(id: id), !summary.isMine else {
+            return
+        }
+
+        try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
+    }
+
+    /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
+    private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
+        self.loadState.value?.first { $0.shouldIBuy.id == id }
+    }
+}
+
+// MARK: - 화면 전환
+
+extension GroupHomeViewModel {
+
+    /// 다른 화면으로 이동해 있는지. 앱이 홈 위에 띄운 버튼을 감출 때 쓴다.
+    public var isShowingDestination: Bool {
+        self.destination != nil
     }
 
     /// 살까말까 상세로 이동한다.
     func showShouldIBuyDetail(id: ShouldIBuy.ID) {
         self.show(.shouldIBuyDetail(self.makeShouldIBuyDetailViewModel(id)))
-    }
-
-    /// 다른 화면으로 이동해 있는지. 앱이 홈 위에 띄운 버튼을 감출 때 쓴다.
-    public var isShowingDestination: Bool {
-        self.destination != nil
     }
 
     /// 이동한 화면을 닫는다.
@@ -150,19 +193,6 @@ public final class GroupHomeViewModel {
             }
         }
         self.destination = destination
-    }
-
-    /// 투표 선택지(사 / 사지마, A / B)를 고른다.
-    /// 투표인지 바꾸기인지 취소인지는 UseCase가 정한다. 판단 기준으로 목록 속 최신 내 투표를 넘긴다.
-    /// 바뀐 카드는 구독으로 먼저 오고, 실패하면 누르기 전 카드가 다시 온다.
-    func selectVoteOption(_ choice: Vote.Choice, id: ShouldIBuy.ID) async {
-        guard let summary = self.summary(id: id), !summary.isMine else { return }
-
-        do {
-            try await self.voteUseCase.execute(id: id, choice: choice, currentChoice: summary.myChoice)
-        } catch {
-            self.errorMessage = "투표하지 못했어요. 다시 시도해주세요."
-        }
     }
 }
 
@@ -191,15 +221,5 @@ extension GroupHomeViewModel {
                 hasher.combine(ObjectIdentifier(viewModel))
             }
         }
-    }
-}
-
-// MARK: - 목록에서 찾기
-
-extension GroupHomeViewModel {
-
-    /// 식별자에 맞는 살까말까. 받아 오기 전이거나 목록에 없으면 `nil`이다.
-    private func summary(id: ShouldIBuy.ID) -> ShouldIBuySummary? {
-        self.loadState.value?.first { $0.shouldIBuy.id == id }
     }
 }

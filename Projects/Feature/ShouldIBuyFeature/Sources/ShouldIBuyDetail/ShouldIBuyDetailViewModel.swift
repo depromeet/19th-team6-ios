@@ -59,18 +59,21 @@ public final class ShouldIBuyDetailViewModel {
 extension ShouldIBuyDetailViewModel {
 
     /// 처음 한 번만 글과 댓글을 불러온다.
-    func loadIfNeeded() async {
-        guard !self.didStartLoading else { return }
+    func loadIfNeeded() async throws {
+        guard !self.didStartLoading else {
+            return
+        }
 
         self.didStartLoading = true
-        await self.reload()
+        try await self.reload()
     }
 
     /// 글과 댓글을 동시에 불러온다. 한쪽이 실패해도 다른 쪽은 그대로 진행한다.
-    func reload() async {
+    /// 보던 내용이 남아 있는데 실패했을 때만 던지고, 둘 다 실패해도 한 번만 던진다.
+    func reload() async throws {
         async let post: Void = self.post.reload()
         async let comments: Void = self.comments.reload()
-        _ = await (post, comments)
+        _ = try await (post, comments)
     }
 }
 
@@ -97,7 +100,9 @@ extension ShouldIBuyDetailViewModel {
     func selectMenuItem(_ item: ShouldIBuyMenuItem) {
         switch item {
         case .closeVote:
-            guard let kind = self.post.summary?.shouldIBuy.vote.kind else { return }
+            guard let kind = self.post.loadState.value?.shouldIBuy.vote.kind else {
+                return
+            }
 
             self.destination = .closeVoteSheet(kind)
         case .deletePost:
@@ -118,40 +123,27 @@ extension ShouldIBuyDetailViewModel {
 extension ShouldIBuyDetailViewModel {
 
     /// 글 삭제를 확정한다. 알럿을 먼저 닫아 두 번 눌리지 않게 하고, 지운 뒤 화면을 닫는다.
-    func confirmDeletePost() {
+    func confirmDeletePost() async throws {
         self.closeDestination()
-
-        Task {
-            do {
-                try await self.post.delete()
-                self.close()
-            } catch {
-                // TODO: 화면 상태와 에러 처리 PR에서 삭제 실패를 처리한다.
-            }
-        }
+        try await self.post.delete()
+        self.close()
     }
 
     /// 고른 결정으로 마감을 확정한다. 시트를 먼저 닫아 두 번 눌리지 않게 하고, 마감한 뒤 화면을 닫는다.
-    func confirmCloseVote(_ decision: Vote.Decision) async {
+    func confirmCloseVote(_ decision: Vote.Decision) async throws {
         self.closeDestination()
-
-        do {
-            try await self.post.closeVote(with: decision)
-            self.close()
-        } catch {
-            // TODO: 화면 상태와 에러 처리 PR에서 마감 실패를 처리한다.
-        }
+        try await self.post.closeVote(with: decision)
+        self.close()
     }
 
     /// 댓글 삭제를 확정한다. 알럿을 닫고 댓글 ViewModel에 지우게 한다.
-    func confirmDeleteComment() {
-        guard case let .deleteCommentAlert(commentID) = self.destination else { return }
+    func confirmDeleteComment() async throws {
+        guard case let .deleteCommentAlert(commentID) = self.destination else {
+            return
+        }
 
         self.closeDestination()
-
-        Task {
-            await self.comments.delete(id: commentID)
-        }
+        try await self.comments.delete(id: commentID)
     }
 }
 
@@ -159,7 +151,7 @@ extension ShouldIBuyDetailViewModel {
 
 extension ShouldIBuyDetailViewModel {
 
-    /// 상세 화면에서 띄우는 시트와 알럿. 한 번에 하나만 뜬다.
+    /// 메뉴와 버튼으로 여는 시트와 알럿. 한 번에 하나만 뜬다.
     enum Destination: Equatable {
 
         /// 글이나 댓글의 더보기 메뉴.

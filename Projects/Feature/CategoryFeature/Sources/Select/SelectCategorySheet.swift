@@ -69,8 +69,8 @@ public struct SelectCategorySheet: View {
         }
         .toastStack(self.$toasts)
         // 추가 시트가 닫히며 띄우는 토스트를 이 시트 위에 보인다.
-        .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
-            toasts.wrappedValue.append(ToastItem(message: message))
+        .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] item in
+            toasts.wrappedValue.append(item)
         })
     }
 
@@ -112,9 +112,8 @@ private extension SelectCategorySheet {
         case .loading, nil:
             LoadingNotice()
         case .failed:
-            LoadFailureNotice(message: "카테고리를 불러오지 못했어요") {
-                Task { await self.viewModel.loadIfNeeded() }
-            }
+            LoadFailureView { await self.viewModel.loadIfNeeded() }
+                .frame(maxHeight: .infinity)
         case .loaded:
             self.grid
         }

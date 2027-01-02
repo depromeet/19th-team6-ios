@@ -2,6 +2,26 @@ import Observation
 
 import UserDomain
 
+// MARK: - LoginNotice
+
+/// 로그인하지 못했을 때 토스트로 알릴 내용.
+enum LoginNotice {
+
+    /// 로그인에 실패했다.
+    case failed
+
+    /// 아직 만들지 않은 로그인 방식을 골랐다.
+    case notReady
+
+    /// 토스트에 보일 문구.
+    var message: String {
+        switch self {
+        case .failed: "로그인하지 못했어요"
+        case .notReady: "준비 중인 기능이에요"
+        }
+    }
+}
+
 // MARK: - LoginViewModel
 
 /// 로그인 화면의 상태다. 로그인 방식을 고른 뒤부터, 바로 앱을 쓸지 가입을 시작할지 정해질 때까지를 맡는다.
@@ -15,8 +35,8 @@ public final class LoginViewModel {
 
     /// 진행 중인 가입의 상태. 가입이 필요한 회원으로 확인되기 전이면 `nil`이다.
     private(set) var signUpViewModel: SignUpViewModel?
-    /// 로그인하지 못했을 때 토스트로 알릴 문구. 다시 로그인을 시도하면 `nil`이 된다.
-    private(set) var notice: String?
+    /// 로그인하지 못했을 때 토스트로 알릴 내용. 다시 로그인을 시도하면 `nil`이 된다.
+    private(set) var notice: LoginNotice?
 
     /// 카카오 계정으로 로그인한다.
     @ObservationIgnored private let logInWithKakaoUseCase: any LogInUseCase
@@ -40,7 +60,7 @@ public final class LoginViewModel {
 extension LoginViewModel {
 
     /// 고른 방식으로 로그인한다. 바로 앱을 쓸 수 있으면 `true`를 돌려준다.
-    /// 가입이 필요하면 `signUpViewModel`을 새로 만들고, 실패하면 `notice`에 문구를 담는다.
+    /// 가입이 필요하면 `signUpViewModel`을 새로 만들고, 로그인하지 못하면 `notice`에 이유를 담는다.
     func logIn(with provider: LoginProvider) async -> Bool {
         self.notice = nil
 
@@ -49,7 +69,7 @@ extension LoginViewModel {
             return await self.logIn(using: self.logInWithKakaoUseCase)
         case .apple:
             // TODO: #98에서 애플 로그인을 붙이면 유스케이스를 부른다.
-            self.notice = "준비 중인 기능이에요"
+            self.notice = .notReady
             return false
         }
     }
@@ -76,7 +96,7 @@ extension LoginViewModel {
         case .failure(is CancellationError):
             return false
         case .failure:
-            self.notice = "로그인하지 못했어요"
+            self.notice = .failed
             return false
         }
     }

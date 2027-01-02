@@ -211,8 +211,8 @@ extension LedgerHomeViewModel {
                 expenses: transactions.filter { $0.category.type == .expense },
                 incomes: transactions.filter { $0.category.type == .income }
             ))
-        case .failed:
-            return .failed
+        case let .failed(reason):
+            return .failed(reason)
         case .loading, nil:
             return .loading
         }
@@ -277,8 +277,8 @@ extension LedgerHomeViewModel {
         let budgetState = self.budgetStateByMonth[self.currentMonth] ?? .loading
 
         switch (transactionState, budgetState) {
-        case (.failed, _), (_, .failed):
-            return .failed
+        case let (.failed(reason), _), let (_, .failed(reason)):
+            return .failed(reason)
         case (.loading, _), (_, .loading):
             return .loading
         case let (.loaded(transactionsByDay), .loaded(budget)):

@@ -72,16 +72,15 @@ struct SignUpNameView: View {
         Task { await self.viewModel.submit() }
     }
 
-    // TODO: #63이 develop에 합쳐지면 실패 토스트에 `kind: .failure`를 넘겨 실패 아이콘으로 바꾼다.
     /// 이 화면에서 다시 시도할 수 있는 실패만 토스트로 알린다. 인증 만료는 알림창이 맡는다.
     private func showFailureToast(for state: SignUpViewModel.SubmissionState) {
         switch state {
         case .failed(.invalidSubmission):
-            self.toasts.append(ToastItem(message: "이름과 필수 약관 동의를 확인해 주세요."))
+            self.toasts.append(ToastItem(message: "이름과 필수 약관 동의를 확인해 주세요.", kind: .failure))
         case .failed(.disconnected):
-            self.toasts.append(ToastItem(message: "인터넷 연결을 확인해 주세요"))
+            self.toasts.append(ToastItem(message: "인터넷 연결을 확인해 주세요", kind: .failure))
         case .failed(.unavailable):
-            self.toasts.append(ToastItem(message: "가입하지 못했어요. 다시 시도해 주세요."))
+            self.toasts.append(ToastItem(message: "가입하지 못했어요. 다시 시도해 주세요.", kind: .failure))
         default:
             break
         }

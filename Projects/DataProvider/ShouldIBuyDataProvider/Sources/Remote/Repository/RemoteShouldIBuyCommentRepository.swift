@@ -22,7 +22,7 @@ extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
     /// 글에 달린 댓글을 서버에서 받아 돌려준다. 순서는 서버가 준 그대로다.
     public func fetchComments(shouldIBuyID: ShouldIBuy.ID) async throws -> [ShouldIBuyComment] {
         let endpoint = ShouldIBuyCommentAPI.fetchComments(shouldIBuyID: shouldIBuyID)
-        let response: CommentListResponse = try await self.client.send(endpoint)
+        let response: CommentListResponse = try await self.client.sendShouldIBuy(endpoint)
 
         return try response.comments.map { try $0.toDomain() }
     }
@@ -36,11 +36,11 @@ extension RemoteShouldIBuyCommentRepository: ShouldIBuyCommentRepository {
         let request = CommentCreateRequest(content: text, visibility: CommentVisibility(visibility))
         let endpoint = ShouldIBuyCommentAPI.addComment(shouldIBuyID: shouldIBuyID, request: request)
 
-        return try await self.client.send(endpoint).toDomain()
+        return try await self.client.sendShouldIBuy(endpoint).toDomain()
     }
 
     /// 내 댓글을 서버에서 지운다. 지운 뒤의 목록은 돌려주지 않는다.
     public func deleteComment(id: ShouldIBuyComment.ID, shouldIBuyID: ShouldIBuy.ID) async throws {
-        _ = try await self.client.send(ShouldIBuyCommentAPI.deleteComment(id: id, shouldIBuyID: shouldIBuyID))
+        _ = try await self.client.sendShouldIBuy(ShouldIBuyCommentAPI.deleteComment(id: id, shouldIBuyID: shouldIBuyID))
     }
 }

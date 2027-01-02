@@ -238,10 +238,10 @@ struct ContentView: View {
         .allowsHitTesting(false)
     }
 
-    /// 토스트 목록에 문구를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
+    /// 토스트 목록에 토스트를 넣는 함수. 탭 안 화면들이 `@Environment(\.showToast)`로 꺼내 쓴다.
     private var showToast: ShowToastAction {
-        ShowToastAction { [toasts = self.$toasts] message in
-            toasts.wrappedValue.append(ToastItem(message: message))
+        ShowToastAction { [toasts = self.$toasts] item in
+            toasts.wrappedValue.append(item)
         }
     }
 

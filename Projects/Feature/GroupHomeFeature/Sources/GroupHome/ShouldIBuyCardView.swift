@@ -17,6 +17,9 @@ struct ShouldIBuyCardView: View {
     /// 투표 버튼을 눌렀을 때 할 일. 내 글이면 부르지 않는다.
     let onSelectVote: (Vote.Choice) -> Void
 
+    /// 자리 표시로 가려졌는지 알려 주는 환경 값.
+    @Environment(\.redactionReasons) private var redactionReasons
+
     /// 뷰 본문.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -38,7 +41,7 @@ struct ShouldIBuyCardView: View {
 
     // MARK: 사진
 
-    /// 상품 사진. 위쪽을 어둡게 덮고 그 위에 작성자와 남은 시간을 겹친다.
+    /// 상품 사진. 위쪽을 어둡게 덮고 그 위에 작성자와 남은 시간을 겹친다. 자리 표시로 가려졌으면 어둡게 덮지 않는다.
     private var photoArea: some View {
         self.photos
             .frame(height: Layout.photoHeight)
@@ -48,6 +51,7 @@ struct ShouldIBuyCardView: View {
                     startPoint: .top,
                     endPoint: .center
                 )
+                .opacity(self.redactionReasons.contains(.placeholder) ? 0 : 1)
                 .allowsHitTesting(false)
             }
             .overlay(alignment: .top) {
