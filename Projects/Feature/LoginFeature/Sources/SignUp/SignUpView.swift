@@ -190,7 +190,7 @@ extension SignUpView {
     private func documentScreen(_ kind: ServiceDocument.Kind) -> some View {
         let state = self.viewModel.documentState(for: kind)
         return NavigationStack {
-            ServiceDocumentView(kind: kind, state: state) {
+            SignUpDocumentView(kind: kind, state: state) {
                 Task { await self.viewModel.loadDocument(kind) }
             }
             .toolbar {
