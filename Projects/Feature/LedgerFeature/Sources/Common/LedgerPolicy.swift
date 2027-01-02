@@ -1,5 +1,6 @@
 import Foundation
 
+import FeatureUtils
 import FoundationExtension
 
 // MARK: - LedgerPolicy
@@ -15,6 +16,9 @@ enum LedgerPolicy {
 
     /// 내역과 목표 금액의 최댓값(원).
     static let maximumAmount = 99_999_999
+
+    /// 최대 금액을 넘겨 입력했을 때 보여 줄 안내.
+    static let maximumAmountMessage = "최대 \(AmountFormat.number(maximumAmount))원까지 입력할 수 있어요"
 
     /// 목표가 이 비율 이상 남으면 여유로 본다.
     static let comfortableRemainingRatio = 0.6
