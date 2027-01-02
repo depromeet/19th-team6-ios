@@ -13,10 +13,10 @@ struct LoginView: View {
     /// 화면이 나타나면 전환을 한 번 시작한다.
     @State private var started = false
 
-    /// 인증 방식 선택을 앱에 전달한다.
+    /// 고른 로그인 방식을 전달한다.
     private let onSelect: (LoginProvider) -> Void
 
-    /// 소셜 인증을 연결하는 앱이 로그인 방식을 처리한다.
+    /// 로그인은 화면을 띄운 쪽이 처리한다.
     init(onSelect: @escaping (LoginProvider) -> Void = { _ in }) {
         self.onSelect = onSelect
     }

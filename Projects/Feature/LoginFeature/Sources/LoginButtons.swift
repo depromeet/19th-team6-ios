@@ -5,7 +5,7 @@ import DesignSystem
 // MARK: - LoginProvider
 
 /// 로그인 화면에서 선택할 수 있는 인증 제공자다.
-public enum LoginProvider {
+enum LoginProvider {
 
     case kakao
     case apple
@@ -16,7 +16,7 @@ public enum LoginProvider {
 /// 소셜 로그인 버튼을 배치한다.
 struct LoginButtons: View {
 
-    /// 앱에서 제공자별 인증을 시작한다.
+    /// 고른 로그인 방식을 전달한다.
     let onSelect: (LoginProvider) -> Void
 
     /// 넓은 화면에서 버튼이 더 늘어나지 않는 폭이다. 가입의 하단 버튼도 같이 쓴다.

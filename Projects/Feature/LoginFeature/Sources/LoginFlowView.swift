@@ -6,10 +6,10 @@ import UserDomain
 // MARK: - LoginFlowView
 
 /// 로그인에서 시작해 신규 회원의 가입 완료까지 한 흐름으로 잇는다.
-/// 인증한 회원이 신규이면 `signUpViewModel`을 새로 만들어 넘긴다. 그러면 로그인 위에 약관 동의가 열린다.
+/// 가입이 필요한 회원이면 `viewModel`이 `signUpViewModel`을 새로 만든다. 그러면 로그인 위에 약관 동의가 열린다.
 ///
 /// ```swift
-/// LoginFlowView(signUpViewModel: self.signUpViewModel, onSelect: logIn, onComplete: openHome)
+/// LoginFlowView(viewModel: self.loginViewModel, onComplete: openHome)
 /// ```
 public struct LoginFlowView: View {
 
@@ -18,27 +18,23 @@ public struct LoginFlowView: View {
     /// 동작 줄이기를 켜면 완료 직후 최종 장면을 표시한다.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 진행 중인 가입의 상태. 신규 회원으로 확인되기 전이면 `nil`이다.
-    private let signUpViewModel: SignUpViewModel?
-    /// 인증 방식 선택을 앱에 전달한다.
-    private let onSelect: (LoginProvider) -> Void
-    /// 가입을 마친 뒤의 경로는 앱이 정한다.
+    /// 로그인 화면에만 띄우는 토스트 목록이다.
+    @State private var toasts: [ToastItem] = []
+
+    /// 로그인과 진행 중인 가입의 상태다.
+    private let viewModel: LoginViewModel
+    /// 로그인이나 가입을 마친 뒤의 경로는 앱이 정한다.
     private let onComplete: () -> Void
 
-    /// 가입 상태와 로그인 방식을 골랐을 때, 가입을 마쳤을 때 할 일을 받는다.
-    public init(
-        signUpViewModel: SignUpViewModel?,
-        onSelect: @escaping (LoginProvider) -> Void,
-        onComplete: @escaping () -> Void
-    ) {
-        self.signUpViewModel = signUpViewModel
-        self.onSelect = onSelect
+    /// 로그인 상태와, 로그인이나 가입을 마쳤을 때 할 일을 받는다.
+    public init(viewModel: LoginViewModel, onComplete: @escaping () -> Void) {
+        self.viewModel = viewModel
         self.onComplete = onComplete
     }
 
     /// 성공한 시점에만 완료 장면을 시작한다.
     private var registeredName: String? {
-        if case let .completed(name) = self.signUpViewModel?.submissionState { return name }
+        if case let .completed(name) = self.viewModel.signUpViewModel?.submissionState { return name }
         return nil
     }
 
@@ -51,8 +47,15 @@ public struct LoginFlowView: View {
         }
         // 로그인과 가입 완료만 배경이 어둡다.
         .preferredColorScheme(self.path.isEmpty || self.registeredName != nil ? .dark : .light)
-        .onChange(of: self.signUpViewModel.map(ObjectIdentifier.init), initial: true) { _, id in
+        .onChange(of: self.viewModel.signUpViewModel.map(ObjectIdentifier.init), initial: true) { _, id in
             self.restart(hasSignUp: id != nil)
+        }
+        .onChange(of: self.viewModel.notice) { _, notice in
+            guard let notice else {
+                return
+            }
+
+            self.toasts.append(ToastItem(message: notice))
         }
         .alert("다시 로그인해 주세요", isPresented: self.needsLogin) {
             Button("확인", role: .cancel) {}
@@ -101,7 +104,8 @@ private extension LoginFlowView {
     /// 로그인을 바닥에 두고 가입 화면을 쌓는다.
     var stack: some View {
         NavigationStack(path: self.$path) {
-            LoginView(onSelect: self.onSelect)
+            LoginView { self.logIn(with: $0) }
+                .toastStack(self.$toasts)
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: LoginRoute.self) { route in
                     self.screen(for: route)
@@ -114,7 +118,7 @@ private extension LoginFlowView {
     /// 경로에 맞는 가입 화면. 뒤로 가기는 각 화면이 스스로 처리한다.
     @ViewBuilder
     func screen(for route: LoginRoute) -> some View {
-        if let viewModel = self.signUpViewModel {
+        if let viewModel = self.viewModel.signUpViewModel {
             switch route {
             case .agreements:
                 SignUpAgreementsView(
@@ -127,6 +131,13 @@ private extension LoginFlowView {
             case .name:
                 SignUpNameView(viewModel: viewModel)
             }
+        }
+    }
+
+    /// 가입할 필요가 없는 회원이면 로그인하자마자 마친다.
+    func logIn(with provider: LoginProvider) {
+        Task {
+            if await self.viewModel.logIn(with: provider) { self.onComplete() }
         }
     }
 
@@ -159,7 +170,8 @@ private extension LoginFlowView {
     var needsLogin: Binding<Bool> {
         Binding(
             get: {
-                !self.path.isEmpty && self.signUpViewModel?.submissionState == .failed(.authenticationRequired)
+                !self.path.isEmpty && self.viewModel.signUpViewModel?
+                    .submissionState == .failed(.authenticationRequired)
             },
             set: { shown in
                 if !shown { self.path.removeAll() }
@@ -169,7 +181,7 @@ private extension LoginFlowView {
 
     /// 이미 가입된 계정에 저장된 정보. 방금 제출한 값과 다를 때만 있다.
     var existingRegistration: SignUpRegistration? {
-        guard case let .alreadyRegistered(registration) = self.signUpViewModel?.submissionState else {
+        guard case let .alreadyRegistered(registration) = self.viewModel.signUpViewModel?.submissionState else {
             return nil
         }
 
@@ -181,7 +193,7 @@ private extension LoginFlowView {
         Binding(
             get: { self.existingRegistration != nil },
             set: { shown in
-                if !shown { self.signUpViewModel?.acceptExistingRegistration() }
+                if !shown { self.viewModel.signUpViewModel?.acceptExistingRegistration() }
             }
         )
     }
