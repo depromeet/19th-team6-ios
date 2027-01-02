@@ -74,6 +74,31 @@ struct ReissuingAccessTokenProviderTests {
         #expect(store.load() == self.expired)
     }
 
+    /// 재발급을 기다리던 요청이 취소되면 바로 끝나고, 재발급은 마저 진행돼 새 토큰이 저장된다.
+    @Test(.timeLimit(.minutes(1))) func cancellationDoesNotStopReissuing() async throws {
+        let server = StubAuthServer(
+            validToken: "renewed",
+            reissueReply: .response(status: 200, body: self.renewedBody),
+            reissueDelay: 1
+        )
+        let store = InMemoryAuthTokenStore(self.expired)
+        let client = self.makeClient(server: server, store: store)
+
+        let request = Task { [endpoint] in try await client.send(endpoint) }
+        while server.requestCount(path: self.reissuePath) == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        request.cancel()
+
+        await #expect(throws: NetworkError.self) { try await request.value }
+        #expect(store.load() == self.expired)
+
+        while store.load() == self.expired {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(store.load() == self.renewed)
+    }
+
     /// 새 토큰도 거절되면 더 시도하지 않는다.
     @Test func retriesOnlyOnce() async throws {
         let server = StubAuthServer(validToken: "other", reissueReply: .response(status: 200, body: self.renewedBody))

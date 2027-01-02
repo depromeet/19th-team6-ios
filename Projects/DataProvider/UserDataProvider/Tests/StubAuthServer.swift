@@ -22,7 +22,13 @@ final class StubAuthServer: Sendable {
     private let receivedPaths = Mutex<[String]>([])
 
     /// 받아들일 accessToken과 로그인, 재발급 요청에 줄 답을 정한다. 테스트에서 부르지 않을 요청은 답을 생략한다.
-    init(validToken: String, loginReply: Reply = .failure(.badURL), reissueReply: Reply = .failure(.badURL)) {
+    /// `reissueDelay`는 재발급에 늦게 답하는 서버를 흉내 낼 때 쓴다.
+    init(
+        validToken: String,
+        loginReply: Reply = .failure(.badURL),
+        reissueReply: Reply = .failure(.badURL),
+        reissueDelay: TimeInterval = 0
+    ) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         self.session = URLSession(configuration: configuration)
@@ -34,6 +40,7 @@ final class StubAuthServer: Sendable {
             case "/api/v1/auth/kakao":
                 return loginReply
             case "/api/v1/auth/reissue":
+                Thread.sleep(forTimeInterval: reissueDelay)
                 return reissueReply
             default:
                 break

@@ -1,4 +1,5 @@
 import Combine
+import Foundation
 
 import Network
 
@@ -53,11 +54,15 @@ extension ReissuingAccessTokenProvider: AccessTokenProvider {
             return tokens.accessToken
         }
 
-        // 요청한 화면이 닫혀도 재발급은 끝까지 마친다. 중간에 끊으면 refreshToken만 쓰고 새 토큰을 잃는다.
+        // 기다리던 요청이 취소돼도 재발급은 끝까지 마친다. 중간에 끊으면 refreshToken만 쓰고 새 토큰을 잃는다.
         let task = self.reissuing ?? Task { await self.reissue(tokens) }
         self.reissuing = task
 
-        switch await task.value {
+        guard let result = await task.valueUnlessCancelled else {
+            throw .transport(URLError(.cancelled))
+        }
+
+        switch result {
         case let .success(accessToken):
             return accessToken
         case let .failure(error):
@@ -121,6 +126,24 @@ private extension ReissuingAccessTokenProvider {
             try? self.tokenStore.delete()
             self.expirations.send()
             return .success(nil)
+        }
+    }
+}
+
+// MARK: - 취소할 수 있는 기다림
+
+private extension Task where Failure == Never {
+
+    /// 결과를 기다리다가, 기다리는 쪽이 취소되면 바로 `nil`을 돌려준다. `value`와 달리 작업이 끝날 때까지 붙잡히지 않고, 작업은 계속된다.
+    var valueUnlessCancelled: Success? {
+        get async {
+            let values = AsyncStream<Success> { continuation in
+                Task<Void, Never> {
+                    await continuation.yield(self.value)
+                    continuation.finish()
+                }
+            }
+            return await values.first { _ in true }
         }
     }
 }
