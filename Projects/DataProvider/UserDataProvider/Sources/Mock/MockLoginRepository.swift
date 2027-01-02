@@ -27,4 +27,7 @@ extension MockLoginRepository: LoginRepository {
     public func logIn(with credential: SocialCredential) async throws -> LoginResult {
         .signUpRequired
     }
+
+    /// 지울 로그인이 없다.
+    public func logOut() async {}
 }

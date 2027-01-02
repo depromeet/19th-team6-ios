@@ -8,7 +8,7 @@ import UserDomain
 /// 서버에 로그인하고, 받은 토큰을 다음 요청부터 쓰도록 저장한다.
 public struct RemoteLoginRepository: Sendable {
 
-    /// 로그인 요청을 보내는 클라이언트다.
+    /// 로그인과 로그아웃 요청을 보내는 클라이언트다. 로그아웃은 로그인한 회원의 토큰이 있어야 한다.
     private let client: APIClient
     /// 로그인한 회원의 토큰을 저장할 곳이다.
     private let tokenStore: any AuthTokenStore
@@ -17,7 +17,7 @@ public struct RemoteLoginRepository: Sendable {
     /// 로그인한 회원이 가입을 마쳤는지 기록할 곳이다.
     private let completionRecord: SignUpCompletionRecord
 
-    /// `tokenProvider`에는 같은 `tokenStore`를 쓰는 것을 넘긴다.
+    /// `client`에는 이 `tokenProvider`를 쓰는 것을, `tokenProvider`에는 같은 `tokenStore`를 쓰는 것을 넘긴다.
     public init(
         client: APIClient,
         tokenStore: any AuthTokenStore,
@@ -65,5 +65,28 @@ extension RemoteLoginRepository: LoginRepository {
         try self.tokenStore.save(response.tokens)
         self.completionRecord.update(isCompleted: result == .signedUp)
         return result
+    }
+
+    /// 토큰이 있어야 서버에 알릴 수 있어서, 서버에 먼저 알리고 기기에서 지운다.
+    public func logOut() async {
+        await self.notifyLogOut()
+        self.completionRecord.update(isCompleted: false)
+        // 지우지 못해도 가입 기록이 없어 다음에는 로그인부터 시작하고, 다시 로그인하면 덮어쓴다.
+        try? self.tokenStore.delete()
+    }
+}
+
+// MARK: - 로그아웃
+
+private extension RemoteLoginRepository {
+
+    /// 서버에 로그아웃을 알린다. 실패하거나 늦어져도 로그아웃을 막지 않도록 잠깐만 기다린다.
+    func notifyLogOut() async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { _ = try? await self.client.send(AuthAPI.logOut()) }
+            group.addTask { try? await Task.sleep(for: .seconds(3)) }
+            await group.next()
+            group.cancelAll()
+        }
     }
 }

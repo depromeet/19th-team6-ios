@@ -55,6 +55,32 @@ struct RemoteLoginRepositoryTests {
         #expect(!repository.hasSavedLogin)
     }
 
+    /// 로그아웃하면 서버에 알리고, 기기에 남은 로그인을 지운다.
+    @Test func logOut() async throws {
+        let server = self.makeServer(isNewMember: false)
+        let repository = self.makeRepository(server: server)
+        _ = try await repository.logIn(with: .kakao(accessToken: "kakao"))
+
+        await repository.logOut()
+
+        #expect(server.requestCount(path: "/api/v1/members/me/logout") == 1)
+        #expect(self.store.load() == nil)
+        #expect(!repository.hasSavedLogin)
+    }
+
+    /// 인터넷이 끊겨 서버에 알리지 못해도 기기에서는 로그아웃된다.
+    @Test func logOutWhileDisconnected() async {
+        let server = StubAuthServer(validToken: "other", reissueReply: .failure(.notConnectedToInternet))
+        self.store.save(AuthTokens(accessToken: "access", refreshToken: "refresh"))
+        self.record.update(isCompleted: true)
+        let repository = self.makeRepository(server: server)
+
+        await repository.logOut()
+
+        #expect(self.store.load() == nil)
+        #expect(!repository.hasSavedLogin)
+    }
+
     /// 로그인에 성공하는 서버를 만든다.
     private func makeServer(isNewMember: Bool) -> StubAuthServer {
         let body = #"{"data":{"accessToken":"access","refreshToken":"refresh","isNewMember":\#(isNewMember)}}"#
@@ -74,10 +100,11 @@ struct RemoteLoginRepositoryTests {
         server: StubAuthServer,
         provider: ReissuingAccessTokenProvider? = nil
     ) -> RemoteLoginRepository {
-        RemoteLoginRepository(
-            client: APIClient(baseURL: server.baseURL, session: server.session),
+        let provider = provider ?? self.makeProvider(server: server)
+        return RemoteLoginRepository(
+            client: APIClient(baseURL: server.baseURL, accessTokenProvider: provider, session: server.session),
             tokenStore: self.store,
-            tokenProvider: provider ?? self.makeProvider(server: server),
+            tokenProvider: provider,
             completionRecord: self.record
         )
     }

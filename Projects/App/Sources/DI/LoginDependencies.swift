@@ -31,7 +31,7 @@ struct LoginDependencies {
         self.client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: tokenProvider)
         self.kakaoAuthenticator = KakaoAuthenticator(appKey: Self.kakaoAppKey)
         self.loginRepository = RemoteLoginRepository(
-            client: publicClient,
+            client: self.client,
             tokenStore: tokenStore,
             tokenProvider: tokenProvider,
             completionRecord: self.completionRecord
