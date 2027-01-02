@@ -104,6 +104,12 @@ extension DIContainer {
             )
         }
 
+        self.register((any FetchRecentTransactionsUseCase).self) { container in
+            FetchRecentTransactionsUseCaseImpl(
+                transactionRepository: container.resolve((any TransactionRepository).self)
+            )
+        }
+
         self.register((any AddTransactionsUseCase).self) { container in
             AddTransactionsUseCaseImpl(transactionRepository: container.resolve((any TransactionRepository).self))
         }
@@ -268,6 +274,8 @@ extension DIContainer {
         AddTransactionViewModel(
             recordDate: recordDate,
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
+            fetchFavoriteTransactionsUseCase: self.resolve((any FetchFavoriteTransactionsUseCase).self),
+            fetchRecentTransactionsUseCase: self.resolve((any FetchRecentTransactionsUseCase).self),
             makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
         )
     }
