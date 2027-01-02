@@ -94,7 +94,7 @@ private extension EditFavoriteSheet {
 
             self.complete(message: "즐겨찾기를 수정했어요")
         } catch {
-            self.toasts.append(ToastItem(message: "즐겨찾기를 수정하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "즐겨찾기를 수정하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 
@@ -107,7 +107,7 @@ private extension EditFavoriteSheet {
 
             self.complete(message: "즐겨찾기를 삭제했어요")
         } catch {
-            self.toasts.append(ToastItem(message: "즐겨찾기를 삭제하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "즐겨찾기를 삭제하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 

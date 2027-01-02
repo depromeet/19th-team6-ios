@@ -89,7 +89,7 @@ private extension EditCategorySheet {
 
             self.complete(message: "카테고리를 수정했어요")
         } catch {
-            self.toasts.append(ToastItem(message: "카테고리를 저장하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "카테고리를 저장하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 
@@ -102,7 +102,7 @@ private extension EditCategorySheet {
 
             self.complete(message: "카테고리를 삭제했어요")
         } catch {
-            self.toasts.append(ToastItem(message: "카테고리를 삭제하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "카테고리를 삭제하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 

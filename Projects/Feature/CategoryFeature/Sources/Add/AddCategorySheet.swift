@@ -59,7 +59,7 @@ public struct AddCategorySheet: View {
             self.showToast("카테고리를 추가했어요")
             self.dismiss()
         } catch {
-            self.toasts.append(ToastItem(message: "카테고리를 추가하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "카테고리를 추가하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 }

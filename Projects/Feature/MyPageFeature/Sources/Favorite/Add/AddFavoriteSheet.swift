@@ -96,7 +96,7 @@ struct AddFavoriteSheet: View {
             self.showToast("즐겨찾기를 추가했어요")
             self.dismiss()
         } catch {
-            self.toasts.append(ToastItem(message: "즐겨찾기를 추가하지 못했어요. 다시 시도해주세요"))
+            self.toasts.append(ToastItem(message: "즐겨찾기를 추가하지 못했어요. 다시 시도해주세요", kind: .failure))
         }
     }
 }
