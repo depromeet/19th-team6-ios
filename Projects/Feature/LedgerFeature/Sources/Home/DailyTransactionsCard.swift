@@ -128,12 +128,8 @@ private struct TransactionRow: View {
     let item: TransactionDomain.Transaction
 
     var body: some View {
-        let icon = CategoryIcon(iconKey: self.item.category.iconKey)
-
         HStack(spacing: .s12) {
-            IconView(icon, size: .s24)
-                .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(icon.backgroundColor, in: .circle)
+            CategoryIconBubble(CategoryIcon(iconKey: self.item.category.iconKey))
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(self.item.content)
@@ -168,6 +164,4 @@ private enum Layout {
     static let headHeight: CGFloat = 24
     static let sectionTitleSpacing: CGFloat = 18
     static let characterSize: CGFloat = 56
-
-    static let iconBubbleSize: CGFloat = 40
 }

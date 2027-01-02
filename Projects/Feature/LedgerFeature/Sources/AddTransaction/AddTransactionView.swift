@@ -313,9 +313,7 @@ private struct DraftInputRow: View {
     var body: some View {
         HStack(spacing: self.draft.category == nil ? .s8 : .s12) {
             Button(action: self.onCategoryTap) {
-                self.categoryIcon
-                    .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                    .background(self.categoryIconBackground, in: .circle)
+                CategoryIconBubble(self.draft.category.map { CategoryIcon(iconKey: $0.iconKey) })
                     .contentShape(Circle())
             }
             .buttonStyle(.dsPlain)
@@ -346,26 +344,6 @@ private struct DraftInputRow: View {
             }
         }
         .tint(.brand500)
-    }
-
-    /// 고른 카테고리 아이콘. 고르기 전엔 회색 점 세 개다.
-    @ViewBuilder
-    private var categoryIcon: some View {
-        if let category = self.draft.category {
-            IconView(CategoryIcon(iconKey: category.iconKey), size: .s24)
-        } else {
-            IconView(.moreCircle, size: .s24)
-                .foregroundStyle(.textIconSecondary)
-        }
-    }
-
-    /// 카테고리 아이콘 뒤 동그라미 색. 고르기 전엔 회색이다.
-    private var categoryIconBackground: Color {
-        guard let category = self.draft.category else {
-            return .bgSecondary
-        }
-
-        return CategoryIcon(iconKey: category.iconKey).backgroundColor
     }
 
     /// 금액 칸. 내용 단계에선 회색 "0원"만 보인다.
@@ -420,12 +398,8 @@ private struct AddedDraftRow: View {
     let onRemove: () -> Void
 
     var body: some View {
-        let icon = CategoryIcon(iconKey: self.draft.category?.iconKey)
-
         HStack(spacing: .s12) {
-            IconView(icon, size: .s24)
-                .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(icon.backgroundColor, in: .circle)
+            CategoryIconBubble(self.draft.category.map { CategoryIcon(iconKey: $0.iconKey) })
 
             Text(self.draft.trimmedContent)
                 .typography(.body3, weight: .medium)
@@ -440,7 +414,7 @@ private struct AddedDraftRow: View {
             Button(action: self.onRemove) {
                 IconView(.close, size: .s16)
                     .foregroundStyle(.textIconTertiary)
-                    .frame(width: Layout.removeButtonWidth, height: Layout.iconBubbleSize)
+                    .frame(width: Layout.removeButtonWidth, height: Layout.removeButtonHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.dsPlain)
@@ -454,6 +428,6 @@ private struct AddedDraftRow: View {
 /// 내역추가 화면의 Figma 값.
 private enum Layout {
 
-    static let iconBubbleSize: CGFloat = 40
     static let removeButtonWidth: CGFloat = 24
+    static let removeButtonHeight: CGFloat = 40
 }
