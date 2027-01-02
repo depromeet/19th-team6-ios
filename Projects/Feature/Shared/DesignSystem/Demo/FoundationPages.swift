@@ -175,6 +175,8 @@ struct IconPage: View {
                     ForEach(CategoryIcon.allCases, id: \.self) { icon in
                         self.cell(name: String(describing: icon)) {
                             IconView(icon, size: .s32)
+                                .padding(.s8)
+                                .background(icon.backgroundColor, in: .circle)
                         }
                     }
                 }
