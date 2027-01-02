@@ -104,6 +104,21 @@ extension MockTransactionDataSource: TransactionDataSource {
         self.transactions.filter { YearMonth(containing: $0.date) == month }
     }
 
+    public func fetchRecentTransactions(in category: TransactionCategory) async throws -> [Transaction] {
+        let latestFirst = self.transactions
+            .filter { $0.category.id == category.id }
+            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+
+        // 서버처럼 내용과 금액이 같은 내역은 가장 최근 것만 남긴다.
+        var recents: [Transaction] = []
+        for transaction in latestFirst
+            where !recents.contains(where: { $0.content == transaction.content && $0.amount == transaction.amount }) {
+            recents.append(transaction)
+        }
+
+        return Array(recents.prefix(14))
+    }
+
     public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
         // 서버처럼 저장할 때 `id`를 붙인다.
         let firstID = (self.transactions.map(\.id).max() ?? 0) + 1

@@ -19,6 +19,14 @@ enum TransactionAPI {
         )
     }
 
+    /// 한 카테고리의 이전 내역. 최대 14개가 온다. 예: `GET /api/v1/transactions/recent?categoryId=1`.
+    static func fetchRecentTransactions(categoryID: Int64) -> Endpoint<[RecentTransactionResponse]> {
+        Endpoint(
+            path: "/api/v1/transactions/recent",
+            queryItems: [URLQueryItem(name: "categoryId", value: String(categoryID))]
+        )
+    }
+
     /// 내역 여러 건 저장. 응답은 요청한 순서대로 온다. `POST /api/v1/transactions/bulk`.
     static func addTransactions(_ request: TransactionBulkRequest) -> Endpoint<[TransactionResponse]> {
         Endpoint(path: "/api/v1/transactions/bulk", method: .post, body: request)
