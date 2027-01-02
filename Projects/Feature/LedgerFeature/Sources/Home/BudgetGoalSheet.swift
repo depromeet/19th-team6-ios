@@ -52,7 +52,6 @@ struct BudgetGoalSheet: View {
             .buttonStyle(.ds(.primary))
             .disabled(self.amount == 0 || self.isSaving)
         }
-        .environment(\.showToast, self.showToast)
         .toastStack(self.$toasts)
     }
 
@@ -61,20 +60,20 @@ struct BudgetGoalSheet: View {
         MonthlyBudget(month: self.month, amount: self.amount)
     }
 
-    /// 시트 위에 토스트를 띄우는 함수. 시트 안의 금액 칸도 `@Environment(\.showToast)`로 꺼내 쓴다.
-    private var showToast: ShowToastAction {
-        ShowToastAction { [toasts = self.$toasts] message in
-            toasts.wrappedValue.append(ToastItem(message: message))
-        }
+    /// 시트 위에 토스트를 띄운다.
+    private func showToast(_ message: String) {
+        self.toasts.append(ToastItem(message: message))
     }
 
     /// 금액 칸. 칸 어디를 눌러도 키보드가 올라온다.
     private var amountField: some View {
         HStack(spacing: .s2) {
-            AmountTextField(amount: self.$amount)
-                .typography(.body3, weight: .semibold)
-                .focused(self.$isAmountFocused)
-                .accessibilityLabel("이달 목표 금액")
+            AmountTextField(amount: self.$amount, maximumAmount: LedgerPolicy.maximumAmount) {
+                self.showToast(LedgerPolicy.maximumAmountMessage)
+            }
+            .typography(.body3, weight: .semibold)
+            .focused(self.$isAmountFocused)
+            .accessibilityLabel("이달 목표 금액")
 
             Text("원")
                 .typography(.body2, weight: .medium)

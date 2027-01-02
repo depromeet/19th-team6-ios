@@ -310,4 +310,9 @@ public extension CategoryIcon {
     init(iconKey: String?) {
         self = iconKey.flatMap { CategoryIcon(rawValue: "cat_\($0)") } ?? .etc
     }
+
+    /// 서버에 보낼 아이콘 키. 예: `.food` → `food`
+    var iconKey: String {
+        String(self.rawValue.dropFirst("cat_".count))
+    }
 }

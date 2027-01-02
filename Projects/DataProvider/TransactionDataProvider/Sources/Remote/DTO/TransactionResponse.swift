@@ -32,6 +32,9 @@ struct TransactionResponse: Decodable, Sendable {
     /// 내역이 가리키는 카테고리의 아이콘 키. 예: `"food"`.
     let categoryIconKey: String
 
+    /// 내역이 가리키는 카테고리가 기본 카테고리인지. 사용자가 추가한 카테고리면 `false`다.
+    let categoryIsDefault: Bool
+
     /// 사용자가 입력한 내용.
     let content: String
 
@@ -54,7 +57,8 @@ extension TransactionResponse {
                 id: self.categoryId,
                 name: self.categoryName,
                 iconKey: self.categoryIconKey,
-                type: self.type.toDomain()
+                type: self.type.toDomain(),
+                isDefault: self.categoryIsDefault
             ),
             amount: self.amount,
             content: self.content,

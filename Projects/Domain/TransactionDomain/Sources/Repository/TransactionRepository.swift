@@ -14,6 +14,10 @@ public protocol TransactionRepository: Sendable {
     /// `month`를 아직 안 받았으면 받아 온다. 결과는 구독으로 받는다.
     func loadIfNeeded(in month: YearMonth) async throws
 
+    /// 이미 받은 달을 모두 다시 받아 온다. 카테고리를 고치거나 지워서 내역에 담긴 카테고리가 달라졌을 때 쓴다.
+    /// 결과는 구독으로 받는다. 실패한 달이 있으면 그 달만 받아 둔 내역을 그대로 두고, 나머지를 반영한 뒤 에러를 던진다.
+    func reloadLoadedMonths() async throws
+
     /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
     /// - Parameter transactions: 저장할 내역. 저장하면서 붙은 `id`는 구독으로 받는 내역에 들어 있다.
     func add(_ transactions: [TransactionSubmission]) async throws
