@@ -150,13 +150,24 @@ private struct ChatEntryModifier: ViewModifier {
         dismissFailure: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 0) {
-            self.backButton(title: title)
+        NavigationStack {
             content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(Color.bgSecondary.ignoresSafeArea())
+                .overlay(alignment: .top) {
+                    self.headerFade
+                }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    BackTitleToolbarItem(title: title, isBackDisabled: !request.canSubmit) {
+                        self.destination = nil
+                    }
+                }
+                .toolbarBackground(Color.bgWt, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         }
         .disabled(!request.canSubmit)
         .foregroundStyle(Color.textIconPrimaryBk)
-        .background(Color.bgSecondary.ignoresSafeArea())
         .onChange(of: request.group?.id) {
             if let group = request.group {
                 switch self.destination {
@@ -181,35 +192,19 @@ private struct ChatEntryModifier: ViewModifier {
         }
     }
 
-    /// 입력을 취소하고 그룹 홈으로 돌아간다.
-    private func backButton(title: String) -> some View {
-        Button { self.destination = nil } label: {
-            HStack(spacing: .s8) {
-                IconView(.chevronLeft, size: .s24)
-                Text(title).typography(.body2, weight: .semibold)
-            }
-            .padding(.horizontal, .s16)
-            .frame(height: Layout.headerHeight)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("뒤로 가기")
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.bgWt.ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [.bgWt, .bgWt.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: Space.s16.rawValue)
-                .offset(y: Space.s16.rawValue)
-                .allowsHitTesting(false)
-        }
+    /// 흰 상단 바 아래쪽을 배경으로 흐리게 잇는다.
+    private var headerFade: some View {
+        LinearGradient(colors: [.bgWt, .bgWt.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: Space.s16.rawValue)
+            .allowsHitTesting(false)
     }
 }
 
 // MARK: - Layout
 
-/// 선택 시트와 상단 바의 크기다.
+/// 선택 시트의 크기다.
 private enum Layout {
 
     static let iconSize: CGFloat = 40
     static let rowHeight: CGFloat = 56
-    static let headerHeight: CGFloat = 48
 }

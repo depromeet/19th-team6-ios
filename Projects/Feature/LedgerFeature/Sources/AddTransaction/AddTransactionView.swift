@@ -99,20 +99,12 @@ private extension AddTransactionView {
     /// 뒤로 가기, 기록할 날짜, 날짜 수정 버튼.
     @ToolbarContentBuilder
     var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: .s4) {
-                IconButton(.chevronLeft, accessibilityLabel: "뒤로 가기") {
-                    self.close()
-                }
-                .disabled(self.viewModel.isRecording)
-
-                Text(LedgerDateFormat.day(self.viewModel.recordDate))
-                    .typography(.body2, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .fixedSize()
-            }
+        BackTitleToolbarItem(
+            title: LedgerDateFormat.day(self.viewModel.recordDate),
+            isBackDisabled: self.viewModel.isRecording
+        ) {
+            self.close()
         }
-        .dsGlassHidden()
 
         ToolbarItem(placement: .topBarTrailing) {
             Button {
