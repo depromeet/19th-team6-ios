@@ -1,5 +1,7 @@
+import AuthenticationServices
 import Foundation
 import Synchronization
+import UIKit
 
 @preconcurrency import KakaoSDKAuth
 @preconcurrency import KakaoSDKCommon
@@ -41,6 +43,10 @@ extension KakaoAuthenticator: SocialAuthenticator {
             }
             return .kakao(accessToken: accessToken)
         } catch SdkError.ClientFailed(reason: .NotSupported, errorMessage: _) {
+            let window = WebLoginWindow(scene: self.activeScene)
+            AuthController.shared.presentationContextProvider = window
+            defer { window.close() }
+
             let accessToken = try await self.requestAccessToken { completion in
                 UserApi.shared.loginWithKakaoAccount(completion: completion)
             }
@@ -55,6 +61,14 @@ private extension KakaoAuthenticator {
 
     /// SDK가 로그인 결과를 알려 줄 때 부르는 함수다. 어느 스레드에서 부를지 정해져 있지 않다.
     typealias Completion = @Sendable (OAuthToken?, (any Error)?) -> Void
+
+    /// 사용자가 보고 있는 앱 화면이다.
+    @MainActor
+    var activeScene: UIWindowScene? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+    }
 
     /// 콜백으로 끝나는 SDK의 로그인을 기다려 accessToken만 꺼낸다.
     @MainActor
@@ -136,4 +150,48 @@ private final class LoginReply: Sendable {
         }
         continuation?.resume(with: result)
     }
+}
+
+// MARK: - WebLoginWindow
+
+/// 카카오계정 로그인 페이지를 밝은 화면으로 띄우는 투명한 창이다.
+/// 로그인 페이지는 아래 깔린 창의 화면 모드를 따라가는데, 로그인 화면은 상태바 때문에 앱의 창을 어둡게 쓴다.
+@MainActor
+private final class WebLoginWindow: NSObject, ASWebAuthenticationPresentationContextProviding {
+
+    /// 로그인 페이지가 올라갈 창이다.
+    private let window: UIWindow
+    /// 로그인이 끝나면 다시 입력을 받을 앱의 창이다.
+    private let appWindow: UIWindow?
+
+    /// 지금 보이는 화면 위에 창을 띄운다.
+    init(scene: UIWindowScene?) {
+        self.appWindow = scene?.keyWindow
+        self.window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+        super.init()
+
+        self.window.overrideUserInterfaceStyle = .light
+        self.window.rootViewController = LightStatusBarViewController()
+        self.window.isHidden = false
+    }
+
+    /// 로그인 페이지를 띄울 창을 시스템에 알려 준다.
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        self.window
+    }
+
+    /// 창을 치우고 앱의 창으로 입력을 돌려준다.
+    func close() {
+        self.window.isHidden = true
+        self.appWindow?.makeKey()
+    }
+}
+
+// MARK: - LightStatusBarViewController
+
+/// 어두운 로그인 화면이 비치므로 상태바 글자를 흰색으로 둔다.
+private final class LightStatusBarViewController: UIViewController {
+
+    /// 상태바 글자색이다.
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 }
