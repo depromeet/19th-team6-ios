@@ -9,6 +9,12 @@ import TransactionDomain
 @main
 struct CategoryFeatureDemoApp: App {
 
+    /// 선택 시트를 띄웠는지.
+    @State private var isSelecting = false
+
+    /// 선택 시트에서 고른 카테고리. 아직 고르지 않았으면 `nil`이다.
+    @State private var selectedCategory: TransactionCategory?
+
     /// 지출 추가 시트를 띄웠는지.
     @State private var isAddingExpense = false
 
@@ -40,6 +46,10 @@ struct CategoryFeatureDemoApp: App {
     var body: some Scene {
         WindowGroup {
             List {
+                Section("선택 시트") {
+                    Button(self.selectedCategory?.name ?? "카테고리 선택") { self.isSelecting = true }
+                }
+
                 Section("추가 시트") {
                     Button("지출 카테고리 추가") { self.isAddingExpense = true }
                     Button("수입 카테고리 추가") { self.isAddingIncome = true }
@@ -52,6 +62,12 @@ struct CategoryFeatureDemoApp: App {
                 }
             }
             .task { await self.load() }
+            .sheet(isPresented: self.$isSelecting) {
+                SelectCategorySheet(viewModel: self.makeSelectViewModel()) { category in
+                    self.selectedCategory = category
+                    self.isSelecting = false
+                }
+            }
             .sheet(isPresented: self.$isAddingExpense) {
                 AddCategorySheet(viewModel: self.makeAddViewModel(type: .expense)) {
                     Task { await self.load() }
@@ -77,6 +93,17 @@ struct CategoryFeatureDemoApp: App {
     /// 카테고리를 다시 가져온다.
     private func load() async {
         self.categories = await (try? self.categoryRepository.fetchCategories()) ?? []
+    }
+
+    /// 선택 시트의 상태를 만든다.
+    private func makeSelectViewModel() -> SelectCategoryViewModel {
+        SelectCategoryViewModel(
+            selectedCategory: self.selectedCategory,
+            fetchTransactionCategoriesUseCase: FetchTransactionCategoriesUseCaseImpl(
+                categoryRepository: self.categoryRepository
+            ),
+            makeAddCategoryViewModel: self.makeAddViewModel(type:)
+        )
     }
 
     /// 추가 시트의 상태를 만든다.
