@@ -56,8 +56,8 @@ struct ShouldIBuyCommentSection: View {
                     }
                 }
             }
-        case .failed:
-            LoadFailureView { try? await self.viewModel.reload() }
+        case let .failed(reason):
+            LoadFailureView(reason: reason) { try? await self.viewModel.reload() }
                 .padding(.vertical, Layout.noticeVerticalPadding)
         }
     }

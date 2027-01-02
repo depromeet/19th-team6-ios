@@ -104,7 +104,7 @@ extension GroupHomeViewModel {
             do {
                 try await self.loadVotingSummariesUseCase.execute()
             } catch {
-                self.loadState.fail()
+                self.loadState.fail(FailureReason(shouldIBuy: error))
                 if !self.loadState.isFailed {
                     throw error
                 }

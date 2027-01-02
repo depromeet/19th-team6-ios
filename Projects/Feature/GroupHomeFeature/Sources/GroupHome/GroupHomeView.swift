@@ -74,8 +74,8 @@ public struct GroupHomeView: View {
         case let .loaded(summaries):
             self.scrollContent(summaries)
                 .refreshable { await self.load { try await self.viewModel.reload() } }
-        case .failed:
-            LoadFailureView { await self.load { try await self.viewModel.reload() } }
+        case let .failed(reason):
+            LoadFailureView(reason: reason) { await self.load { try await self.viewModel.reload() } }
                 .frame(maxHeight: .infinity)
         }
     }
@@ -169,7 +169,7 @@ extension GroupHomeView {
         do {
             try await action()
         } catch {
-            self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+            self.showToast(FailureReason(shouldIBuy: error).toastMessage, kind: .failure)
         }
     }
 

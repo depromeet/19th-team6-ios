@@ -31,8 +31,8 @@ public struct ShouldIBuyDetailView: View {
                 self.loadingView
             case let .loaded(summary):
                 self.content(summary)
-            case .failed:
-                self.failureView
+            case let .failed(reason):
+                self.failureView(reason)
             }
         }
         .background(Color.bgWt)
@@ -87,8 +87,8 @@ public struct ShouldIBuyDetailView: View {
     }
 
     /// 글을 받지 못했을 때 화면 한가운데에 보이는 안내. 다시 시도해도 댓글은 다시 받지 않는다.
-    private var failureView: some View {
-        LoadFailureView { await self.perform { try await self.viewModel.post.reload() } }
+    private func failureView(_ reason: FailureReason) -> some View {
+        LoadFailureView(reason: reason) { await self.perform { try await self.viewModel.post.reload() } }
             .frame(maxHeight: .infinity)
             .ignoresSafeArea()
     }
@@ -183,7 +183,7 @@ extension ShouldIBuyDetailView {
         do {
             try await action()
         } catch {
-            self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+            self.showToast(FailureReason(shouldIBuy: error).toastMessage, kind: .failure)
         }
     }
 }
