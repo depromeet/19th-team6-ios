@@ -8,7 +8,7 @@ import SwiftUI
 /// @Environment(\.showToast) private var showToast
 ///
 /// self.showToast("내역을 기록했어요")
-/// self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+/// self.showToast("잠시 후 다시 시도해 주세요", kind: .failure)
 /// ```
 public struct ShowToastAction: Sendable {
 

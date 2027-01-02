@@ -55,7 +55,7 @@ private enum Layout {
 #Preview {
     VStack(spacing: .s8) {
         ToastView(message: "내역을 기록했어요", kind: .success)
-        ToastView(message: "잠시 후 다시 시도해주세요", kind: .failure)
+        ToastView(message: "잠시 후 다시 시도해 주세요", kind: .failure)
     }
     .padding(.s20)
 }

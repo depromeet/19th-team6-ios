@@ -49,7 +49,7 @@ private struct ToastButtons: View {
             .buttonStyle(.ds(.primary))
 
             Button("실패 토스트") {
-                self.showToast("잠시 후 다시 시도해주세요", kind: .failure)
+                self.showToast("잠시 후 다시 시도해 주세요", kind: .failure)
             }
             .buttonStyle(.ds(.danger))
 
