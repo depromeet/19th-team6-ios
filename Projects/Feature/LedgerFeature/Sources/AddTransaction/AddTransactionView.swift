@@ -315,7 +315,7 @@ private struct DraftInputRow: View {
             Button(action: self.onCategoryTap) {
                 self.categoryIcon
                     .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                    .background(Circle().fill(.bgPrimary))
+                    .background(self.categoryIconBackground, in: .circle)
                     .contentShape(Circle())
             }
             .buttonStyle(.dsPlain)
@@ -348,16 +348,24 @@ private struct DraftInputRow: View {
         .tint(.brand500)
     }
 
-    /// 고른 카테고리 아이콘. 고르기 전엔 회색 더보기 아이콘이다.
+    /// 고른 카테고리 아이콘. 고르기 전엔 회색 점 세 개다.
     @ViewBuilder
     private var categoryIcon: some View {
         if let category = self.draft.category {
             IconView(CategoryIcon(iconKey: category.iconKey), size: .s24)
         } else {
-            IconView(.more, size: .s24)
-                .rotationEffect(.degrees(90))
-                .foregroundStyle(.textIconTertiary)
+            IconView(.moreCircle, size: .s24)
+                .foregroundStyle(.textIconSecondary)
         }
+    }
+
+    /// 카테고리 아이콘 뒤 동그라미 색. 고르기 전엔 회색이다.
+    private var categoryIconBackground: Color {
+        guard let category = self.draft.category else {
+            return .bgSecondary
+        }
+
+        return CategoryIcon(iconKey: category.iconKey).backgroundColor
     }
 
     /// 금액 칸. 내용 단계에선 회색 "0원"만 보인다.
@@ -412,10 +420,12 @@ private struct AddedDraftRow: View {
     let onRemove: () -> Void
 
     var body: some View {
+        let icon = CategoryIcon(iconKey: self.draft.category?.iconKey)
+
         HStack(spacing: .s12) {
-            IconView(CategoryIcon(iconKey: self.draft.category?.iconKey), size: .s24)
+            IconView(icon, size: .s24)
                 .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(Circle().fill(.bgPrimary))
+                .background(icon.backgroundColor, in: .circle)
 
             Text(self.draft.trimmedContent)
                 .typography(.body3, weight: .medium)

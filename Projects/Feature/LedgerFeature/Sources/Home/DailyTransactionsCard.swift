@@ -128,10 +128,12 @@ private struct TransactionRow: View {
     let item: TransactionDomain.Transaction
 
     var body: some View {
+        let icon = CategoryIcon(iconKey: self.item.category.iconKey)
+
         HStack(spacing: .s12) {
-            IconView(CategoryIcon(iconKey: self.item.category.iconKey), size: .s24)
+            IconView(icon, size: .s24)
                 .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(Circle().fill(.bgPrimary))
+                .background(icon.backgroundColor, in: .circle)
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(self.item.content)

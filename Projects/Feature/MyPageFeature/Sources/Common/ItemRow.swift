@@ -48,10 +48,8 @@ struct AddItemRow: View {
     var body: some View {
         Button(action: self.action) {
             ItemRowLayout(title: "항목 추가하기", bubbleColor: .bgSecondary) {
-                // 시안은 점 세 개가 세로로 놓인다.
-                IconView(.more, size: .s24)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .rotationEffect(.degrees(90))
+                IconView(.moreCircle, size: .s24)
+                    .foregroundStyle(.textIconSecondary)
             } trailing: {
                 EmptyView()
             }
