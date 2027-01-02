@@ -20,6 +20,7 @@ let project = Project.app(
         .module(.loginFeature),
         .module(.userDomain),
         .module(.userDataProvider),
+        .module(.socialAuthProvider),
         .module(.designSystem),
         .module(.transactionDomain),
         .module(.budgetDomain),
