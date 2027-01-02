@@ -30,20 +30,18 @@ public enum ProfileNamePolicy {
 
 public extension ProfileNamePolicy {
 
-    /// 입력 중에 보여 줄 오류 문구. 글자 수를 먼저 확인하고, 오류가 없거나 비어 있으면 `nil`이다.
+    /// 입력 중에 보여 줄 오류 문구. 오류가 없거나 비어 있으면 `nil`이다. 최대 글자 수는 입력칸이 넘지 않게 막으므로 여기서 알리지 않는다.
     static func errorMessage(for name: String) -> String? {
-        if name.count > self.limit {
-            return "프로필 이름은 \(self.limit)자 이내로 작성해주세요"
-        }
         if !name.unicodeScalars.allSatisfy(self.allowedCharacters.contains) {
             return "프로필 이름은 한글, 영어, 숫자만 가능해요"
         }
         return nil
     }
 
-    /// 저장할 수 있는 이름인지. 비어 있거나 오류가 있거나 모음을 완성하지 않은 점이 남아 있으면 `false`다. 예: "뭉ㆍ" → `false`
+    /// 저장할 수 있는 이름인지. 비어 있거나 최대 글자 수를 넘거나 오류가 있거나 모음을 완성하지 않은 점이 남아 있으면 `false`다. 예: "뭉ㆍ" → `false`
     static func isValid(_ name: String) -> Bool {
         !name.isEmpty
+            && name.count <= self.limit
             && self.errorMessage(for: name) == nil
             && !name.unicodeScalars.contains(where: self.composingDots.contains)
     }

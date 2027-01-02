@@ -134,7 +134,7 @@ struct SelectionPage: View {
 
 // MARK: - InputFieldPage
 
-/// input_field. 글자 칸 둘과, 테두리만 붙인 금액 칸.
+/// input_field. 글자 칸 셋과, 테두리만 붙인 금액 칸.
 struct InputFieldPage: View {
 
     /// 글자 수를 보이는 칸의 글자.
@@ -143,8 +143,8 @@ struct InputFieldPage: View {
     /// 글자 수를 숨긴 칸의 글자.
     @State private var text = ""
 
-    /// 글자 수를 숨긴 칸에서 최대 글자 수를 넘긴 횟수.
-    @State private var exceededCount = 0
+    /// 오류를 표시한 칸의 글자.
+    @State private var invalidText = "ㄱ밀가@"
 
     /// 금액 칸의 글자.
     @State private var amount = "4,500"
@@ -158,11 +158,10 @@ struct InputFieldPage: View {
                 InputTextField("입력해 주세요", text: self.$countedText, limit: 20)
             }
             DemoSection(title: "글자 수 숨김, 최대 5자") {
-                InputTextField("입력해 주세요", text: self.$text, limit: 5, showsCount: false) {
-                    self.exceededCount += 1
-                }
-                Text("넘긴 횟수 \(self.exceededCount)")
-                    .typography(.caption2)
+                InputTextField("입력해 주세요", text: self.$text, limit: 5, showsCount: false)
+            }
+            DemoSection(title: "오류 표시, 최대 20자") {
+                InputTextField("입력해 주세요", text: self.$invalidText, limit: 20, isInvalid: true)
             }
             DemoSection(title: "inputFieldStyle만 붙인 금액 칸") {
                 HStack(spacing: .s2) {

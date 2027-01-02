@@ -20,15 +20,13 @@ public extension View {
     /// - Parameters:
     ///   - isFocused: 입력 중인지. 입력 중이면 테두리가 초록이다.
     ///   - showsClearButton: 지우기 버튼을 보일지. 보통 지울 값이 있을 때만 보인다.
-    ///   - isInvalid: 입력한 값에 오류가 있는지. 오류가 있으면 입력 중이어도 테두리가 빨강이다.
-    ///   - emphasizesFocus: 입력 중일 때 테두리를 굵게 할지. 끄면 색만 바뀐다.
+    ///   - isInvalid: 입력한 값에 오류가 있는지. 오류가 있으면 입력 중이 아니어도 테두리가 굵은 빨강이다.
     ///   - onTap: 칸을 눌렀을 때 할 일. 여백을 눌러도 입력할 수 있게 키보드를 올린다.
     ///   - onClear: 지우기 버튼을 눌렀을 때 할 일.
     func inputFieldStyle(
         isFocused: Bool,
         showsClearButton: Bool,
         isInvalid: Bool = false,
-        emphasizesFocus: Bool = true,
         onTap: @escaping () -> Void,
         onClear: @escaping () -> Void
     ) -> some View {
@@ -37,7 +35,6 @@ public extension View {
                 isFocused: isFocused,
                 showsClearButton: showsClearButton,
                 isInvalid: isInvalid,
-                emphasizesFocus: emphasizesFocus,
                 onTap: onTap,
                 onClear: onClear
             )
@@ -58,9 +55,6 @@ private struct InputFieldStyle: ViewModifier {
 
     /// 입력한 값에 오류가 있는지.
     let isInvalid: Bool
-
-    /// 입력 중일 때 테두리를 굵게 할지.
-    let emphasizesFocus: Bool
 
     /// 칸을 눌렀을 때 할 일.
     let onTap: () -> Void
@@ -90,7 +84,7 @@ private struct InputFieldStyle: ViewModifier {
             RoundedRectangle(cornerRadius: .r8)
                 .strokeBorder(
                     self.borderColor,
-                    lineWidth: self.isFocused && self.emphasizesFocus ? Layout.focusedBorderWidth : Layout.borderWidth
+                    lineWidth: self.isFocused || self.isInvalid ? Layout.emphasizedBorderWidth : Layout.borderWidth
                 )
         }
     }
@@ -120,6 +114,6 @@ private enum Layout {
 
     static let height: CGFloat = 56
     static let borderWidth: CGFloat = 1
-    static let focusedBorderWidth: CGFloat = 1.5
+    static let emphasizedBorderWidth: CGFloat = 1.5
     static let clearTouchOutset: CGFloat = 8
 }

@@ -52,10 +52,7 @@ struct SignUpNameView: View {
                 "이름을 입력해주세요",
                 text: Binding(get: { self.viewModel.draft.name }, set: { self.viewModel.edit(name: $0) }),
                 limit: ProfileNamePolicy.limit,
-                showsClearButton: false,
-                isInvalid: draft.nameError != nil,
-                emphasizesFocus: false,
-                allowsExceeding: true
+                isInvalid: draft.nameError != nil
             )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
