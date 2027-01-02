@@ -165,7 +165,7 @@ extension SignUpView {
             self.content
                 .background(Color.bgPrimary)
                 .toolbar {
-                    self.header(self.isAgreementStep ? "약관 동의" : "이름 입력") {
+                    BackTitleToolbarItem(title: self.isAgreementStep ? "약관 동의" : "이름 입력") {
                         if self.isAgreementStep {
                             self.dismiss()
                         } else {
@@ -194,7 +194,7 @@ extension SignUpView {
                 Task { await self.viewModel.loadDocument(kind) }
             }
             .toolbar {
-                self.header(state.value?.title ?? kind.title) { self.document = nil }
+                BackTitleToolbarItem(title: state.value?.title ?? kind.title) { self.document = nil }
             }
         }
         .preferredColorScheme(.light)
@@ -223,21 +223,6 @@ extension SignUpView {
         .background(Color.bgPrimary.ignoresSafeArea())
         .offset(y: Layout.buttonTravel * motion.travel)
         .opacity(motion.nextOpacity)
-    }
-
-    /// 약관, 이름 입력, 전문 화면에 같은 뒤로 가기 영역을 제공한다.
-    @ToolbarContentBuilder
-    private func header(_ title: String, back: @escaping () -> Void) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: Layout.headerSpacing) {
-                IconButton(.chevronLeft, accessibilityLabel: "뒤로 가기", action: back)
-                Text(title)
-                    .typography(.body2, weight: .semibold)
-                    .fixedSize()
-                    .accessibilityAddTraits(.isHeader)
-            }
-        }
-        .dsGlassHidden()
     }
 
     /// 제목 옆에 단계별 캐릭터를 표시한다.
@@ -275,7 +260,6 @@ extension SignUpView {
 /// 시안의 캐릭터 크기와 입력 레이어 이동 거리다.
 private enum Layout {
 
-    static let headerSpacing: CGFloat = 10
     static let character: CGFloat = 72
     static let contentTravel: CGFloat = 760
     static let buttonTravel: CGFloat = 330
