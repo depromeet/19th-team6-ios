@@ -9,25 +9,25 @@ import TransactionDomain
 public actor MockTransactionCategoryRepository {
 
     /// 지운 지출 카테고리의 내역이 옮겨 가는 곳.
-    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "etc", type: .expense)
+    static let expenseEtc = TransactionCategory(id: 8, name: "기타", iconKey: "etc", type: .expense, isDefault: true)
 
     /// 지운 수입 카테고리의 내역이 옮겨 가는 곳.
-    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "etc", type: .income)
+    static let incomeEtc = TransactionCategory(id: 13, name: "기타", iconKey: "etc", type: .income, isDefault: true)
 
     /// 기본 카테고리. `id`, `name`, `iconKey`는 서버의 기본 카테고리와 같다. 샘플 내역도 이 카테고리들을 가리킨다.
     static let defaultCategories: [TransactionCategory] = [
-        TransactionCategory(id: 1, name: "식비", iconKey: "food", type: .expense),
-        TransactionCategory(id: 2, name: "카페", iconKey: "cafe", type: .expense),
-        TransactionCategory(id: 3, name: "쇼핑", iconKey: "shopping", type: .expense),
-        TransactionCategory(id: 4, name: "교통", iconKey: "transport", type: .expense),
-        TransactionCategory(id: 5, name: "생활", iconKey: "living", type: .expense),
-        TransactionCategory(id: 6, name: "문화", iconKey: "culture", type: .expense),
-        TransactionCategory(id: 7, name: "건강", iconKey: "health", type: .expense),
+        TransactionCategory(id: 1, name: "식비", iconKey: "food", type: .expense, isDefault: true),
+        TransactionCategory(id: 2, name: "카페", iconKey: "cafe", type: .expense, isDefault: true),
+        TransactionCategory(id: 3, name: "쇼핑", iconKey: "shopping", type: .expense, isDefault: true),
+        TransactionCategory(id: 4, name: "교통", iconKey: "transport", type: .expense, isDefault: true),
+        TransactionCategory(id: 5, name: "생활", iconKey: "living", type: .expense, isDefault: true),
+        TransactionCategory(id: 6, name: "문화", iconKey: "culture", type: .expense, isDefault: true),
+        TransactionCategory(id: 7, name: "건강", iconKey: "health", type: .expense, isDefault: true),
         expenseEtc,
-        TransactionCategory(id: 9, name: "월급", iconKey: "salary", type: .income),
-        TransactionCategory(id: 10, name: "용돈", iconKey: "allowance", type: .income),
-        TransactionCategory(id: 11, name: "부수입", iconKey: "side_income", type: .income),
-        TransactionCategory(id: 12, name: "환급", iconKey: "refund", type: .income),
+        TransactionCategory(id: 9, name: "월급", iconKey: "salary", type: .income, isDefault: true),
+        TransactionCategory(id: 10, name: "용돈", iconKey: "allowance", type: .income, isDefault: true),
+        TransactionCategory(id: 11, name: "부수입", iconKey: "side_income", type: .income, isDefault: true),
+        TransactionCategory(id: 12, name: "환급", iconKey: "refund", type: .income, isDefault: true),
         incomeEtc
     ]
 

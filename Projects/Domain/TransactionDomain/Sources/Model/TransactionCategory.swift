@@ -15,11 +15,15 @@ public struct TransactionCategory: Identifiable, Equatable, Sendable {
     /// 지출용인지 수입용인지.
     public let type: TransactionType
 
+    /// 처음부터 있는 기본 카테고리인지. 사용자가 추가한 카테고리면 `false`이고, 그때만 수정하거나 지울 수 있다.
+    public let isDefault: Bool
+
     /// 카테고리를 만든다.
-    public init(id: Int64, name: String, iconKey: String, type: TransactionType) {
+    public init(id: Int64, name: String, iconKey: String, type: TransactionType, isDefault: Bool) {
         self.id = id
         self.name = name
         self.iconKey = iconKey
         self.type = type
+        self.isDefault = isDefault
     }
 }
