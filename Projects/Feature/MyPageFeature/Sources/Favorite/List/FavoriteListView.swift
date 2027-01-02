@@ -101,7 +101,7 @@ private extension FavoriteListView {
             VStack(spacing: 0) {
                 ItemSectionHeader(
                     title: "즐겨찾기",
-                    count: "\(self.viewModel.favorites.count)/\(FavoritePolicy.maximumCount)"
+                    count: "\(self.viewModel.favorites.count)/\(FavoriteTransaction.maximumCount)"
                 )
                 AddItemRow(action: self.startAdding)
             }
@@ -182,7 +182,7 @@ private extension FavoriteListView {
     /// 카테고리 선택 시트부터 띄운다. 최대 개수까지 찼으면 안내만 한다.
     func startAdding() {
         guard !self.viewModel.isFull else {
-            self.showToast("즐겨찾기는 최대 \(FavoritePolicy.maximumCount)개까지 추가할 수 있어요")
+            self.showToast("즐겨찾기는 최대 \(FavoriteTransaction.maximumCount)개까지 추가할 수 있어요")
             return
         }
 
