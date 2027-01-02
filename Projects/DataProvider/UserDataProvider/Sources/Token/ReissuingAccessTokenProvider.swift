@@ -1,0 +1,95 @@
+import Network
+
+// MARK: - ReissuingAccessTokenProvider
+
+/// 저장된 토큰을 요청에 쓰게 하고, 만료되면 새로 발급받아 바꿔 저장한다.
+/// refreshToken은 한 번만 쓸 수 있어서, 여러 요청이 동시에 거절돼도 재발급은 한 번만 보낸다. 앱이 하나만 만들어 같이 쓴다.
+///
+/// ```swift
+/// let provider = ReissuingAccessTokenProvider(client: APIClient(baseURL: baseURL), tokenStore: tokenStore)
+/// let client = APIClient(baseURL: baseURL, accessTokenProvider: provider)
+/// ```
+public actor ReissuingAccessTokenProvider {
+
+    /// 재발급 요청을 보내는 클라이언트다. 토큰 없이 부르는 API라 토큰 제공자가 없는 것을 쓴다.
+    private let client: APIClient
+    /// 로그인할 때 토큰을 저장한 곳이다. 토큰을 여기서도 따로 들고 있으면 둘이 어긋날 수 있어 매번 읽는다.
+    private let tokenStore: any AuthTokenStore
+    /// 진행 중인 재발급이다. 재발급하고 있지 않으면 `nil`이다.
+    private var reissuing: Task<Result<String?, NetworkError>, Never>?
+
+    /// 재발급을 요청할 클라이언트와 토큰을 저장한 곳을 받는다.
+    public init(client: APIClient, tokenStore: any AuthTokenStore) {
+        self.client = client
+        self.tokenStore = tokenStore
+    }
+}
+
+// MARK: - AccessTokenProvider
+
+extension ReissuingAccessTokenProvider: AccessTokenProvider {
+
+    /// 토큰을 읽지 못하면 로그인하지 않은 것으로 본다.
+    public func accessToken() -> String? {
+        self.storedTokens?.accessToken
+    }
+
+    /// 다른 요청이 먼저 재발급을 마쳤으면 그 토큰을 주고, 재발급하는 중이면 그 결과를 기다린다.
+    public func renewedAccessToken(replacing rejectedToken: String) async throws(NetworkError) -> String? {
+        guard let tokens = self.storedTokens else {
+            return nil
+        }
+        guard tokens.accessToken == rejectedToken else {
+            return tokens.accessToken
+        }
+
+        // 요청한 화면이 닫혀도 재발급은 끝까지 마친다. 중간에 끊으면 refreshToken만 쓰고 새 토큰을 잃는다.
+        let task = self.reissuing ?? Task { await self.reissue(tokens) }
+        self.reissuing = task
+
+        switch await task.value {
+        case let .success(accessToken):
+            return accessToken
+        case let .failure(error):
+            throw error
+        }
+    }
+}
+
+// MARK: - 재발급
+
+private extension ReissuingAccessTokenProvider {
+
+    /// 지금 저장된 토큰. 로그인하지 않았거나 읽지 못하면 `nil`이다.
+    var storedTokens: AuthTokens? {
+        try? self.tokenStore.load()
+    }
+
+    /// 새 토큰을 받아 저장하고 그 accessToken을 돌려준다. 서버가 refreshToken을 거절하면 토큰을 지우고 `nil`을 돌려준다.
+    /// 통신 실패처럼 거절이 아닌 이유면 토큰을 그대로 두고 실패를 돌려준다.
+    func reissue(_ tokens: AuthTokens) async -> Result<String?, NetworkError> {
+        defer { self.reissuing = nil }
+
+        do {
+            let response: TokenResponse = try await self.client.send(AuthAPI.reissue(refreshToken: tokens.refreshToken))
+            // 기다리는 동안 다시 로그인했거나 로그아웃했으면 그 상태를 덮어쓰지 않는다.
+            guard self.storedTokens == tokens else {
+                return .success(self.storedTokens?.accessToken)
+            }
+
+            // 저장하지 못해도 받은 토큰으로 이번 요청은 마칠 수 있다.
+            try? self.tokenStore.save(response.tokens)
+            return .success(response.accessToken)
+        } catch {
+            guard case .server(401, _) = error else {
+                return .failure(error)
+            }
+            guard self.storedTokens == tokens else {
+                return .success(self.storedTokens?.accessToken)
+            }
+
+            try? self.tokenStore.delete()
+            return .success(nil)
+        }
+    }
+}
