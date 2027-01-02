@@ -12,4 +12,9 @@ nonisolated struct FixedAccessTokenProvider: AccessTokenProvider {
     func accessToken() async -> String? {
         self.token
     }
+
+    /// 고정 토큰은 새로 받을 수 없다.
+    func renewedAccessToken(replacing rejectedToken: String) async throws(NetworkError) -> String? {
+        nil
+    }
 }
