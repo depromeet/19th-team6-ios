@@ -4,25 +4,26 @@ import Network
 
 // MARK: - ReissuingAccessTokenProvider
 
-/// 저장된 토큰을 요청에 쓰게 하고, 만료되면 새로 발급받아 바꿔 저장한다.
+/// 로그인한 회원의 토큰을 보관하고 요청에 쓰게 한다. 만료되면 새로 발급받아 바꿔 저장한다.
 /// refreshToken은 한 번만 쓸 수 있어서, 여러 요청이 동시에 거절돼도 재발급은 한 번만 보낸다. 앱이 하나만 만들어 같이 쓴다.
 ///
 /// ```swift
-/// let provider = ReissuingAccessTokenProvider(client: APIClient(baseURL: baseURL), tokenStore: tokenStore)
-/// let client = APIClient(baseURL: baseURL, accessTokenProvider: provider)
+/// let publicClient = APIClient(baseURL: baseURL)
+/// let provider = ReissuingAccessTokenProvider(client: publicClient, tokenStore: tokenStore)
+/// let client = publicClient.authorized(by: provider)
 /// ```
 public actor ReissuingAccessTokenProvider {
 
     /// 재발급 요청을 보내는 클라이언트다. 토큰 없이 부르는 API라 토큰 제공자가 없는 것을 쓴다.
     private let client: APIClient
-    /// 로그인할 때 토큰을 저장한 곳이다. 토큰을 여기서도 따로 들고 있으면 둘이 어긋날 수 있어 매번 읽는다.
+    /// 토큰을 저장하는 곳이다. 저장하고 지우는 일은 모두 여기를 거친다. 토큰을 따로 들고 있으면 둘이 어긋날 수 있어 매번 읽는다.
     private let tokenStore: any AuthTokenStore
     /// 진행 중인 재발급이다. 재발급하고 있지 않으면 `nil`이다.
     private var reissuing: Task<Result<String?, NetworkError>, Never>?
     /// 토큰을 지웠을 때 알리는 곳이다.
     private nonisolated(unsafe) let expirations = PassthroughSubject<Void, Never>()
 
-    /// 재발급을 요청할 클라이언트와 토큰을 저장한 곳을 받는다.
+    /// 재발급을 요청할 클라이언트와 토큰을 저장할 곳을 받는다.
     public init(client: APIClient, tokenStore: any AuthTokenStore) {
         self.client = client
         self.tokenStore = tokenStore
@@ -62,6 +63,26 @@ extension ReissuingAccessTokenProvider: AccessTokenProvider {
         case let .failure(error):
             throw error
         }
+    }
+}
+
+// MARK: - 로그인과 로그아웃
+
+extension ReissuingAccessTokenProvider {
+
+    /// 토큰이 남아 있는지. 읽지 못하면 없는 것으로 본다.
+    nonisolated var hasTokens: Bool {
+        (try? self.tokenStore.load()) != nil
+    }
+
+    /// 로그인해서 받은 토큰을 저장한다. 다음 요청부터 이 토큰을 쓴다.
+    func save(_ tokens: AuthTokens) throws {
+        try self.tokenStore.save(tokens)
+    }
+
+    /// 로그아웃할 때 토큰을 지운다. 만료된 것이 아니라서 `expirationPublisher`로 알리지 않는다.
+    func deleteTokens() throws {
+        try self.tokenStore.delete()
     }
 }
 

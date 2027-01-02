@@ -8,24 +8,20 @@ import UserDomain
 /// 서버에 로그인하고, 받은 토큰을 다음 요청부터 쓰도록 저장한다.
 public struct RemoteLoginRepository: Sendable {
 
-    /// 로그인과 로그아웃 요청을 보내는 클라이언트다. 로그아웃은 로그인한 회원의 토큰이 있어야 한다.
+    /// 로그인과 로그아웃 요청을 보내는 클라이언트다. 로그아웃에는 `tokenProvider`의 토큰을 붙인다.
     private let client: APIClient
-    /// 로그인한 회원의 토큰을 저장할 곳이다.
-    private let tokenStore: any AuthTokenStore
-    /// 저장한 토큰을 요청에 쓰고, 더 쓸 수 없게 되면 알려 주는 곳이다.
+    /// 로그인한 회원의 토큰을 보관하고, 더 쓸 수 없게 되면 알려 주는 곳이다.
     private let tokenProvider: ReissuingAccessTokenProvider
     /// 로그인한 회원이 가입을 마쳤는지 기록할 곳이다.
     private let completionRecord: SignUpCompletionRecord
 
-    /// `client`에는 이 `tokenProvider`를 쓰는 것을, `tokenProvider`에는 같은 `tokenStore`를 쓰는 것을 넘긴다.
+    /// `tokenProvider`에는 앱의 다른 요청과 함께 쓰는 것을 넘긴다. `client`의 토큰은 늘 여기서 가져온다.
     public init(
         client: APIClient,
-        tokenStore: any AuthTokenStore,
         tokenProvider: ReissuingAccessTokenProvider,
         completionRecord: SignUpCompletionRecord
     ) {
-        self.client = client
-        self.tokenStore = tokenStore
+        self.client = client.authorized(by: tokenProvider)
         self.tokenProvider = tokenProvider
         self.completionRecord = completionRecord
     }
@@ -37,7 +33,7 @@ extension RemoteLoginRepository: LoginRepository {
 
     /// 토큰을 읽지 못하면 남은 로그인이 없는 것으로 본다.
     public var hasSavedLogin: Bool {
-        self.completionRecord.isCompleted && (try? self.tokenStore.load()) != nil
+        self.completionRecord.isCompleted && self.tokenProvider.hasTokens
     }
 
     /// 서버가 재발급을 거절해 토큰을 지웠을 때 내보낸다.
@@ -62,7 +58,7 @@ extension RemoteLoginRepository: LoginRepository {
         let result = response.toDomain()
         // 토큰을 먼저 바꾸면, 그 사이에 앱이 꺼졌을 때 앞사람의 가입 기록으로 홈이 열릴 수 있다.
         self.completionRecord.update(isCompleted: false)
-        try self.tokenStore.save(response.tokens)
+        try await self.tokenProvider.save(response.tokens)
         self.completionRecord.update(isCompleted: result == .signedUp)
         return result
     }
@@ -72,7 +68,7 @@ extension RemoteLoginRepository: LoginRepository {
         await self.notifyLogOut()
         self.completionRecord.update(isCompleted: false)
         // 지우지 못해도 가입 기록이 없어 다음에는 로그인부터 시작하고, 다시 로그인하면 덮어쓴다.
-        try? self.tokenStore.delete()
+        try? await self.tokenProvider.deleteTokens()
     }
 }
 

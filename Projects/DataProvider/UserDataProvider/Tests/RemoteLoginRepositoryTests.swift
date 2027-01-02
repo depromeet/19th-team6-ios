@@ -45,7 +45,7 @@ struct RemoteLoginRepositoryTests {
         self.record.update(isCompleted: true)
         let provider = self.makeProvider(server: server)
         let repository = self.makeRepository(server: server, provider: provider)
-        let client = APIClient(baseURL: server.baseURL, accessTokenProvider: provider, session: server.session)
+        let client = APIClient(baseURL: server.baseURL, session: server.session).authorized(by: provider)
 
         await confirmation { expired in
             let cancellable = repository.loginExpirationPublisher.sink { expired() }
@@ -100,11 +100,9 @@ struct RemoteLoginRepositoryTests {
         server: StubAuthServer,
         provider: ReissuingAccessTokenProvider? = nil
     ) -> RemoteLoginRepository {
-        let provider = provider ?? self.makeProvider(server: server)
-        return RemoteLoginRepository(
-            client: APIClient(baseURL: server.baseURL, accessTokenProvider: provider, session: server.session),
-            tokenStore: self.store,
-            tokenProvider: provider,
+        RemoteLoginRepository(
+            client: APIClient(baseURL: server.baseURL, session: server.session),
+            tokenProvider: provider ?? self.makeProvider(server: server),
             completionRecord: self.record
         )
     }

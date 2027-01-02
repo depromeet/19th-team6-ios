@@ -86,10 +86,7 @@ struct ReissuingAccessTokenProviderTests {
 
     /// 앱과 같은 방식으로 재발급용 클라이언트와 공용 클라이언트를 잇는다.
     private func makeClient(server: StubAuthServer, store: any AuthTokenStore) -> APIClient {
-        let provider = ReissuingAccessTokenProvider(
-            client: APIClient(baseURL: server.baseURL, session: server.session),
-            tokenStore: store
-        )
-        return APIClient(baseURL: server.baseURL, accessTokenProvider: provider, session: server.session)
+        let publicClient = APIClient(baseURL: server.baseURL, session: server.session)
+        return publicClient.authorized(by: ReissuingAccessTokenProvider(client: publicClient, tokenStore: store))
     }
 }

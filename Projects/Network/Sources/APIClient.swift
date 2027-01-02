@@ -34,6 +34,11 @@ public struct APIClient: Sendable {
         self.session = session
     }
 
+    /// 같은 서버에 `provider`의 토큰을 붙여 보내는 통로를 만든다.
+    public func authorized(by provider: any AccessTokenProvider) -> APIClient {
+        APIClient(baseURL: self.baseURL, accessTokenProvider: provider, session: self.session)
+    }
+
     /// `endpoint`를 보내고 응답 `{"data": ...}`의 `data` 값을 돌려준다.
     /// `requiresAuth`인데 토큰이 없으면 헤더 없이 보내고, 서버의 401이 `NetworkError.server`로 온다.
     /// 보낸 토큰이 401로 거절되면 새 토큰을 받아 한 번만 다시 보낸다. 새 토큰이 없으면 처음 받은 401을 던진다.

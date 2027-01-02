@@ -22,17 +22,18 @@ struct LoginDependencies {
     /// 로그인하고 가입을 마칠 때까지 같은 기록을 쓴다.
     private let completionRecord = SignUpCompletionRecord()
 
-    /// 토큰을 저장하는 곳 하나를 로그인과 재발급, 요청이 함께 쓰도록 잇는다.
+    /// 로그인과 재발급, 모든 요청이 같은 토큰을 쓰도록 `tokenProvider` 하나를 함께 쓴다.
     init() {
         let publicClient = APIClient(baseURL: AppServer.baseURL)
-        let tokenStore = KeychainAuthTokenStore(service: "com.dpm19th6team.moongchi")
-        let tokenProvider = ReissuingAccessTokenProvider(client: publicClient, tokenStore: tokenStore)
+        let tokenProvider = ReissuingAccessTokenProvider(
+            client: publicClient,
+            tokenStore: KeychainAuthTokenStore(service: "com.dpm19th6team.moongchi")
+        )
 
-        self.client = APIClient(baseURL: AppServer.baseURL, accessTokenProvider: tokenProvider)
+        self.client = publicClient.authorized(by: tokenProvider)
         self.kakaoAuthenticator = KakaoAuthenticator(appKey: Self.kakaoAppKey)
         self.loginRepository = RemoteLoginRepository(
-            client: self.client,
-            tokenStore: tokenStore,
+            client: publicClient,
             tokenProvider: tokenProvider,
             completionRecord: self.completionRecord
         )
