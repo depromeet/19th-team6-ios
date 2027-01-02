@@ -76,7 +76,14 @@ private func moduleBuildSettings(dependencies: [Module]) -> Settings {
 public extension Project {
 
     /// 메인 앱 프로젝트를 만듭니다.
-    static func app(name: String, bundleId: String, dependencies: [TargetDependency]) -> Project {
+    /// `infoPlist`는 `INFOPLIST_KEY_`로 정할 수 없는 값(URL 스킴 등)이 있을 때, `xcconfig`는 git에 올리지 않을 값을 읽을 때 넘깁니다.
+    static func app(
+        name: String,
+        bundleId: String,
+        infoPlist: InfoPlist = .default,
+        xcconfig: Path? = nil,
+        dependencies: [TargetDependency]
+    ) -> Project {
         Project(
             name: name,
             settings: sharedSettings,
@@ -87,11 +94,18 @@ public extension Project {
                     product: .app,
                     bundleId: bundleId,
                     deploymentTargets: deploymentTargets,
+                    infoPlist: infoPlist,
                     sources: ["Sources/**/*.swift"],
                     resources: ["Resources/**"],
                     scripts: [swiftFormatScript(sourceDirectory: "Sources")],
                     dependencies: dependencies,
-                    settings: .settings(base: launchSettings)
+                    settings: .settings(
+                        base: launchSettings,
+                        configurations: [
+                            .debug(name: .debug, xcconfig: xcconfig),
+                            .release(name: .release, xcconfig: xcconfig)
+                        ]
+                    )
                 )
             ]
         )
@@ -100,6 +114,7 @@ public extension Project {
     /// 모듈 하나의 프로젝트를 만듭니다.
     /// `hasDemo`가 `true`면 그 모듈과 의존 모듈만 연결한 데모 앱 타깃(`<모듈 이름>Demo`)을 같이 만듭니다.
     /// `demoDependencies`는 데모 앱에만 더 연결할 모듈입니다. 모듈 자신은 몰라야 하지만 데모를 띄우는 데 필요한 것(Mock이 든 DataProvider 모듈 등)을 넣습니다.
+    /// `externalDependencies`는 `Tuist/Package.swift`에 적은 외부 라이브러리 중 이 모듈이 쓰는 제품의 이름입니다.
     /// `resources`를 주면 모듈 타깃에 리소스를 넣습니다. 정적 프레임워크라 Tuist가 리소스 번들을 따로 만들고, 코드에서는 `Bundle.module`로 찾습니다.
     /// `resourceSynthesizers`는 리소스 접근 코드(`<모듈>Asset` 등) 합성기입니다. 기본은 켜 두고, 끌 모듈만 `[]`를 넘깁니다.
     /// `testDependencies`를 지정한 모듈에만 단위 테스트 타깃을 추가한다.
@@ -108,6 +123,7 @@ public extension Project {
         _ module: Module,
         product: Product = .staticFramework,
         dependencies: [Module] = [],
+        externalDependencies: [String] = [],
         resources: ResourceFileElements? = nil,
         resourceSynthesizers: [ResourceSynthesizer] = .default,
         hasDemo: Bool = false,
@@ -126,7 +142,7 @@ public extension Project {
                 sources: ["Sources/**/*.swift"],
                 resources: resources,
                 scripts: [swiftFormatScript(sourceDirectory: "Sources")],
-                dependencies: dependencies.map { .module($0) },
+                dependencies: dependencies.map { .module($0) } + externalDependencies.map { .external(name: $0) },
                 settings: moduleBuildSettings(dependencies: dependencies)
             )
         ]
