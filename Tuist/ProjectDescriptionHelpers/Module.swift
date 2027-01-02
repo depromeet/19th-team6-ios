@@ -52,7 +52,7 @@ public enum Module: String {
     /// GroupDomain 규약의 구현.
     case groupDataProvider = "GroupDataProvider"
 
-    /// UserDomain의 회원과 약관 문서 저장소를 구현한다.
+    /// UserDomain의 로그인과 회원, 약관 문서 저장소를 구현한다.
     case userDataProvider = "UserDataProvider"
 
     /// 여러 DataProvider가 같이 쓰는, 우리 서버의 값 형식과 앱 값 사이의 변환(날짜 문자열 등).
