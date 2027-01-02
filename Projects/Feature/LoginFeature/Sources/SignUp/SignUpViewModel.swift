@@ -1,5 +1,6 @@
 import Observation
 
+import FeatureUtils
 import UserDomain
 
 // MARK: - SignUpViewModel
@@ -7,7 +8,10 @@ import UserDomain
 /// 신규 회원의 약관 선택부터 이름 등록까지 한 번의 가입을 관리한다.
 ///
 /// ```swift
-/// SignUpViewModel(signUpUseCase: SignUpUseCaseImpl(repository: repository))
+/// SignUpViewModel(
+///     signUpUseCase: SignUpUseCaseImpl(repository: repository),
+///     fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(repository: documentRepository)
+/// )
 /// ```
 @MainActor
 @Observable
@@ -29,12 +33,17 @@ public final class SignUpViewModel {
     private(set) var step = Step.agreements
     /// 같은 시도에서는 화면을 이동해도 유지한다.
     private(set) var draft = SignUpDraft()
+    /// 열어 본 문서의 상태. 아직 열지 않은 문서는 없다.
+    private var documents: [ServiceDocument.Kind: LoadState<ServiceDocument>] = [:]
     /// 제출한 이름을 등록한다.
     @ObservationIgnored private let signUpUseCase: any SignUpUseCase
+    /// 약관과 처리방침의 전문을 조회한다.
+    @ObservationIgnored private let fetchServiceDocumentUseCase: any FetchServiceDocumentUseCase
 
     /// 가입 화면을 여는 쪽에서 실행할 유스케이스를 받는다.
-    public init(signUpUseCase: any SignUpUseCase) {
+    public init(signUpUseCase: any SignUpUseCase, fetchServiceDocumentUseCase: any FetchServiceDocumentUseCase) {
         self.signUpUseCase = signUpUseCase
+        self.fetchServiceDocumentUseCase = fetchServiceDocumentUseCase
     }
 }
 
@@ -67,6 +76,35 @@ extension SignUpViewModel {
         }
 
         self.step = .name
+    }
+}
+
+// MARK: - 문서 열람
+
+extension SignUpViewModel {
+
+    /// 문서를 불러온 상태. 아직 불러오지 않았으면 로딩 중으로 본다.
+    func documentState(for kind: ServiceDocument.Kind) -> LoadState<ServiceDocument> {
+        self.documents[kind] ?? .loading
+    }
+
+    /// 전문을 불러온다. 이미 받은 문서는 다시 조회하지 않는다.
+    func loadDocument(_ kind: ServiceDocument.Kind) async {
+        guard self.documentState(for: kind).value == nil else {
+            return
+        }
+
+        self.documents[kind] = .loading
+        do {
+            self.documents[kind] = try await .loaded(self.fetchServiceDocumentUseCase.execute(kind))
+        } catch {
+            // 불러오는 중에 닫은 것은 실패가 아니라서 다음에 열 때 처음부터 불러온다.
+            guard !Task.isCancelled else {
+                return
+            }
+
+            self.documents[kind]?.fail()
+        }
     }
 }
 

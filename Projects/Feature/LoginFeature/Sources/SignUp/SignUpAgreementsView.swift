@@ -12,7 +12,7 @@ struct SignUpAgreementsView: View {
     /// 현재 가입 시도에서 선택한 항목을 관리한다.
     let viewModel: SignUpViewModel
     /// 전문을 읽는 동안에도 기존 선택은 그대로 둔다.
-    @Binding var document: ServiceDocument?
+    @Binding var document: ServiceDocument.Kind?
 
     /// 전체 동의 아래에 항목별 동의와 처리방침 링크를 배치한다.
     var body: some View {
@@ -36,7 +36,7 @@ struct SignUpAgreementsView: View {
                 self.document = .privacy
             } label: {
                 HStack {
-                    Text(ServiceDocument.privacy.title).typography(.body3, weight: .semibold)
+                    Text(ServiceDocument.Kind.privacy.title).typography(.body3, weight: .semibold)
                     Spacer()
                     self.chevron
                 }

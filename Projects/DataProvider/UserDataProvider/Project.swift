@@ -3,5 +3,5 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .userDataProvider,
-    dependencies: [.userDomain, .network]
+    dependencies: [.userDomain, .network, .dataProviderUtils]
 )

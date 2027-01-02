@@ -18,8 +18,12 @@ struct LoginDemoApp: App {
         WindowGroup {
             LoginView { _ in self.signingUp = true }
                 .fullScreenCover(isPresented: self.$signingUp) {
-                    SignUpView(viewModel: SignUpViewModel(signUpUseCase: SignUpUseCaseImpl(repository: self
-                            .repository))) {
+                    SignUpView(viewModel: SignUpViewModel(
+                        signUpUseCase: SignUpUseCaseImpl(repository: self.repository),
+                        fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(
+                            repository: MockServiceDocumentRepository()
+                        )
+                    )) {
                         self.signingUp = false
                     }
                 }

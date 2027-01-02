@@ -16,7 +16,7 @@ public struct SignUpView: View {
     /// 가입을 닫기 전까지 같은 입력값을 공유한다.
     @State private var viewModel: SignUpViewModel
     /// 열람 중인 문서가 없으면 현재 가입 단계를 보여 준다.
-    @State private var document: ServiceDocument?
+    @State private var document: ServiceDocument.Kind?
     /// 이벤트 알림 변경과 요청 실패를 표시한다.
     @State private var toasts: [ToastItem] = []
     /// 약관에서 돌아가면 로그인을 다시 보여 준다.
@@ -174,14 +174,8 @@ extension SignUpView {
                     }
                 }
         }
-        .fullScreenCover(item: self.$document) { document in
-            NavigationStack {
-                ServiceDocumentView(document: document)
-                    .toolbar {
-                        self.header(document.title) { self.document = nil }
-                    }
-            }
-            .preferredColorScheme(.light)
+        .fullScreenCover(item: self.$document) { kind in
+            self.documentScreen(kind)
         }
         .environment(\.colorScheme, .light)
         .allowsHitTesting(self.viewModel.step != .submitting)
@@ -190,6 +184,21 @@ extension SignUpView {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             self.nextButton(motion)
         }
+    }
+
+    /// 문서를 열 때 전문을 불러온다. 한 번 받은 문서는 다시 열어도 바로 보인다.
+    private func documentScreen(_ kind: ServiceDocument.Kind) -> some View {
+        let state = self.viewModel.documentState(for: kind)
+        return NavigationStack {
+            ServiceDocumentView(kind: kind, state: state) {
+                Task { await self.viewModel.loadDocument(kind) }
+            }
+            .toolbar {
+                self.header(state.value?.title ?? kind.title) { self.document = nil }
+            }
+        }
+        .preferredColorScheme(.light)
+        .task { await self.viewModel.loadDocument(kind) }
     }
 
     /// 단계별 조건을 채워야 눌리는 하단 버튼이다. 토스트를 이 버튼 바로 위에 띄운다.
