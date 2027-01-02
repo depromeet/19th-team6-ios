@@ -26,7 +26,7 @@ public enum Module: String {
     /// 살까말까 글과 투표의 모델과 규약.
     case shouldIBuyDomain = "ShouldIBuyDomain"
 
-    /// 사용자 프로필과 회원가입, 약관 문서의 모델과 규약.
+    /// 사용자 프로필과 로그인, 회원가입, 약관 문서의 모델과 규약.
     case userDomain = "UserDomain"
 
     /// 스플래시, 로그인, 회원가입 화면을 담는 기능 모듈.
