@@ -16,25 +16,39 @@ struct MyPageFeatureDemoApp: App {
     /// 내 카테고리 화면의 상태를 만든다.
     private let makeCategoryListViewModel: () -> CategoryListViewModel
 
+    /// 내 즐겨찾기 화면의 상태를 만든다.
+    private let makeFavoriteListViewModel: () -> FavoriteListViewModel
+
     /// Mock 저장소를 한 벌만 만들어 모든 화면에 같이 넣는다.
     init() {
         let dataSource = MockTransactionDataSource()
         let transactionRepository = PublishingTransactionRepository(dataSource: dataSource)
         let categoryRepository = MockTransactionCategoryRepository(transactionDataSource: dataSource)
+        let favoriteRepository = MockFavoriteTransactionRepository()
+
+        let fetchCategoriesUseCase = FetchTransactionCategoriesUseCaseImpl(categoryRepository: categoryRepository)
+
+        let makeAddCategoryViewModel: (TransactionType) -> AddCategoryViewModel = { type in
+            AddCategoryViewModel(
+                type: type,
+                addTransactionCategoryUseCase: AddTransactionCategoryUseCaseImpl(
+                    categoryRepository: categoryRepository
+                )
+            )
+        }
+
+        let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel = { selectedCategory in
+            SelectCategoryViewModel(
+                selectedCategory: selectedCategory,
+                fetchTransactionCategoriesUseCase: fetchCategoriesUseCase,
+                makeAddCategoryViewModel: makeAddCategoryViewModel
+            )
+        }
 
         self.makeCategoryListViewModel = {
             CategoryListViewModel(
-                fetchTransactionCategoriesUseCase: FetchTransactionCategoriesUseCaseImpl(
-                    categoryRepository: categoryRepository
-                ),
-                makeAddCategoryViewModel: { type in
-                    AddCategoryViewModel(
-                        type: type,
-                        addTransactionCategoryUseCase: AddTransactionCategoryUseCaseImpl(
-                            categoryRepository: categoryRepository
-                        )
-                    )
-                },
+                fetchTransactionCategoriesUseCase: fetchCategoriesUseCase,
+                makeAddCategoryViewModel: makeAddCategoryViewModel,
                 makeEditCategoryViewModel: { category in
                     EditCategoryViewModel(
                         category: category,
@@ -50,15 +64,48 @@ struct MyPageFeatureDemoApp: App {
                 }
             )
         }
+
+        self.makeFavoriteListViewModel = {
+            FavoriteListViewModel(
+                fetchFavoriteTransactionsUseCase: FetchFavoriteTransactionsUseCaseImpl(
+                    favoriteRepository: favoriteRepository
+                ),
+                makeSelectCategoryViewModel: makeSelectCategoryViewModel,
+                makeAddFavoriteViewModel: { category in
+                    AddFavoriteViewModel(
+                        category: category,
+                        addFavoriteTransactionUseCase: AddFavoriteTransactionUseCaseImpl(
+                            favoriteRepository: favoriteRepository
+                        ),
+                        makeSelectCategoryViewModel: makeSelectCategoryViewModel
+                    )
+                },
+                makeEditFavoriteViewModel: { favorite in
+                    EditFavoriteViewModel(
+                        favorite: favorite,
+                        updateFavoriteTransactionUseCase: UpdateFavoriteTransactionUseCaseImpl(
+                            favoriteRepository: favoriteRepository
+                        ),
+                        deleteFavoriteTransactionUseCase: DeleteFavoriteTransactionUseCaseImpl(
+                            favoriteRepository: favoriteRepository
+                        ),
+                        makeSelectCategoryViewModel: makeSelectCategoryViewModel
+                    )
+                }
+            )
+        }
     }
 
     var body: some Scene {
         WindowGroup {
-            MyPageView(makeCategoryListViewModel: self.makeCategoryListViewModel)
-                .toastStack(self.$toasts)
-                .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
-                    toasts.wrappedValue.append(ToastItem(message: message))
-                })
+            MyPageView(
+                makeCategoryListViewModel: self.makeCategoryListViewModel,
+                makeFavoriteListViewModel: self.makeFavoriteListViewModel
+            )
+            .toastStack(self.$toasts)
+            .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in
+                toasts.wrappedValue.append(ToastItem(message: message))
+            })
         }
     }
 }

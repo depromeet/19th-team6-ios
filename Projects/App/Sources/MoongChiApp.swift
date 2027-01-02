@@ -23,6 +23,9 @@ struct MoongChiApp: App {
     /// 내 카테고리 화면의 상태를 만든다.
     private let makeCategoryListViewModel: () -> CategoryListViewModel
 
+    /// 내 즐겨찾기 화면의 상태를 만든다.
+    private let makeFavoriteListViewModel: () -> FavoriteListViewModel
+
     /// 의존성을 등록하고 첫 화면 상태를 꺼낸다.
     init() {
         let container = DIContainer()
@@ -33,6 +36,7 @@ struct MoongChiApp: App {
         self._groupHomeViewModel = State(initialValue: container.resolve(GroupHomeViewModel.self))
         self.makeAddTransactionViewModel = { container.makeAddTransactionViewModel(recordDate: $0) }
         self.makeCategoryListViewModel = container.makeCategoryListViewModel
+        self.makeFavoriteListViewModel = container.makeFavoriteListViewModel
     }
 
     var body: some Scene {
@@ -42,6 +46,7 @@ struct MoongChiApp: App {
                 groupHomeViewModel: self.groupHomeViewModel,
                 makeAddTransactionViewModel: self.makeAddTransactionViewModel,
                 makeCategoryListViewModel: self.makeCategoryListViewModel,
+                makeFavoriteListViewModel: self.makeFavoriteListViewModel,
                 makeComposer: self.makeComposer
             )
         }

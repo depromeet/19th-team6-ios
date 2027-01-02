@@ -27,9 +27,16 @@ public struct MyPageView: View {
     /// 내 카테고리 화면의 상태를 만든다. 화면을 열 때마다 부른다.
     private let makeCategoryListViewModel: () -> CategoryListViewModel
 
+    /// 내 즐겨찾기 화면의 상태를 만든다. 화면을 열 때마다 부른다.
+    private let makeFavoriteListViewModel: () -> FavoriteListViewModel
+
     /// 마이 홈을 만든다.
-    public init(makeCategoryListViewModel: @escaping () -> CategoryListViewModel) {
+    public init(
+        makeCategoryListViewModel: @escaping () -> CategoryListViewModel,
+        makeFavoriteListViewModel: @escaping () -> FavoriteListViewModel
+    ) {
         self.makeCategoryListViewModel = makeCategoryListViewModel
+        self.makeFavoriteListViewModel = makeFavoriteListViewModel
     }
 
     public var body: some View {
@@ -52,9 +59,8 @@ public struct MyPageView: View {
                 self.titleItem
             }
             .navigationDestination(item: self.$destination) { destination in
-                // TODO: 내 즐겨찾기 화면을 만들면 교체하기
                 switch destination {
-                case .favorites: PlaceholderView(menu: .favorites)
+                case .favorites: FavoriteListView(viewModel: self.makeFavoriteListViewModel())
                 case .categories: CategoryListView(viewModel: self.makeCategoryListViewModel())
                 }
             }
@@ -166,29 +172,5 @@ private extension MyPageView {
     /// 아직 만들지 않은 기능이라고 알린다.
     func showPreparingToast() {
         self.showToast("준비 중인 기능이에요")
-    }
-}
-
-// MARK: - PlaceholderView
-
-/// 아직 내용이 없는 화면. 제목과 뒤로 가기만 있다.
-private struct PlaceholderView: View {
-
-    /// 제목으로 보일 메뉴.
-    let menu: MyPageMenu
-
-    /// 화면을 닫는다.
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Color.bgWt
-            .ignoresSafeArea()
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden()
-            .toolbar {
-                BackTitleToolbarItem(title: self.menu.title) {
-                    self.dismiss()
-                }
-            }
     }
 }
