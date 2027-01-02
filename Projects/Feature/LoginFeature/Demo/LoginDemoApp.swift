@@ -29,7 +29,10 @@ struct LoginDemoApp: App {
             ),
             makeSignUpViewModel: {
                 SignUpViewModel(
-                    signUpUseCase: SignUpUseCaseImpl(repository: MockSignUpRepository()),
+                    signUpUseCase: SignUpUseCaseImpl(
+                        signUpRepository: MockSignUpRepository(),
+                        loginRepository: MockLoginRepository()
+                    ),
                     fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(
                         repository: MockServiceDocumentRepository()
                     )

@@ -9,7 +9,7 @@ import UserDomain
 ///
 /// ```swift
 /// SignUpViewModel(
-///     signUpUseCase: SignUpUseCaseImpl(repository: repository),
+///     signUpUseCase: SignUpUseCaseImpl(signUpRepository: signUpRepository, loginRepository: loginRepository),
 ///     fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(repository: documentRepository)
 /// )
 /// ```

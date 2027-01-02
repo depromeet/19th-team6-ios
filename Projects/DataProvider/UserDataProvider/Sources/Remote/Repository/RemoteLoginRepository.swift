@@ -16,10 +16,11 @@ public struct RemoteLoginRepository: Sendable {
     private let completionRecord: SignUpCompletionRecord
 
     /// `tokenProvider`에는 앱의 다른 요청과 함께 쓰는 것을 넘긴다. `client`의 토큰은 늘 여기서 가져온다.
+    /// `completionRecord`는 테스트에서만 앱의 기록과 나누려고 넘긴다.
     public init(
         client: APIClient,
         tokenProvider: ReissuingAccessTokenProvider,
-        completionRecord: SignUpCompletionRecord
+        completionRecord: SignUpCompletionRecord = SignUpCompletionRecord()
     ) {
         self.client = client.authorized(by: tokenProvider)
         self.tokenProvider = tokenProvider
@@ -61,6 +62,11 @@ extension RemoteLoginRepository: LoginRepository {
         try await self.tokenProvider.save(response.tokens)
         self.completionRecord.update(isCompleted: result == .signedUp)
         return result
+    }
+
+    /// 서버에 저장된 뒤에 부르므로 기기에만 남긴다.
+    public func completeSignUp() {
+        self.completionRecord.update(isCompleted: true)
     }
 
     /// 토큰이 있어야 서버에 알릴 수 있어서, 서버에 먼저 알리고 기기에서 지운다.

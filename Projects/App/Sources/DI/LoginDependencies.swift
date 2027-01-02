@@ -19,8 +19,6 @@ struct LoginDependencies {
 
     /// 로그인을 관리하는 저장소다.
     private let loginRepository: any LoginRepository
-    /// 로그인하고 가입을 마칠 때까지 같은 기록을 쓴다.
-    private let completionRecord = SignUpCompletionRecord()
 
     /// 로그인과 재발급, 모든 요청이 같은 토큰을 쓰도록 `tokenProvider` 하나를 함께 쓴다.
     init() {
@@ -32,11 +30,7 @@ struct LoginDependencies {
 
         self.client = publicClient.authorized(by: tokenProvider)
         self.kakaoAuthenticator = KakaoAuthenticator(appKey: Self.kakaoAppKey)
-        self.loginRepository = RemoteLoginRepository(
-            client: publicClient,
-            tokenProvider: tokenProvider,
-            completionRecord: self.completionRecord
-        )
+        self.loginRepository = RemoteLoginRepository(client: publicClient, tokenProvider: tokenProvider)
     }
 
     /// `Secrets.xcconfig`에 적은 네이티브 앱 키다. 적지 않았으면 빈 문자열이고 카카오 로그인만 실패한다.
@@ -78,7 +72,8 @@ extension LoginDependencies {
     private func makeSignUpViewModel() -> SignUpViewModel {
         SignUpViewModel(
             signUpUseCase: SignUpUseCaseImpl(
-                repository: RemoteSignUpRepository(client: self.client, completionRecord: self.completionRecord)
+                signUpRepository: RemoteSignUpRepository(client: self.client),
+                loginRepository: self.loginRepository
             ),
             fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(
                 repository: RemoteServiceDocumentRepository(client: self.client)

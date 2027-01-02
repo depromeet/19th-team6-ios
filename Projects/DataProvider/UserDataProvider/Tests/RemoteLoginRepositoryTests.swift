@@ -31,6 +31,16 @@ struct RemoteLoginRepositoryTests {
         #expect(!repository.hasSavedLogin)
     }
 
+    /// 가입을 마치면 다음에 앱을 켤 때 로그인이 이어진다.
+    @Test func completedSignUp() async throws {
+        let repository = self.makeRepository(server: self.makeServer(isNewMember: true))
+        _ = try await repository.logIn(with: .kakao(accessToken: "kakao"))
+
+        repository.completeSignUp()
+
+        #expect(repository.hasSavedLogin)
+    }
+
     /// 앱을 다시 설치하면 Keychain에 토큰이 남아 있어도 로그인부터 시작한다.
     @Test func reinstalled() {
         self.store.save(AuthTokens(accessToken: "access", refreshToken: "refresh"))

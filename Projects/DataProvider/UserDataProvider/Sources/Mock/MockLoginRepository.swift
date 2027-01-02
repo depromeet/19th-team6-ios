@@ -28,6 +28,9 @@ extension MockLoginRepository: LoginRepository {
         .signUpRequired
     }
 
+    /// 로그인이 기기에 남지 않아 기록할 것이 없다.
+    public func completeSignUp() {}
+
     /// 지울 로그인이 없다.
     public func logOut() async {}
 }

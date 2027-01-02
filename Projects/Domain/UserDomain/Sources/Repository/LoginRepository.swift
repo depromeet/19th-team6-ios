@@ -16,6 +16,9 @@ public protocol LoginRepository: Sendable {
     /// 실패하면 에러를, 요청이 취소되면 `CancellationError`를 던진다.
     func logIn(with credential: SocialCredential) async throws -> LoginResult
 
+    /// 로그인한 회원이 가입까지 마쳤다고 기록한다. 이때부터 `hasSavedLogin`이 `true`가 된다.
+    func completeSignUp()
+
     /// 기기에 남은 로그인을 지우고 서버에도 알린다. 서버에 알리지 못해도 기기에서는 로그아웃된다.
     func logOut() async
 }
