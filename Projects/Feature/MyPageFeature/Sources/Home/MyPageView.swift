@@ -181,19 +181,9 @@ private struct PlaceholderView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: .s4) {
-                        IconButton(.chevronLeft, accessibilityLabel: "뒤로 가기") {
-                            self.dismiss()
-                        }
-
-                        Text(self.menu.title)
-                            .typography(.body2, weight: .semibold)
-                            .foregroundStyle(.textIconPrimaryBk)
-                            .fixedSize()
-                    }
+                BackTitleToolbarItem(title: self.menu.title) {
+                    self.dismiss()
                 }
-                .dsGlassHidden()
             }
     }
 }

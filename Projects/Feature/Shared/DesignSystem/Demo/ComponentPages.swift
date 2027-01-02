@@ -53,6 +53,33 @@ struct ButtonPage: View {
     }
 }
 
+// MARK: - ToolbarPage
+
+/// 뒤로 가기와 제목. 이 페이지의 내비게이션 바를 직접 바꿔서 보여 준다.
+struct ToolbarPage: View {
+
+    /// 뒤로 가기를 막았는지.
+    @State private var isBackDisabled = false
+
+    /// 화면을 닫는다.
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        DemoPage {
+            DemoSection(title: "뒤로 가기와 제목") {
+                Toggle("뒤로 가기 막기", isOn: self.$isBackDisabled)
+            }
+        }
+        .navigationBarBackButtonHidden()
+        .toolbar(removing: .title)
+        .toolbar {
+            BackTitleToolbarItem(title: "화면 제목", isBackDisabled: self.isBackDisabled) {
+                self.dismiss()
+            }
+        }
+    }
+}
+
 // MARK: - SelectionPage
 
 /// check_box, switch, segmented_control, filter_tabs.
