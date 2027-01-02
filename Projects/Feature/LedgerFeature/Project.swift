@@ -3,7 +3,7 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .ledgerFeature,
-    dependencies: [.transactionDomain, .budgetDomain, .designSystem, .featureUtils, .foundationExtension],
+    dependencies: [.transactionDomain, .budgetDomain, .categoryFeature, .designSystem, .featureUtils, .foundationExtension],
     resources: ["Resources/**"],
     resourceSynthesizers: [],
     hasDemo: true,

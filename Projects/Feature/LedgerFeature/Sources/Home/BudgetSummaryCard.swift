@@ -236,7 +236,7 @@ private extension BudgetSummary {
     /// 말풍선 문구. 비율의 1% 아래는 버린다. 예: `0.43` → "43% 남음", `0.12` → "12% 오버". 목표를 정하지 않았으면 비율 대신 안내한다.
     var ratioText: String {
         guard self.goal != nil else {
-            return "목표를 설정해주세요"
+            return "목표를 설정해 주세요"
         }
 
         // `Int(ratio * 100)`은 0.58을 57로 만들 때가 있어 퍼센트 포맷으로 버린다.

@@ -2,6 +2,7 @@ import SwiftUI
 
 import BudgetDataProvider
 import BudgetDomain
+import CategoryFeature
 import DesignSystem
 import LedgerFeature
 import TransactionDataProvider
@@ -41,13 +42,28 @@ struct LedgerFeatureDemoApp: App {
             saveMonthlyBudgetUseCase: SaveMonthlyBudgetUseCaseImpl(budgetRepository: budgetRepository)
         ))
 
+        let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel = { selectedCategory in
+            SelectCategoryViewModel(
+                selectedCategory: selectedCategory,
+                fetchTransactionCategoriesUseCase: FetchTransactionCategoriesUseCaseImpl(
+                    categoryRepository: categoryRepository
+                ),
+                makeAddCategoryViewModel: { type in
+                    AddCategoryViewModel(
+                        type: type,
+                        addTransactionCategoryUseCase: AddTransactionCategoryUseCaseImpl(
+                            categoryRepository: categoryRepository
+                        )
+                    )
+                }
+            )
+        }
+
         self.makeAddTransactionViewModel = { recordDate in
             AddTransactionViewModel(
                 recordDate: recordDate,
                 addTransactionsUseCase: AddTransactionsUseCaseImpl(transactionRepository: transactionRepository),
-                fetchTransactionCategoriesUseCase: FetchTransactionCategoriesUseCaseImpl(
-                    categoryRepository: categoryRepository
-                )
+                makeSelectCategoryViewModel: makeSelectCategoryViewModel
             )
         }
     }

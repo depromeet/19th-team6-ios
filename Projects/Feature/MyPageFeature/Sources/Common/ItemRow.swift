@@ -20,9 +20,7 @@ struct ItemRow: View {
     var showsChevron = false
 
     var body: some View {
-        ItemRowLayout(title: self.title, bubbleColor: self.icon.backgroundColor) {
-            IconView(self.icon, size: .s24)
-        } trailing: {
+        ItemRowLayout(icon: self.icon, title: self.title) {
             HStack(spacing: .s4) {
                 self.amount
                     .typography(.body3, weight: .semibold)
@@ -47,12 +45,7 @@ struct AddItemRow: View {
 
     var body: some View {
         Button(action: self.action) {
-            ItemRowLayout(title: "항목 추가하기", bubbleColor: .bgSecondary) {
-                // 시안은 점 세 개가 세로로 놓인다.
-                IconView(.more, size: .s24)
-                    .foregroundStyle(.textIconPrimaryBk)
-                    .rotationEffect(.degrees(90))
-            } trailing: {
+            ItemRowLayout(icon: nil, title: "항목 추가하기") {
                 EmptyView()
             }
         }
@@ -63,25 +56,20 @@ struct AddItemRow: View {
 // MARK: - ItemRowLayout
 
 /// 동그라미, 이름, 오른쪽 내용을 놓는 틀.
-private struct ItemRowLayout<Icon: View, Trailing: View>: View {
+private struct ItemRowLayout<Trailing: View>: View {
+
+    /// 동그라미 안에 넣을 아이콘. 추가하는 줄이면 `nil`이다.
+    let icon: CategoryIcon?
 
     /// 아이콘 옆 글자.
     let title: String
-
-    /// 아이콘 뒤 동그라미 색.
-    let bubbleColor: Color
-
-    /// 동그라미 안에 넣을 아이콘.
-    @ViewBuilder let icon: Icon
 
     /// 오른쪽 끝에 놓을 내용.
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         HStack(spacing: .s12) {
-            self.icon
-                .frame(width: Layout.iconBubbleSize, height: Layout.iconBubbleSize)
-                .background(self.bubbleColor, in: .circle)
+            CategoryIconBubble(self.icon)
 
             Text(self.title)
                 .typography(.body3, weight: .medium)
@@ -94,12 +82,4 @@ private struct ItemRowLayout<Icon: View, Trailing: View>: View {
         .padding(.vertical, .s8)
         .contentShape(Rectangle())
     }
-}
-
-// MARK: - Layout
-
-/// 목록 줄의 Figma 값.
-private enum Layout {
-
-    static let iconBubbleSize: CGFloat = 40
 }

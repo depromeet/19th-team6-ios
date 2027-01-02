@@ -21,16 +21,8 @@ struct LedgerSheet<Content: View>: View {
 
     var body: some View {
         VStack(spacing: .s24) {
-            HStack {
-                Text(self.title)
-                    .typography(.body2, weight: .semibold)
-                    .foregroundStyle(.textIconPrimaryBk)
-
-                Spacer()
-
-                IconButton(.close, touchSize: .small, accessibilityLabel: "닫기") {
-                    self.dismiss()
-                }
+            DSSheetHeader(title: self.title) {
+                self.dismiss()
             }
 
             self.content
