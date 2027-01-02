@@ -18,6 +18,10 @@ public protocol TransactionRepository: Sendable {
     /// 결과는 구독으로 받는다. 실패한 달이 있으면 그 달만 받아 둔 내역을 그대로 두고, 나머지를 반영한 뒤 에러를 던진다.
     func reloadLoadedMonths() async throws
 
+    /// `category`로 적은 내역 중 최근에 쓴 것부터 최대 14개를 가져온다. 내용과 금액이 같은 내역은 가장 최근 것 하나만 온다.
+    /// 구독으로 받지 않고 바로 돌려받는다. 적은 내역이 없으면 빈 배열이다.
+    func fetchRecentTransactions(in category: TransactionCategory) async throws -> [Transaction]
+
     /// 내역 여러 건을 한 번에 추가한다. 하나라도 실패하면 모두 저장하지 않고 에러를 던진다.
     /// - Parameter transactions: 저장할 내역. 저장하면서 붙은 `id`는 구독으로 받는 내역에 들어 있다.
     func add(_ transactions: [TransactionSubmission]) async throws

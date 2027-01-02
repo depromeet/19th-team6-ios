@@ -76,6 +76,10 @@ extension PublishingTransactionRepository: TransactionRepository {
         }
     }
 
+    public func fetchRecentTransactions(in category: TransactionCategory) async throws -> [Transaction] {
+        try await self.dataSource.fetchRecentTransactions(in: category)
+    }
+
     public func add(_ transactions: [TransactionSubmission]) async throws {
         let added = try await self.dataSource.add(transactions)
 
