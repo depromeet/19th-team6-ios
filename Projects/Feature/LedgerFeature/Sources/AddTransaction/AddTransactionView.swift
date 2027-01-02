@@ -70,10 +70,6 @@ public struct AddTransactionView: View {
         .toolbar {
             self.toolbarContent
         }
-        // 하나는 꼭 입력하는 화면이라, 들어오면 첫 단계인 카테고리 선택부터 연다.
-        .task {
-            self.showCategorySheet()
-        }
         .sheet(item: self.$presentedSheet, onDismiss: self.focusAfterSheet, content: self.sheetContent)
         .dsAlert(
             isPresented: self.$isShowingDiscardConfirmation,
