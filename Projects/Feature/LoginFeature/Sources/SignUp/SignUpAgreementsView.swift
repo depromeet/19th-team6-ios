@@ -1,7 +1,6 @@
 import SwiftUI
 
 import DesignSystem
-import FeatureUtils
 import UserDomain
 
 // MARK: - SignUpAgreementsView
@@ -11,11 +10,35 @@ struct SignUpAgreementsView: View {
 
     /// 현재 가입 시도에서 선택한 항목을 관리한다.
     let viewModel: SignUpViewModel
-    /// 전문을 읽는 동안에도 기존 선택은 그대로 둔다.
-    @Binding var document: ServiceDocument.Kind?
+    /// 전문을 여는 동안에도 기존 선택은 그대로 둔다.
+    let onOpenDocument: (ServiceDocument.Kind) -> Void
+    /// 필수 항목에 모두 동의한 뒤 이름 입력으로 넘어간다.
+    let onNext: () -> Void
+
+    /// 이벤트 알림 선택이 바뀐 결과를 표시한다.
+    @State private var toasts: [ToastItem] = []
+
+    /// 필수 동의를 채우면 다음으로 갈 수 있다.
+    var body: some View {
+        SignUpStepView(
+            title: "약관 동의",
+            headline: "시작하기 전에\n약관을 확인해 주세요",
+            character: .salkka,
+            spacing: .s32,
+            buttonBottom: .s6,
+            canAdvance: self.viewModel.draft.canContinue,
+            toasts: self.$toasts,
+            onNext: self.onNext
+        ) {
+            self.consents
+        }
+        .onChange(of: self.viewModel.draft.consents.contains(.marketing)) { _, enabled in
+            self.showMarketingToast(enabled: enabled)
+        }
+    }
 
     /// 전체 동의 아래에 항목별 동의와 처리방침 링크를 배치한다.
-    var body: some View {
+    private var consents: some View {
         VStack(spacing: .s8) {
             Toggle(isOn: Binding(get: { self.viewModel.draft.agreesToAll }, set: { self.viewModel.agreeToAll($0) })) {
                 Text("모두 동의할게요").typography(.body3, weight: .semibold).frame(maxWidth: .infinity, alignment: .leading)
@@ -33,7 +56,7 @@ struct SignUpAgreementsView: View {
             self.row(.marketing, "(선택) 이벤트 알림 받기")
             Divider().padding(.horizontal, .s16)
             Button {
-                self.document = .privacy
+                self.onOpenDocument(.privacy)
             } label: {
                 HStack {
                     Text(ServiceDocument.Kind.privacy.title).typography(.body3, weight: .semibold)
@@ -59,7 +82,7 @@ struct SignUpAgreementsView: View {
                     .frame(height: Layout.rowHeight)
             }
             if item == .terms {
-                Button { self.document = .terms } label: { self.chevron }
+                Button { self.onOpenDocument(.terms) } label: { self.chevron }
                     .buttonStyle(.dsPlain)
                     .accessibilityLabel("서비스 이용약관 전문 보기")
             }
@@ -71,6 +94,17 @@ struct SignUpAgreementsView: View {
     private var chevron: some View {
         IconView(.chevronRight, size: .s20).foregroundStyle(.textIconTertiary)
             .frame(width: Layout.linkWidth, height: Layout.rowHeight).contentShape(Rectangle())
+    }
+
+    /// 이벤트 알림 선택이 바뀐 날짜와 결과를 알린다. 예: "2027.01.01 이벤트 알림 수신 동의".
+    private func showMarketingToast(enabled: Bool) {
+        let date = Date.now.formatted(.verbatim(
+            "\(year: .defaultDigits).\(month: .twoDigits).\(day: .twoDigits)",
+            timeZone: .current,
+            calendar: Calendar(identifier: .gregorian)
+        ))
+        let action = enabled ? "동의" : "해제"
+        self.toasts.append(ToastItem(message: "\(date) 이벤트 알림 수신 \(action)"))
     }
 }
 

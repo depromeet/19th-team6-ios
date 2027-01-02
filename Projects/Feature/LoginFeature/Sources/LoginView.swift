@@ -5,11 +5,7 @@ import DesignSystem
 // MARK: - LoginView
 
 /// 첫 실행 시 스플래시에서 로그인으로 전환한다.
-///
-/// ```swift
-/// LoginView()
-/// ```
-public struct LoginView: View {
+struct LoginView: View {
 
     /// 동작 줄이기를 켜면 마지막 프레임을 바로 보여 준다.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,12 +17,12 @@ public struct LoginView: View {
     private let onSelect: (LoginProvider) -> Void
 
     /// 소셜 인증을 연결하는 앱이 로그인 방식을 처리한다.
-    public init(onSelect: @escaping (LoginProvider) -> Void = { _ in }) {
+    init(onSelect: @escaping (LoginProvider) -> Void = { _ in }) {
         self.onSelect = onSelect
     }
 
     /// 모든 레이어가 같은 재생 시간을 사용해 프레임이 밀려도 동기를 유지한다.
-    public var body: some View {
+    var body: some View {
         GeometryReader { container in
             let insets = container.safeAreaInsets
             // 듀오의 한쪽 상태 표시줄만큼 반대쪽도 비워 버튼을 화면 중앙에 맞춘다.
@@ -35,7 +31,6 @@ public struct LoginView: View {
                 .ignoresSafeArea()
         }
         .onAppear { self.started = true }
-        .preferredColorScheme(.dark)
     }
 
     private func animation(buttonMargin: CGFloat) -> some View {

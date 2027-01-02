@@ -17,20 +17,20 @@ import UserDomain
 @Observable
 public final class SignUpViewModel {
 
+    /// 가입 요청이 어디까지 갔는지. 지금 보이는 화면은 `LoginFlowView`가 따로 관리한다.
     /// 제출 중에는 입력과 뒤로 가기를 막고, 완료되면 서버가 반환한 이름을 사용한다.
     /// 이미 가입된 계정에 저장된 값이 방금 제출한 값과 다르면 `alreadyRegistered`에서 확인을 기다린다.
-    enum Step: Equatable {
+    enum SubmissionState: Equatable {
 
-        case agreements
-        case name
+        case idle
         case submitting
         case failed(SignUpError)
         case alreadyRegistered(SignUpRegistration)
         case completed(String)
     }
 
-    /// 가입 절차에서 현재 가능한 동작을 결정한다.
-    private(set) var step = Step.agreements
+    /// 입력을 고치거나 다시 제출할 수 있는지를 결정한다.
+    private(set) var submissionState = SubmissionState.idle
     /// 같은 시도에서는 화면을 이동해도 유지한다.
     private(set) var draft = SignUpDraft()
     /// 열어 본 문서의 상태. 아직 열지 않은 문서는 없다.
@@ -53,29 +53,22 @@ extension SignUpViewModel {
 
     /// 표시된 항목만 일괄 선택하거나 모두 해제한다.
     func agreeToAll(_ enabled: Bool) {
-        guard self.step == .agreements else {
+        guard self.canEdit else {
             return
         }
 
         self.draft.consents = enabled ? SignUpPolicy.displayedConsents : []
+        self.submissionState = .idle
     }
 
     /// 사용자가 직접 선택한 항목만 변경한다.
     func setConsent(_ consent: SignUpConsent, enabled: Bool) {
-        guard self.step == .agreements, SignUpPolicy.displayedConsents.contains(consent) else {
+        guard self.canEdit, SignUpPolicy.displayedConsents.contains(consent) else {
             return
         }
 
         if enabled { self.draft.consents.insert(consent) } else { self.draft.consents.remove(consent) }
-    }
-
-    /// 필수 항목을 확인한 뒤 이름 입력을 시작한다.
-    func continueToName() {
-        guard self.step == .agreements, self.draft.canContinue else {
-            return
-        }
-
-        self.step = .name
+        self.submissionState = .idle
     }
 }
 
@@ -113,69 +106,58 @@ extension SignUpViewModel {
 
 extension SignUpViewModel {
 
-    /// 다음 버튼과 키보드가 같은 단계별 조건을 사용한다.
-    var canAdvance: Bool {
-        self.step == .agreements ? self.draft.canContinue : self.canEditName && self.draft.submission != nil
-    }
+    /// 다음 버튼과 키보드가 같은 조건을 사용한다.
+    var canSubmit: Bool { self.canEdit && self.draft.submission != nil }
 
-    /// 실패 후에도 이름을 수정하거나 같은 값으로 재시도할 수 있다.
-    var canEditName: Bool {
-        switch self.step {
-        case .name, .failed(.invalidSubmission), .failed(.disconnected), .failed(.unavailable):
+    /// 동의와 이름을 고칠 수 있는지. 실패한 뒤에도 고치거나 같은 값으로 재시도할 수 있다.
+    var canEdit: Bool {
+        switch self.submissionState {
+        case .idle, .failed(.invalidSubmission), .failed(.disconnected), .failed(.unavailable):
             true
         default:
             false
         }
     }
 
-    /// 이름은 남겨 두고 동의 내역을 다시 확인한다.
-    func reviewAgreements() {
-        guard self.canEditName else {
-            return
-        }
-
-        self.step = .agreements
-    }
-
     /// 이름을 다시 입력하면 이전 요청 오류를 지운다.
     func edit(name: String) {
-        guard self.canEditName else {
+        guard self.canEdit else {
             return
         }
 
         self.draft.name = name
-        self.step = .name
+        self.submissionState = .idle
     }
 
     /// 첫 대기 지점 전에 제출 상태로 바꿔 연속 입력을 막는다.
     func submit() async {
-        guard self.canEditName, let submission = self.draft.submission else {
+        guard self.canEdit, let submission = self.draft.submission else {
             return
         }
 
-        self.step = .submitting
+        self.submissionState = .submitting
         do {
             switch try await self.signUpUseCase.execute(submission) {
             case let .completed(registration):
-                self.step = .completed(registration.name)
+                self.submissionState = .completed(registration.name)
             case let .alreadyRegistered(registration):
-                self.step = .alreadyRegistered(registration)
+                self.submissionState = .alreadyRegistered(registration)
             }
         } catch is CancellationError {
-            self.step = .name
+            self.submissionState = .idle
         } catch let error as SignUpError {
-            self.step = .failed(error)
+            self.submissionState = .failed(error)
         } catch {
-            self.step = .failed(.unavailable)
+            self.submissionState = .failed(.unavailable)
         }
     }
 
     /// 기존 가입 정보를 확인한 뒤 그 이름으로 가입을 마친다.
     func acceptExistingRegistration() {
-        guard case let .alreadyRegistered(registration) = self.step else {
+        guard case let .alreadyRegistered(registration) = self.submissionState else {
             return
         }
 
-        self.step = .completed(registration.name)
+        self.submissionState = .completed(registration.name)
     }
 }

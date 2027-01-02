@@ -10,23 +10,22 @@ struct LoginDemoApp: App {
 
     /// 데모에서는 실제 가입 요청을 보내지 않는다.
     private let repository = MockSignUpRepository()
-    /// 가입을 취소하거나 시작하기를 누르면 로그인으로 돌아온다.
-    @State private var signingUp = false
+    /// 진행 중인 가입. 시작하기를 누르면 비워서 로그인으로 돌아온다.
+    @State private var signUpViewModel: SignUpViewModel?
 
-    /// 가입 화면을 열 때마다 새 입력 상태를 만든다.
+    /// 로그인 방식을 누를 때마다 새 입력 상태로 가입을 시작한다.
     var body: some Scene {
         WindowGroup {
-            LoginView { _ in self.signingUp = true }
-                .fullScreenCover(isPresented: self.$signingUp) {
-                    SignUpView(viewModel: SignUpViewModel(
-                        signUpUseCase: SignUpUseCaseImpl(repository: self.repository),
-                        fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(
-                            repository: MockServiceDocumentRepository()
-                        )
-                    )) {
-                        self.signingUp = false
-                    }
-                }
+            LoginFlowView(signUpViewModel: self.signUpViewModel) { _ in
+                self.signUpViewModel = SignUpViewModel(
+                    signUpUseCase: SignUpUseCaseImpl(repository: self.repository),
+                    fetchServiceDocumentUseCase: FetchServiceDocumentUseCaseImpl(
+                        repository: MockServiceDocumentRepository()
+                    )
+                )
+            } onComplete: {
+                self.signUpViewModel = nil
+            }
         }
     }
 }
