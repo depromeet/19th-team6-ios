@@ -48,7 +48,9 @@ struct SheetHeader: View {
         HStack {
             Text(self.title).typography(.body2, weight: .semibold)
             Spacer()
+            // 시안의 여백은 눌리는 영역 32pt가 기준이라, 24pt인 자리를 그만큼 넓힌다.
             IconButton(.close, touchSize: .small, accessibilityLabel: "닫기") { self.close() }
+                .padding(.s4)
         }.foregroundStyle(.textIconPrimaryBk)
     }
 }
