@@ -74,6 +74,8 @@ struct SignUpStepView<Content: View>: View {
                     .toastStack(self.$toasts, bottomSpacing: .s8)
                     .allowsHitTesting(false)
             }
+            .frame(maxWidth: LoginButtons.maxWidth)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, .s16)
             .padding(.top, .s16)
             .padding(.bottom, self.buttonBottom)

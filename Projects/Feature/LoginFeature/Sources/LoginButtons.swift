@@ -19,6 +19,9 @@ struct LoginButtons: View {
     /// 앱에서 제공자별 인증을 시작한다.
     let onSelect: (LoginProvider) -> Void
 
+    /// 넓은 화면에서 버튼이 더 늘어나지 않는 폭이다. 가입의 하단 버튼도 같이 쓴다.
+    static let maxWidth: CGFloat = 440
+
     /// 일러스트 하단을 맞추기 위해 버튼 묶음의 높이를 제공한다.
     static let height = Layout.socialHeight * 2 + Space.s12.rawValue
 

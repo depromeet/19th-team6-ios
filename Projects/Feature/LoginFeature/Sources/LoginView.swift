@@ -60,7 +60,7 @@ struct LoginView: View {
             Layout.background
             LoginArtwork(time: time, size: size, buttonTop: artworkAnchor, duo: duo)
             LoginButtons(onSelect: self.onSelect)
-                .frame(maxWidth: Layout.buttonMaxWidth)
+                .frame(maxWidth: LoginButtons.maxWidth)
                 .padding(.horizontal, buttonMargin)
                 .opacity(time.buttonOpacity)
                 .offset(y: buttonTop + Space.s16.rawValue * (1 - time.buttonProgress))
@@ -77,7 +77,6 @@ struct LoginView: View {
 private enum Layout {
 
     static let background = Color(.sRGB, white: 23 / 255, opacity: 1)
-    static let buttonMaxWidth: CGFloat = 440
     static let bottom: CGFloat = 100
     static let artworkBottom: CGFloat = 146
     static let minimumBottom: CGFloat = 84
