@@ -29,6 +29,7 @@ struct LedgerFeatureDemoApp: App {
         let dataSource = MockTransactionDataSource()
         let transactionRepository = PublishingTransactionRepository(dataSource: dataSource)
         let categoryRepository = MockTransactionCategoryRepository(transactionDataSource: dataSource)
+        let favoriteRepository = MockFavoriteTransactionRepository()
         let budgetRepository = MockBudgetRepository()
 
         self._homeViewModel = State(initialValue: LedgerHomeViewModel(
@@ -63,6 +64,12 @@ struct LedgerFeatureDemoApp: App {
             AddTransactionViewModel(
                 recordDate: recordDate,
                 addTransactionsUseCase: AddTransactionsUseCaseImpl(transactionRepository: transactionRepository),
+                fetchFavoriteTransactionsUseCase: FetchFavoriteTransactionsUseCaseImpl(
+                    favoriteRepository: favoriteRepository
+                ),
+                fetchRecentTransactionsUseCase: FetchRecentTransactionsUseCaseImpl(
+                    transactionRepository: transactionRepository
+                ),
                 makeSelectCategoryViewModel: makeSelectCategoryViewModel
             )
         }

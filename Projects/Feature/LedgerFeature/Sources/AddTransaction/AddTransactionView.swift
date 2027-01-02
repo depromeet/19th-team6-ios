@@ -71,6 +71,9 @@ public struct AddTransactionView: View {
         .toolbar {
             self.toolbarContent
         }
+        .task {
+            await self.viewModel.loadFavoritesIfNeeded()
+        }
         .sheet(item: self.$presentedSheet, onDismiss: self.focusAfterSheet, content: self.sheetContent)
         .dsAlert(
             isPresented: self.$isShowingDiscardConfirmation,
@@ -150,7 +153,11 @@ private extension AddTransactionView {
                 self.addedDrafts
             }
 
-            // TODO: 즐겨찾기와 이전 소비내역을 연결하면 맨 아래 구역으로 칩 목록 넣기
+            if self.viewModel.currentDraft.category == nil {
+                self.favorites
+            } else {
+                self.recentTransactions
+            }
         }
     }
 
@@ -166,6 +173,121 @@ private extension AddTransactionView {
         .padding(.horizontal, .s20)
         .padding(.top, .s16)
         .padding(.bottom, .s8)
+    }
+}
+
+// MARK: - 즐겨찾기와 이전 내역
+
+private extension AddTransactionView {
+
+    /// 카테고리를 고르기 전에 보이는 즐겨찾기 구역.
+    var favorites: some View {
+        QuickChipSection(
+            title: "즐겨찾기",
+            count: self.viewModel.favoritesState?.value.map { "\($0.count)/\(FavoriteTransaction.maximumCount)" }
+        ) {
+            switch self.viewModel.favoritesState {
+            case .loading, nil:
+                LoadingNotice()
+            case let .loaded(favorites) where favorites.isEmpty:
+                self.emptyFavorites
+            case let .loaded(favorites):
+                FlowLayout(spacing: .s8) {
+                    ForEach(favorites) { favorite in
+                        QuickChip(category: favorite.category, content: favorite.content, amount: favorite.amount) {
+                            self.addDraft(
+                                category: favorite.category,
+                                content: favorite.content,
+                                amount: favorite.amount
+                            )
+                        }
+                    }
+                }
+
+                if self.viewModel.addedDrafts.isEmpty {
+                    self.favoriteNotice
+                }
+            case .failed:
+                LoadFailureNotice(message: "즐겨찾기를 불러오지 못했어요") {
+                    Task { await self.viewModel.loadFavoritesIfNeeded() }
+                }
+            }
+        }
+    }
+
+    /// 즐겨찾기가 하나도 없을 때의 안내.
+    var emptyFavorites: some View {
+        VStack(spacing: .s16) {
+            Image(character: .ok)
+                .resizable()
+                .scaledToFit()
+                .padding(.s4)
+                .frame(width: Layout.characterSize, height: Layout.characterSize)
+                .accessibilityHidden(true)
+
+            VStack(spacing: .s4) {
+                Text("아직 즐겨찾기가 없어요")
+                    .typography(.body2, weight: .semibold)
+                    .foregroundStyle(.textIconPrimaryBk)
+
+                Text("마이에서 자주 쓰는 내역을 추가해 보세요")
+                    .typography(.caption1, weight: .medium)
+                    .foregroundStyle(.textIconSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, .s20)
+    }
+
+    /// 즐겨찾기를 어디서 고치는지 알리는 안내.
+    var favoriteNotice: some View {
+        HStack(spacing: .s2) {
+            IconView(.infoFill, size: .s16)
+
+            Text("즐겨찾기 편집은 마이페이지에서 가능해요")
+                .typography(.caption2, weight: .medium)
+        }
+        .foregroundStyle(.textIconTertiary)
+    }
+
+    // TODO: 이전 내역이 없을 때와 불러오는 중의 디자인이 나오면 넣기. 지금은 구역을 숨긴다
+    /// 카테고리를 고른 뒤에 보이는 그 카테고리의 이전 내역 구역. 보여 줄 게 없으면 구역째 숨긴다.
+    @ViewBuilder
+    var recentTransactions: some View {
+        switch self.viewModel.recentTransactionsState {
+        case let .loaded(transactions) where !transactions.isEmpty:
+            QuickChipSection(title: "이전 내역") {
+                FlowLayout(spacing: .s8) {
+                    ForEach(transactions) { transaction in
+                        QuickChip(
+                            category: transaction.category,
+                            content: transaction.content,
+                            amount: transaction.amount
+                        ) {
+                            self.addDraft(
+                                category: transaction.category,
+                                content: transaction.content,
+                                amount: transaction.amount
+                            )
+                        }
+                    }
+                }
+            }
+        case .failed:
+            QuickChipSection(title: "이전 내역") {
+                LoadFailureNotice(message: "이전 내역을 불러오지 못했어요") {
+                    Task { await self.viewModel.loadRecentTransactionsIfNeeded() }
+                }
+            }
+        case .loading, .loaded, nil:
+            EmptyView()
+        }
+    }
+
+    /// 누른 칩의 값으로 한 줄을 쌓고 키보드를 내린다.
+    func addDraft(category: TransactionCategory, content: String, amount: Int) {
+        self.viewModel.addDraft(category: category, content: content, amount: amount)
+        self.focusedField = nil
     }
 }
 
@@ -188,6 +310,17 @@ private extension AddTransactionView {
             }
         }
         .padding(.s16)
+        // 칩이 많으면 버튼 뒤로 지나가므로 화면 배경색으로 흐리게 가린다.
+        .background(
+            LinearGradient(
+                stops: [
+                    .init(color: .bgSecondary.opacity(0), location: 0),
+                    .init(color: .bgSecondary, location: Layout.bottomFadeEnd)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 
     /// 내용 단계면 "금액 입력하기", 금액 단계면 "추가하기".
@@ -251,7 +384,7 @@ private extension AddTransactionView {
             SelectCategorySheet(
                 viewModel: self.viewModel.makeSelectCategoryViewModel(self.viewModel.currentDraft.category)
             ) { category in
-                self.viewModel.selectCategory(category)
+                Task { await self.viewModel.selectCategory(category) }
                 self.presentedSheet = nil
             }
         case .date:
@@ -417,6 +550,9 @@ private struct AddedDraftRow: View {
 
 /// 내역추가 화면의 Figma 값.
 private enum Layout {
+
+    static let characterSize: CGFloat = 56
+    static let bottomFadeEnd: CGFloat = 0.4
 
     static let removeButtonWidth: CGFloat = 24
     static let removeButtonHeight: CGFloat = 40
