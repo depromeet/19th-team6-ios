@@ -21,7 +21,9 @@ import UserDomain
 extension DIContainer {
 
     /// 로그인한 회원이 쓰는 의존성을 모두 등록한다. `client`는 그 회원의 토큰을 붙여 보내는 통로다.
-    func registerAppDependencies(client: APIClient) {
+    /// `loginRepository`는 로그인할 때 쓴 것을 넘긴다. 그래야 로그아웃할 때 같은 토큰을 지운다.
+    func registerAppDependencies(client: APIClient, loginRepository: any LoginRepository) {
+        self.register((any LoginRepository).self) { _ in loginRepository }
         self.registerRepositories(client: client)
         self.registerUseCases()
         self.registerViewModels()
@@ -203,6 +205,10 @@ extension DIContainer {
         self.register((any FetchMyProfileUseCase).self) { container in
             FetchMyProfileUseCaseImpl(repository: container.resolve((any MyProfileRepository).self))
         }
+
+        self.register((any LogOutUseCase).self) { container in
+            LogOutUseCaseImpl(repository: container.resolve((any LoginRepository).self))
+        }
     }
 
     /// 화면 상태를 등록한다.
@@ -217,7 +223,10 @@ extension DIContainer {
         }
 
         self.register(MyPageViewModel.self) { container in
-            MyPageViewModel(fetchMyProfileUseCase: container.resolve((any FetchMyProfileUseCase).self))
+            MyPageViewModel(
+                fetchMyProfileUseCase: container.resolve((any FetchMyProfileUseCase).self),
+                logOutUseCase: container.resolve((any LogOutUseCase).self)
+            )
         }
 
         self.register(GroupHomeViewModel.self) { container in

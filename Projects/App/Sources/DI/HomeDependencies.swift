@@ -5,6 +5,7 @@ import LedgerFeature
 import MoongChiNetwork
 import MyPageFeature
 import ShouldIBuyCreateFeature
+import UserDomain
 
 // MARK: - HomeDependencies
 
@@ -32,10 +33,10 @@ struct HomeDependencies {
     /// 작성할 때마다 빈 화면 상태를 만든다.
     let makeComposer: (Bool) -> ShouldIBuyViewModel
 
-    /// 로그인한 회원의 통로로 의존성을 등록하고 첫 화면 상태를 꺼낸다.
-    init(client: APIClient) {
+    /// 로그인한 회원의 통로와 로그인을 관리하는 저장소로 의존성을 등록하고 첫 화면 상태를 꺼낸다.
+    init(client: APIClient, loginRepository: any LoginRepository) {
         let container = DIContainer()
-        container.registerAppDependencies(client: client)
+        container.registerAppDependencies(client: client, loginRepository: loginRepository)
 
         self.ledgerHomeViewModel = container.resolve(LedgerHomeViewModel.self)
         self.groupHomeViewModel = container.resolve(GroupHomeViewModel.self)

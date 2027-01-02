@@ -5,7 +5,7 @@ import UserDomain
 
 // MARK: - MyPageViewModel
 
-/// 마이 홈의 상태. 프로필 카드에 보일 내 프로필을 든다.
+/// 마이 홈의 상태. 프로필 카드에 보일 내 프로필을 들고, 로그아웃을 맡는다.
 @MainActor
 @Observable
 public final class MyPageViewModel {
@@ -17,9 +17,23 @@ public final class MyPageViewModel {
     /// 내 프로필을 가져오는 곳.
     @ObservationIgnored private let fetchMyProfileUseCase: any FetchMyProfileUseCase
 
+    /// 로그아웃하는 곳.
+    @ObservationIgnored private let logOutUseCase: any LogOutUseCase
+
     /// 마이 홈의 상태를 만든다.
-    public init(fetchMyProfileUseCase: any FetchMyProfileUseCase) {
+    public init(fetchMyProfileUseCase: any FetchMyProfileUseCase, logOutUseCase: any LogOutUseCase) {
         self.fetchMyProfileUseCase = fetchMyProfileUseCase
+        self.logOutUseCase = logOutUseCase
+    }
+}
+
+// MARK: - 로그아웃
+
+extension MyPageViewModel {
+
+    /// 로그아웃한다. 실패하지 않으므로 끝나면 뷰가 로그인 화면으로 보낸다.
+    func logOut() async {
+        await self.logOutUseCase.execute()
     }
 }
 

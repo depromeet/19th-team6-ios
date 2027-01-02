@@ -17,7 +17,8 @@ struct MyPageFeatureDemoApp: App {
 
     /// 마이 홈의 상태.
     @State private var viewModel = MyPageViewModel(
-        fetchMyProfileUseCase: FetchMyProfileUseCaseImpl(repository: MockMyProfileRepository())
+        fetchMyProfileUseCase: FetchMyProfileUseCaseImpl(repository: MockMyProfileRepository()),
+        logOutUseCase: LogOutUseCaseImpl(repository: MockLoginRepository())
     )
 
     /// 내 카테고리 화면의 상태를 만든다.
@@ -108,7 +109,8 @@ struct MyPageFeatureDemoApp: App {
             MyPageView(
                 viewModel: self.viewModel,
                 makeCategoryListViewModel: self.makeCategoryListViewModel,
-                makeFavoriteListViewModel: self.makeFavoriteListViewModel
+                makeFavoriteListViewModel: self.makeFavoriteListViewModel,
+                onLogOut: { self.toasts.append(ToastItem(message: "로그아웃했어요")) }
             )
             .toastStack(self.$toasts)
             .environment(\.showToast, ShowToastAction { [toasts = self.$toasts] message in

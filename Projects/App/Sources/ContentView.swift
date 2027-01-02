@@ -6,6 +6,7 @@ import LedgerFeature
 import MoongChiNetwork
 import MyPageFeature
 import ShouldIBuyCreateFeature
+import UserDataProvider
 
 // MARK: - ContentView
 
@@ -47,6 +48,9 @@ struct ContentView: View {
     /// 새 글마다 별도 작성 상태를 만든다.
     let makeComposer: (Bool) -> ShouldIBuyViewModel
 
+    /// 로그아웃을 마쳤을 때 할 일.
+    let onLogOut: () -> Void
+
     var body: some View {
         TabView(selection: self.$selectedTab) {
             Tab(value: AppTab.ledger) {
@@ -73,7 +77,8 @@ struct ContentView: View {
                 MyPageView(
                     viewModel: self.myPageViewModel,
                     makeCategoryListViewModel: self.makeCategoryListViewModel,
-                    makeFavoriteListViewModel: self.makeFavoriteListViewModel
+                    makeFavoriteListViewModel: self.makeFavoriteListViewModel,
+                    onLogOut: self.onLogOut
                 )
             } label: {
                 self.tabLabel("마이", icon: self.selectedTab == .my ? .personFill : .person)
@@ -289,7 +294,10 @@ private enum Layout {
 
 #Preview {
     // 로그인하지 않은 통로라 서버 데이터는 보이지 않는다.
-    let home = HomeDependencies(client: APIClient(baseURL: AppServer.baseURL))
+    let home = HomeDependencies(
+        client: APIClient(baseURL: AppServer.baseURL),
+        loginRepository: MockLoginRepository()
+    )
 
     return ContentView(
         ledgerHomeViewModel: home.ledgerHomeViewModel,
@@ -298,6 +306,7 @@ private enum Layout {
         makeAddTransactionViewModel: home.makeAddTransactionViewModel,
         makeCategoryListViewModel: home.makeCategoryListViewModel,
         makeFavoriteListViewModel: home.makeFavoriteListViewModel,
-        makeComposer: home.makeComposer
+        makeComposer: home.makeComposer,
+        onLogOut: {}
     )
 }

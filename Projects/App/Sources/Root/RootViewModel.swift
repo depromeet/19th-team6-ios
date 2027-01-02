@@ -45,7 +45,7 @@ final class RootViewModel {
 
         observeLoginExpirationUseCase.execute()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.requireLogin() }
+            .sink { [weak self] in self?.openLogin() }
             .store(in: &self.cancellables)
     }
 }
@@ -59,8 +59,8 @@ extension RootViewModel {
         self.route = .home(self.makeHome())
     }
 
-    /// 로그인이 만료되면 로그인으로 돌아간다. 가입 중이었으면 이미 로그인 위에 있고, 가입 화면이 직접 안내한다.
-    private func requireLogin() {
+    /// 로그아웃하거나 로그인이 만료되면 로그인으로 돌아간다. 가입 중이었으면 이미 로그인 위에 있고, 가입 화면이 직접 안내한다.
+    func openLogin() {
         guard case .home = self.route else {
             return
         }

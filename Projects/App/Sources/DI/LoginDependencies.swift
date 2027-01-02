@@ -58,7 +58,7 @@ extension LoginDependencies {
             checkSavedLoginUseCase: CheckSavedLoginUseCaseImpl(repository: self.loginRepository),
             observeLoginExpirationUseCase: ObserveLoginExpirationUseCaseImpl(repository: self.loginRepository),
             makeLoginViewModel: self.makeLoginViewModel,
-            makeHome: { HomeDependencies(client: self.client) }
+            makeHome: { HomeDependencies(client: self.client, loginRepository: self.loginRepository) }
         )
     }
 

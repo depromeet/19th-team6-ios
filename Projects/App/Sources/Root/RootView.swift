@@ -22,7 +22,8 @@ struct RootView: View {
                 makeAddTransactionViewModel: home.makeAddTransactionViewModel,
                 makeCategoryListViewModel: home.makeCategoryListViewModel,
                 makeFavoriteListViewModel: home.makeFavoriteListViewModel,
-                makeComposer: home.makeComposer
+                makeComposer: home.makeComposer,
+                onLogOut: self.viewModel.openLogin
             )
         }
     }
