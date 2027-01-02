@@ -8,9 +8,6 @@ import TransactionDomain
 /// 서버 API로 즐겨찾기를 가져오고 저장하는 구현.
 public struct RemoteFavoriteTransactionRepository: Sendable {
 
-    /// 서버에 수정 API가 없어 즐겨찾기를 고칠 수 없다는 에러.
-    private struct UpdateUnavailableError: Error {}
-
     /// 서버에 요청을 보내는 통로. App이 만든 하나를 여러 Repository가 같이 쓴다.
     private let client: APIClient
 
@@ -31,13 +28,25 @@ extension RemoteFavoriteTransactionRepository: FavoriteTransactionRepository {
     }
 
     public func add(_ favorite: FavoriteTransactionSubmission) async throws {
-        let endpoint = FavoriteAPI.addFavorite(FavoriteCreateRequest(favorite))
+        let request = FavoriteRequest(
+            category: favorite.category,
+            amount: favorite.amount,
+            content: favorite.content
+        )
+        let endpoint = FavoriteAPI.addFavorite(request)
+        // 서버가 저장한 즐겨찾기를 돌려주지만, 저장한 뒤 목록을 다시 불러오므로 쓰지 않는다.
         let _: FavoriteResponse = try await self.client.send(endpoint)
     }
 
-    public func update(_: FavoriteTransaction) async throws {
-        // TODO: 서버에 즐겨찾기 수정 API가 생기면 연결하기
-        throw UpdateUnavailableError()
+    public func update(_ favorite: FavoriteTransaction) async throws {
+        let request = FavoriteRequest(
+            category: favorite.category,
+            amount: favorite.amount,
+            content: favorite.content
+        )
+        let endpoint = FavoriteAPI.updateFavorite(id: favorite.id, request)
+        // 서버가 저장한 즐겨찾기를 돌려주지만, 저장한 뒤 목록을 다시 불러오므로 쓰지 않는다.
+        let _: FavoriteResponse = try await self.client.send(endpoint)
     }
 
     public func delete(id: FavoriteTransaction.ID) async throws {

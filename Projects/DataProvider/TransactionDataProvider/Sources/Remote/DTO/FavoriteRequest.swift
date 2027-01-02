@@ -1,9 +1,9 @@
 import TransactionDomain
 
-// MARK: - FavoriteCreateRequest
+// MARK: - FavoriteRequest
 
-/// `POST /api/v1/favorites`의 바디. 이미 있는 내역으로 추가하는 `transactionId`는 쓰지 않는다.
-struct FavoriteCreateRequest: Encodable, Sendable {
+/// 서버로 보내는 즐겨찾기 한 건. 추가할 때와 수정할 때 모양이 같다. 이미 있는 내역의 내용을 쓰는 `transactionId`는 보내지 않는다.
+struct FavoriteRequest: Encodable, Sendable {
 
     /// 카테고리 ID.
     let categoryId: Int64
@@ -15,9 +15,9 @@ struct FavoriteCreateRequest: Encodable, Sendable {
     let amount: Int
 
     /// 도메인 값으로 바디를 만든다.
-    init(_ favorite: FavoriteTransactionSubmission) {
-        self.categoryId = favorite.category.id
-        self.content = favorite.content
-        self.amount = favorite.amount
+    init(category: TransactionCategory, amount: Int, content: String) {
+        self.categoryId = category.id
+        self.content = content
+        self.amount = amount
     }
 }
