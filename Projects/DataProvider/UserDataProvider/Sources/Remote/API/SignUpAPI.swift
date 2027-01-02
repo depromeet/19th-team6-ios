@@ -10,9 +10,4 @@ enum SignUpAPI {
     static func completeOnboarding(_ submission: SignUpSubmission) -> Endpoint<MyInfoResponse> {
         Endpoint(path: "/api/v1/members/me/onboarding", method: .post, body: OnboardingRequest(submission))
     }
-
-    /// 가입 응답을 받지 못하고 재시도한 경우 기존 회원 정보를 확인한다.
-    static func fetchMyInfo() -> Endpoint<MyInfoResponse> {
-        Endpoint(path: "/api/v1/members/me")
-    }
 }
