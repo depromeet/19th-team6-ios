@@ -1,5 +1,6 @@
 import SwiftUI
 
+import CategoryFeature
 import DesignSystem
 import FeatureUtils
 import FoundationExtension
@@ -137,7 +138,7 @@ private extension AddTransactionView {
                 viewModel: self.viewModel,
                 focusedField: self.$focusedField,
                 onContentSubmit: self.proceedToAmount,
-                onCategoryTap: self.showCategorySheet
+                onCategoryTap: { self.presentedSheet = .category }
             )
             // 줄을 쌓고 새 입력 줄이 되면 칸에 남은 글자도 비운다.
             .id(self.viewModel.currentDraft.id)
@@ -247,13 +248,12 @@ private extension AddTransactionView {
     func sheetContent(_ sheet: Sheet) -> some View {
         switch sheet {
         case .category:
-            CategorySheet(
-                loadState: self.viewModel.categoriesLoadState,
-                selectedCategory: self.viewModel.currentDraft.category,
-                isChangeMode: self.viewModel.currentDraft.step == .amount,
-                onRetry: { Task { await self.viewModel.loadIfNeeded() } },
-                onSelect: self.viewModel.selectCategory
-            )
+            SelectCategorySheet(
+                viewModel: self.viewModel.makeSelectCategoryViewModel(self.viewModel.currentDraft.category)
+            ) { category in
+                self.viewModel.selectCategory(category)
+                self.presentedSheet = nil
+            }
         case .date:
             DateWheelSheet(
                 selectedDate: self.viewModel.recordDate,
@@ -261,12 +261,6 @@ private extension AddTransactionView {
                 onSelect: self.viewModel.selectDate
             )
         }
-    }
-
-    /// 카테고리 시트를 띄운다. 카테고리를 불러오지 못했으면 여기서 다시 불러온다.
-    func showCategorySheet() {
-        self.presentedSheet = .category
-        Task { await self.viewModel.loadIfNeeded() }
     }
 
     /// 시트가 닫힌 뒤 입력 줄의 단계에 맞는 칸에 키보드를 올린다. 카테고리가 없으면 올리지 않는다.

@@ -268,7 +268,7 @@ extension DIContainer {
         AddTransactionViewModel(
             recordDate: recordDate,
             addTransactionsUseCase: self.resolve((any AddTransactionsUseCase).self),
-            fetchTransactionCategoriesUseCase: self.resolve((any FetchTransactionCategoriesUseCase).self)
+            makeSelectCategoryViewModel: self.makeSelectCategoryViewModel(selectedCategory:)
         )
     }
 
