@@ -15,6 +15,8 @@ import ShouldIBuyDomain
 import ShouldIBuyFeature
 import TransactionDataProvider
 import TransactionDomain
+import UserDataProvider
+import UserDomain
 
 extension DIContainer {
 
@@ -38,6 +40,7 @@ extension DIContainer {
             dataSource: RemoteShouldIBuyDataSource(client: client)
         )
         let commentRepository = RemoteShouldIBuyCommentRepository(client: client)
+        let myProfileRepository = RemoteMyProfileRepository(client: client)
 
         self.register((any ProductPreviewRepository).self) { _ in LinkPresentationPreviewRepository() }
         self.register((any VoteCreationRepository).self) { _ in shouldIBuyRepository }
@@ -49,6 +52,7 @@ extension DIContainer {
         self.register((any GroupRepository).self) { _ in groupRepository }
         self.register((any ShouldIBuyRepository).self) { _ in shouldIBuyRepository }
         self.register((any ShouldIBuyCommentRepository).self) { _ in commentRepository }
+        self.register((any MyProfileRepository).self) { _ in myProfileRepository }
     }
 
     /// 유스케이스를 등록한다.
@@ -195,6 +199,10 @@ extension DIContainer {
         self.register((any DeleteCommentUseCase).self) { container in
             DeleteCommentUseCaseImpl(repository: container.resolve((any ShouldIBuyCommentRepository).self))
         }
+
+        self.register((any FetchMyProfileUseCase).self) { container in
+            FetchMyProfileUseCaseImpl(repository: container.resolve((any MyProfileRepository).self))
+        }
     }
 
     /// 화면 상태를 등록한다.
@@ -206,6 +214,10 @@ extension DIContainer {
                 fetchMonthlyBudgetUseCase: container.resolve((any FetchMonthlyBudgetUseCase).self),
                 saveMonthlyBudgetUseCase: container.resolve((any SaveMonthlyBudgetUseCase).self)
             )
+        }
+
+        self.register(MyPageViewModel.self) { container in
+            MyPageViewModel(fetchMyProfileUseCase: container.resolve((any FetchMyProfileUseCase).self))
         }
 
         self.register(GroupHomeViewModel.self) { container in

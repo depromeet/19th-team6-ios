@@ -32,6 +32,9 @@ struct ContentView: View {
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
 
+    /// 마이 홈 상태.
+    let myPageViewModel: MyPageViewModel
+
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
 
@@ -68,6 +71,7 @@ struct ContentView: View {
 
             Tab(value: AppTab.my) {
                 MyPageView(
+                    viewModel: self.myPageViewModel,
                     makeCategoryListViewModel: self.makeCategoryListViewModel,
                     makeFavoriteListViewModel: self.makeFavoriteListViewModel
                 )
@@ -290,6 +294,7 @@ private enum Layout {
     return ContentView(
         ledgerHomeViewModel: home.ledgerHomeViewModel,
         groupHomeViewModel: home.groupHomeViewModel,
+        myPageViewModel: home.myPageViewModel,
         makeAddTransactionViewModel: home.makeAddTransactionViewModel,
         makeCategoryListViewModel: home.makeCategoryListViewModel,
         makeFavoriteListViewModel: home.makeFavoriteListViewModel,

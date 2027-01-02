@@ -17,6 +17,9 @@ struct HomeDependencies {
     /// 그룹 홈 상태.
     let groupHomeViewModel: GroupHomeViewModel
 
+    /// 마이 홈 상태.
+    let myPageViewModel: MyPageViewModel
+
     /// 기록할 날짜를 받아 내역추가 화면의 상태를 만든다.
     let makeAddTransactionViewModel: (Date) -> AddTransactionViewModel
 
@@ -36,6 +39,7 @@ struct HomeDependencies {
 
         self.ledgerHomeViewModel = container.resolve(LedgerHomeViewModel.self)
         self.groupHomeViewModel = container.resolve(GroupHomeViewModel.self)
+        self.myPageViewModel = container.resolve(MyPageViewModel.self)
         self.makeAddTransactionViewModel = { container.makeAddTransactionViewModel(recordDate: $0) }
         self.makeCategoryListViewModel = container.makeCategoryListViewModel
         self.makeFavoriteListViewModel = container.makeFavoriteListViewModel

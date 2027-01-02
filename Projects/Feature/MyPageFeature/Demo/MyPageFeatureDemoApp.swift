@@ -5,6 +5,8 @@ import DesignSystem
 import MyPageFeature
 import TransactionDataProvider
 import TransactionDomain
+import UserDataProvider
+import UserDomain
 
 /// 마이페이지 기능만 Mock 데이터로 실행하는 데모 앱.
 @main
@@ -12,6 +14,11 @@ struct MyPageFeatureDemoApp: App {
 
     /// 데모 전체 토스트 목록.
     @State private var toasts: [ToastItem] = []
+
+    /// 마이 홈의 상태.
+    @State private var viewModel = MyPageViewModel(
+        fetchMyProfileUseCase: FetchMyProfileUseCaseImpl(repository: MockMyProfileRepository())
+    )
 
     /// 내 카테고리 화면의 상태를 만든다.
     private let makeCategoryListViewModel: () -> CategoryListViewModel
@@ -99,6 +106,7 @@ struct MyPageFeatureDemoApp: App {
     var body: some Scene {
         WindowGroup {
             MyPageView(
+                viewModel: self.viewModel,
                 makeCategoryListViewModel: self.makeCategoryListViewModel,
                 makeFavoriteListViewModel: self.makeFavoriteListViewModel
             )

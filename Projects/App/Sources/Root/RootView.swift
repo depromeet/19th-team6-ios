@@ -18,6 +18,7 @@ struct RootView: View {
             ContentView(
                 ledgerHomeViewModel: home.ledgerHomeViewModel,
                 groupHomeViewModel: home.groupHomeViewModel,
+                myPageViewModel: home.myPageViewModel,
                 makeAddTransactionViewModel: home.makeAddTransactionViewModel,
                 makeCategoryListViewModel: home.makeCategoryListViewModel,
                 makeFavoriteListViewModel: home.makeFavoriteListViewModel,
