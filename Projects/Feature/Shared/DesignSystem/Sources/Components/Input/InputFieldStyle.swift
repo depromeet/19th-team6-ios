@@ -20,11 +20,15 @@ public extension View {
     /// - Parameters:
     ///   - isFocused: 입력 중인지. 입력 중이면 테두리가 초록이다.
     ///   - showsClearButton: 지우기 버튼을 보일지. 보통 지울 값이 있을 때만 보인다.
+    ///   - isInvalid: 입력한 값에 오류가 있는지. 오류가 있으면 입력 중이어도 테두리가 빨강이다.
+    ///   - emphasizesFocus: 입력 중일 때 테두리를 굵게 할지. 끄면 색만 바뀐다.
     ///   - onTap: 칸을 눌렀을 때 할 일. 여백을 눌러도 입력할 수 있게 키보드를 올린다.
     ///   - onClear: 지우기 버튼을 눌렀을 때 할 일.
     func inputFieldStyle(
         isFocused: Bool,
         showsClearButton: Bool,
+        isInvalid: Bool = false,
+        emphasizesFocus: Bool = true,
         onTap: @escaping () -> Void,
         onClear: @escaping () -> Void
     ) -> some View {
@@ -32,6 +36,8 @@ public extension View {
             InputFieldStyle(
                 isFocused: isFocused,
                 showsClearButton: showsClearButton,
+                isInvalid: isInvalid,
+                emphasizesFocus: emphasizesFocus,
                 onTap: onTap,
                 onClear: onClear
             )
@@ -49,6 +55,12 @@ private struct InputFieldStyle: ViewModifier {
 
     /// 지우기 버튼을 보일지.
     let showsClearButton: Bool
+
+    /// 입력한 값에 오류가 있는지.
+    let isInvalid: Bool
+
+    /// 입력 중일 때 테두리를 굵게 할지.
+    let emphasizesFocus: Bool
 
     /// 칸을 눌렀을 때 할 일.
     let onTap: () -> Void
@@ -77,10 +89,16 @@ private struct InputFieldStyle: ViewModifier {
         .overlay {
             RoundedRectangle(cornerRadius: .r8)
                 .strokeBorder(
-                    self.isFocused ? Color.brand500 : Color.borderDefault,
-                    lineWidth: self.isFocused ? Layout.focusedBorderWidth : Layout.borderWidth
+                    self.borderColor,
+                    lineWidth: self.isFocused && self.emphasizesFocus ? Layout.focusedBorderWidth : Layout.borderWidth
                 )
         }
+    }
+
+    /// 테두리 색. 오류를 입력 중 표시보다 먼저 보인다.
+    private var borderColor: Color {
+        if self.isInvalid { return .textIconDanger }
+        return self.isFocused ? .brand500 : .borderDefault
     }
 
     /// 값을 한 번에 지우는 버튼. 자리는 아이콘 크기이고, 눌리는 영역만 더 넓다.

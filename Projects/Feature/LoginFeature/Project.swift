@@ -3,8 +3,9 @@ import ProjectDescriptionHelpers
 
 let project = Project.module(
     .loginFeature,
-    dependencies: [.designSystem],
+    dependencies: [.designSystem, .featureUtils, .userDomain],
     resources: ["Resources/**"],
     resourceSynthesizers: [],
-    hasDemo: true
+    hasDemo: true,
+    demoDependencies: [.userDataProvider]
 )
