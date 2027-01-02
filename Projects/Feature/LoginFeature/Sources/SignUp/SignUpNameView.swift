@@ -23,7 +23,7 @@ struct SignUpNameView: View {
             character: .thinking,
             spacing: .s24,
             buttonBottom: .s16,
-            isBackDisabled: self.viewModel.submissionState == .submitting,
+            isBackDisabled: !self.viewModel.canEdit,
             canAdvance: self.viewModel.canSubmit,
             toasts: self.$toasts,
             onNext: self.submit

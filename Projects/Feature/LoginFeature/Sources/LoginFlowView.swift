@@ -75,7 +75,6 @@ public struct LoginFlowView: View {
             .environment(\.signUpMotion, motion)
             .offset(y: Layout.contentTravel * motion.travel)
             .opacity(motion.contentOpacity)
-            .allowsHitTesting(self.registeredName == nil && self.signUpViewModel?.submissionState != .submitting)
             .accessibilityHidden(self.registeredName != nil)
             // 완료 장면이 나타나도 내려가는 화면의 자리가 바뀌지 않게 배경으로 둔다.
             .background {
