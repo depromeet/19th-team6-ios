@@ -2,6 +2,7 @@ import Foundation
 import Observation
 
 import CategoryFeature
+import FeatureUtils
 import FoundationExtension
 import TransactionDomain
 
@@ -21,11 +22,23 @@ public final class AddTransactionViewModel {
     /// 쌓아 둔 줄. 먼저 추가한 줄이 앞이다.
     private(set) var addedDrafts: [TransactionDraft] = []
 
+    /// 즐겨찾기를 어디까지 불러왔는지. 아직 조회한 적 없으면 `nil`이다.
+    private(set) var favoritesState: LoadState<[FavoriteTransaction]>?
+
+    /// 카테고리마다 이전 내역을 어디까지 불러왔는지. 고른 적 없는 카테고리는 키가 없다.
+    private var recentTransactionsStates: [TransactionCategory.ID: LoadState<[Transaction]>] = [:]
+
     /// 저장 중인지. 저장을 두 번 요청하지 못하게 한다. 화면은 저장 중에 입력과 닫기를 막는다.
     private(set) var isRecording = false
 
     /// 쌓아 둔 줄을 저장하는 곳.
     @ObservationIgnored private let addTransactionsUseCase: any AddTransactionsUseCase
+
+    /// 즐겨찾기를 가져오는 곳.
+    @ObservationIgnored private let fetchFavoriteTransactionsUseCase: any FetchFavoriteTransactionsUseCase
+
+    /// 고른 카테고리의 이전 내역을 가져오는 곳.
+    @ObservationIgnored private let fetchRecentTransactionsUseCase: any FetchRecentTransactionsUseCase
 
     /// 카테고리 선택 시트의 상태를 만든다. 이미 고른 카테고리를 받고, 처음 고르는 거면 `nil`을 받는다.
     @ObservationIgnored let makeSelectCategoryViewModel: (TransactionCategory?) -> SelectCategoryViewModel
@@ -34,10 +47,14 @@ public final class AddTransactionViewModel {
     public init(
         recordDate: Date,
         addTransactionsUseCase: any AddTransactionsUseCase,
+        fetchFavoriteTransactionsUseCase: any FetchFavoriteTransactionsUseCase,
+        fetchRecentTransactionsUseCase: any FetchRecentTransactionsUseCase,
         makeSelectCategoryViewModel: @escaping (TransactionCategory?) -> SelectCategoryViewModel
     ) {
         self.recordDate = Calendar.gregorian.startOfDay(for: recordDate)
         self.addTransactionsUseCase = addTransactionsUseCase
+        self.fetchFavoriteTransactionsUseCase = fetchFavoriteTransactionsUseCase
+        self.fetchRecentTransactionsUseCase = fetchRecentTransactionsUseCase
         self.makeSelectCategoryViewModel = makeSelectCategoryViewModel
     }
 }
@@ -56,9 +73,10 @@ extension AddTransactionViewModel {
 
 extension AddTransactionViewModel {
 
-    /// 고른 카테고리를 입력 줄에 넣는다. 입력 줄의 단계는 그대로 둔다.
-    func selectCategory(_ category: TransactionCategory) {
+    /// 고른 카테고리를 입력 줄에 넣고, 그 카테고리의 이전 내역을 불러온다. 입력 줄의 단계는 그대로 둔다.
+    func selectCategory(_ category: TransactionCategory) async {
         self.currentDraft.category = category
+        await self.loadRecentTransactionsIfNeeded()
     }
 
     /// 내용을 `content`로 바꾼다. 최대 글자 수를 넘으면 받지 않고 이전 내용을 둔다.
@@ -94,9 +112,67 @@ extension AddTransactionViewModel {
         self.currentDraft = TransactionDraft()
     }
 
+    /// 즐겨찾기나 이전 내역의 값으로 한 줄을 쌓고 빈 입력 줄을 연다. 입력 중이던 줄은 버린다.
+    func addDraft(category: TransactionCategory, content: String, amount: Int) {
+        self.addedDrafts.append(TransactionDraft(category: category, content: content, amount: amount))
+        self.currentDraft = TransactionDraft()
+    }
+
     /// 쌓아 둔 줄을 지운다.
     func removeAddedDraft(id: TransactionDraft.ID) {
         self.addedDrafts.removeAll { $0.id == id }
+    }
+}
+
+// MARK: - 즐겨찾기와 이전 내역
+
+extension AddTransactionViewModel {
+
+    /// 입력 줄에 고른 카테고리의 이전 내역을 어디까지 불러왔는지. 카테고리를 고르기 전이면 `nil`이다.
+    var recentTransactionsState: LoadState<[Transaction]>? {
+        self.currentDraft.category.flatMap { self.recentTransactionsStates[$0.id] }
+    }
+
+    /// 즐겨찾기를 아직 못 불러왔고 불러오는 중도 아니면 불러온다. 화면이 나타날 때와 "다시 시도"를 누를 때 뷰가 부른다.
+    func loadFavoritesIfNeeded() async {
+        switch self.favoritesState {
+        case .loading, .loaded:
+            return
+        case .failed, nil:
+            break
+        }
+
+        self.favoritesState = .loading
+
+        do {
+            let favorites = try await self.fetchFavoriteTransactionsUseCase.execute()
+            self.favoritesState?.receive(favorites)
+        } catch {
+            self.favoritesState?.fail()
+        }
+    }
+
+    /// 고른 카테고리의 이전 내역을 아직 못 불러왔고 불러오는 중도 아니면 불러온다. "다시 시도"를 누를 때도 뷰가 부른다.
+    func loadRecentTransactionsIfNeeded() async {
+        guard let category = self.currentDraft.category else {
+            return
+        }
+
+        switch self.recentTransactionsStates[category.id] {
+        case .loading, .loaded:
+            return
+        case .failed, nil:
+            break
+        }
+
+        self.recentTransactionsStates[category.id] = .loading
+
+        do {
+            let transactions = try await self.fetchRecentTransactionsUseCase.execute(in: category)
+            self.recentTransactionsStates[category.id]?.receive(transactions)
+        } catch {
+            self.recentTransactionsStates[category.id]?.fail()
+        }
     }
 }
 

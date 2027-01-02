@@ -180,6 +180,9 @@ struct IconPage: View {
                     self.cell(name: "고르기 전") {
                         CategoryIconBubble(nil)
                     }
+                    self.cell(name: "작은 크기") {
+                        CategoryIconBubble(.food, size: .small)
+                    }
                 }
             }
         }

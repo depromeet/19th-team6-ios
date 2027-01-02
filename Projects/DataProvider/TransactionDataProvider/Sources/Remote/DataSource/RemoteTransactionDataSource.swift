@@ -29,6 +29,17 @@ extension RemoteTransactionDataSource: TransactionDataSource {
         return try response.transactions.map { try $0.toDomain() }
     }
 
+    public func fetchRecentTransactions(in category: TransactionCategory) async throws -> [Transaction] {
+        let endpoint = TransactionAPI.fetchRecentTransactions(categoryID: category.id)
+        let response: [RecentTransactionResponse] = try await self.client.send(endpoint)
+
+        // TODO: 서버가 이전 내역에 `id`를 주면 그 값으로 바꾸기. 지금은 주지 않아서, 실제 내역과 겹치지 않게 음수를 넣는다.
+        // 그때까지 이 `id`로 내역을 수정하거나 지우면 안 된다.
+        return try response.enumerated().map { offset, transaction in
+            try transaction.toDomain(id: -Int64(offset + 1), category: category)
+        }
+    }
+
     public func add(_ transactions: [TransactionSubmission]) async throws -> [Transaction] {
         let request = TransactionBulkRequest(transactions: transactions.map {
             TransactionRequest(category: $0.category, amount: $0.amount, content: $0.content, date: $0.date)

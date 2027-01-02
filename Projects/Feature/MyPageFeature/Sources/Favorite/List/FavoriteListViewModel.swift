@@ -79,7 +79,7 @@ extension FavoriteListViewModel {
 
     /// 더 추가할 수 없을 만큼 찼는지.
     var isFull: Bool {
-        self.favorites.count >= FavoritePolicy.maximumCount
+        self.favorites.count >= FavoriteTransaction.maximumCount
     }
 
     /// 지출과 수입 중 `type`의 즐겨찾기. 없으면 빈 배열이다.

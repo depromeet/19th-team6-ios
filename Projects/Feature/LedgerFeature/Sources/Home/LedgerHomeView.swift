@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 import DesignSystem
+import TransactionDomain
 
 // MARK: - LedgerHomeView
 
@@ -14,6 +15,9 @@ public struct LedgerHomeView: View {
 
     /// 스크롤 화면에서 안전 영역과 `+` 버튼 자리를 뺀 높이. 재기 전이면 0이다.
     @State private var visibleHeight: CGFloat = 0
+
+    /// 수정 시트를 띄운 내역. 띄우지 않았으면 `nil`이다.
+    @State private var editingTransaction: TransactionDomain.Transaction?
 
     /// 토스트를 띄운다.
     @Environment(\.showToast) private var showToast
@@ -34,6 +38,9 @@ public struct LedgerHomeView: View {
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .task {
                 await self.viewModel.loadIfNeeded()
+            }
+            .sheet(item: self.$editingTransaction) { transaction in
+                EditTransactionSheet(viewModel: self.viewModel.makeEditTransactionViewModel(transaction))
             }
             // 앱을 켜 둔 채 자정이 지나도 오늘이 갱신되게 한다. 백그라운드에서 날짜가 바뀌면 돌아올 때 이 알림이 온다.
             .onReceive(NotificationCenter.default
@@ -82,7 +89,8 @@ public struct LedgerHomeView: View {
                     DailyTransactionsCard(
                         date: self.viewModel.selectedDate,
                         loadState: self.viewModel.transactionsLoadState,
-                        onRetry: { Task { await self.viewModel.loadIfNeeded() } }
+                        onRetry: { Task { await self.viewModel.loadIfNeeded() } },
+                        onSelect: { self.editingTransaction = $0 }
                     )
                 }
                 // 내역이 적은 날에도 캘린더가 맨 위에 닿을 때까지 스크롤되게 해, 날짜를 바꿀 때 위로 밀리지 않게 한다.

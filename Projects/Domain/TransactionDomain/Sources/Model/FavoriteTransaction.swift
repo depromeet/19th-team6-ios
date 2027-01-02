@@ -4,6 +4,9 @@
 /// 지출인지 수입인지는 `Transaction`처럼 `category`의 종류가 정한다.
 public struct FavoriteTransaction: Identifiable, Equatable, Sendable {
 
+    /// 한 사람이 저장할 수 있는 즐겨찾기의 최대 개수.
+    public static let maximumCount = 14
+
     /// 즐겨찾기를 구분하는 값. 서버가 저장할 때 발급한다.
     public let id: Int64
 

@@ -20,6 +20,9 @@ struct DailyTransactionsCard: View {
     /// 내역을 불러오지 못했을 때 "다시 시도"를 누르면 부른다.
     let onRetry: () -> Void
 
+    /// 내역 줄을 누르면 그 내역을 넘겨 부른다.
+    let onSelect: (TransactionDomain.Transaction) -> Void
+
     var body: some View {
         ReceiptCard {
             self.head
@@ -108,8 +111,14 @@ struct DailyTransactionsCard: View {
 
             VStack(spacing: .s20) {
                 ForEach(items) { item in
-                    // TODO: 내역 수정 시트를 만들면 줄을 눌렀을 때 띄우기
-                    TransactionRow(item: item)
+                    Button {
+                        self.onSelect(item)
+                    } label: {
+                        TransactionRow(item: item)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.dsPlain)
+                    .accessibilityHint("내역 수정")
                 }
             }
         }
